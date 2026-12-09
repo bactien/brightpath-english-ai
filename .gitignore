@@ -1,0 +1,32 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+website/node_modules/
+website/dist/
+
+# Rust / Tauri build artifacts
+src-tauri/target/
+
+# Release distribution artifacts (uploaded to GitHub Releases, not Git history)
+release-artifacts/
+
+# Vercel local config
+.vercel/
+website/.vercel/
+
+# Local databases & secrets
+*.sqlite3
+*.sqlite
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+
+# Logs, OS & editor temp files
+*.log
+*.tmp
+npm-debug.log*
+.DS_Store
+Thumbs.db
+

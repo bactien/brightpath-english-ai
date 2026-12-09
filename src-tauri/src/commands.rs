@@ -1,0 +1,461 @@
+use crate::ai::AiService;
+use crate::db::Database;
+use crate::models::{
+    AddVocabInput, AiSettingsPublic, ChatMessageRecord, CreateCustomRoleplayInput,
+    CreateProfileInput, LessonRecord, PlacementQuestion, ProgressOverview, PronunciationFeedback,
+    ReadingWordLookup, RecordActivityInput, RoleplaySessionSummary, RoleplayTurnInput,
+    RoleplayTurnResponse, StudentProfile, TtsAudioResponse, UpdateAiSettingsInput, VocabCard,
+    WritingFeedback, WritingSubmissionRecord,
+};
+use std::sync::Mutex;
+use tauri::State;
+
+pub struct AppState {
+    pub db: Mutex<Database>,
+    pub ai: AiService,
+}
+
+#[tauri::command]
+pub fn list_profiles(state: State<'_, AppState>) -> Result<Vec<StudentProfile>, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.list_profiles()
+}
+
+#[tauri::command]
+pub fn create_profile(
+    state: State<'_, AppState>,
+    input: CreateProfileInput,
+) -> Result<StudentProfile, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.create_profile(&input)
+}
+
+#[tauri::command]
+pub fn delete_profile(state: State<'_, AppState>, profile_id: String) -> Result<(), String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.delete_profile(&profile_id)
+}
+
+#[tauri::command]
+pub fn update_profile_level(
+    state: State<'_, AppState>,
+    profile_id: String,
+    school_level: String,
+    cefr_level: String,
+) -> Result<StudentProfile, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.update_profile_level(&profile_id, &school_level, &cefr_level)
+}
+
+#[tauri::command]
+pub fn get_progress_overview(
+    state: State<'_, AppState>,
+    profile_id: String,
+) -> Result<ProgressOverview, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.get_progress_overview(&profile_id)
+}
+
+#[tauri::command]
+pub fn record_activity(
+    state: State<'_, AppState>,
+    input: RecordActivityInput,
+) -> Result<StudentProfile, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.record_activity(&input)
+}
+
+#[tauri::command]
+pub fn get_ai_settings(state: State<'_, AppState>) -> Result<AiSettingsPublic, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    Ok(db.get_settings()?.to_public())
+}
+
+#[tauri::command]
+pub fn save_ai_settings(
+    state: State<'_, AppState>,
+    input: UpdateAiSettingsInput,
+) -> Result<AiSettingsPublic, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    Ok(db.save_settings(&input)?.to_public())
+}
+
+#[tauri::command]
+pub fn verify_parent_pin(state: State<'_, AppState>, pin: String) -> Result<bool, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.verify_parent_pin(&pin)
+}
+
+#[tauri::command]
+pub async fn test_ai_connection(state: State<'_, AppState>) -> Result<String, String> {
+    let settings = {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        db.get_settings()?
+    };
+    state.ai.test_connection(&settings).await
+}
+
+#[tauri::command]
+pub fn list_lessons(
+    state: State<'_, AppState>,
+    school_level: Option<String>,
+    skill: Option<String>,
+) -> Result<Vec<LessonRecord>, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.list_lessons(school_level.as_deref(), skill.as_deref())
+}
+
+#[tauri::command]
+pub fn list_placement_questions(
+    state: State<'_, AppState>,
+) -> Result<Vec<PlacementQuestion>, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.list_placement_questions()
+}
+
+#[tauri::command]
+pub async fn generate_custom_reading_lesson(
+    state: State<'_, AppState>,
+    school_level: String,
+    topic: String,
+) -> Result<LessonRecord, String> {
+    let settings = {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        db.get_settings()?
+    };
+    let lesson = state
+        .ai
+        .generate_custom_reading_lesson(&settings, &school_level, &topic)
+        .await?;
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.insert_custom_lesson(&lesson)
+}
+
+#[tauri::command]
+pub async fn generate_tts_audio(
+    state: State<'_, AppState>,
+    text: String,
+    accent: Option<String>,
+    speed: Option<f64>,
+    voice_role: Option<String>,
+) -> Result<TtsAudioResponse, String> {
+    let settings = {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        db.get_settings()?
+    };
+    Ok(state
+        .ai
+        .generate_tts(&settings, &text, accent, speed, voice_role)
+        .await)
+}
+
+#[tauri::command]
+pub async fn evaluate_pronunciation(
+    state: State<'_, AppState>,
+    school_level: String,
+    expected_text: String,
+    spoken_transcript: Option<String>,
+    audio_base64: Option<String>,
+) -> Result<PronunciationFeedback, String> {
+    let settings = {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        db.get_settings()?
+    };
+    Ok(state
+        .ai
+        .evaluate_pronunciation(
+            &settings,
+            &school_level,
+            &expected_text,
+            spoken_transcript,
+            audio_base64,
+        )
+        .await)
+}
+
+#[tauri::command]
+pub async fn lookup_reading_word(
+    state: State<'_, AppState>,
+    word: String,
+    context_sentence: String,
+    school_level: String,
+    glossary_hint: Option<ReadingWordLookup>,
+) -> Result<ReadingWordLookup, String> {
+    let settings = {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        db.get_settings()?
+    };
+    Ok(state
+        .ai
+        .lookup_word(
+            &settings,
+            &word,
+            &context_sentence,
+            &school_level,
+            glossary_hint,
+        )
+        .await)
+}
+
+#[tauri::command]
+pub async fn explain_reading_answer(
+    state: State<'_, AppState>,
+    school_level: String,
+    passage: String,
+    question: String,
+    chosen_option: String,
+    correct_option: String,
+    fallback_explanation: String,
+) -> Result<String, String> {
+    let settings = {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        db.get_settings()?
+    };
+    Ok(state
+        .ai
+        .explain_reading_answer(
+            &settings,
+            &school_level,
+            &passage,
+            &question,
+            &chosen_option,
+            &correct_option,
+            &fallback_explanation,
+        )
+        .await)
+}
+
+#[tauri::command]
+pub async fn grade_writing(
+    state: State<'_, AppState>,
+    profile_id: String,
+    lesson_id: String,
+    school_level: String,
+    prompt_title: String,
+    submitted_text: String,
+) -> Result<WritingFeedback, String> {
+    let settings = {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        db.get_settings()?
+    };
+    let fb = state
+        .ai
+        .grade_writing(&settings, &school_level, &prompt_title, &submitted_text)
+        .await;
+
+    {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        let _ = db.save_writing_submission(
+            &profile_id,
+            &lesson_id,
+            &prompt_title,
+            &submitted_text,
+            &fb,
+        );
+        let _ = db.record_activity(&RecordActivityInput {
+            profile_id,
+            skill: "writing".to_string(),
+            lesson_id: Some(lesson_id),
+            title: prompt_title,
+            score: fb.overall_score,
+            xp_earned: (fb.overall_score / 4).max(10),
+            duration_seconds: 180,
+        });
+    }
+
+    Ok(fb)
+}
+
+#[tauri::command]
+pub fn list_writing_submissions(
+    state: State<'_, AppState>,
+    profile_id: String,
+) -> Result<Vec<WritingSubmissionRecord>, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.list_writing_submissions(&profile_id)
+}
+
+#[tauri::command]
+pub fn list_chat_messages(
+    state: State<'_, AppState>,
+    profile_id: String,
+    scenario_id: String,
+) -> Result<Vec<ChatMessageRecord>, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.list_chat_messages(&profile_id, &scenario_id)
+}
+
+#[tauri::command]
+pub async fn send_roleplay_turn(
+    state: State<'_, AppState>,
+    input: RoleplayTurnInput,
+) -> Result<RoleplayTurnResponse, String> {
+    let (settings, history) = {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        let settings = db.get_settings()?;
+        let history = db.list_chat_messages(&input.profile_id, &input.scenario_id)?;
+        (settings, history)
+    };
+
+    let resp = state.ai.roleplay_turn(&settings, &input, &history).await;
+
+    let user_text = if !resp.user_transcript.trim().is_empty() {
+        resp.user_transcript.clone()
+    } else if !input.user_message.trim().is_empty() {
+        input.user_message.trim().to_string()
+    } else {
+        "[Voice recording]".to_string()
+    };
+
+    {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        db.append_chat_message(
+            &input.profile_id,
+            &input.scenario_id,
+            "user",
+            &user_text,
+            None,
+            &[],
+            None,
+            None,
+            None,
+            None,
+            &[],
+        )?;
+
+        db.append_chat_message(
+            &input.profile_id,
+            &input.scenario_id,
+            "assistant",
+            &resp.reply_en,
+            Some(&resp.reply_vi),
+            &resp.hints,
+            resp.feedback_vi.as_deref(),
+            resp.corrected_en.as_deref(),
+            resp.native_upgrade_en.as_deref(),
+            resp.pronunciation_note_vi.as_deref(),
+            &resp.newly_completed_goals,
+        )?;
+        if !resp.safety_flagged {
+            let _ = db.record_activity(&RecordActivityInput {
+                profile_id: input.profile_id,
+                skill: "roleplay".to_string(),
+                lesson_id: Some(input.scenario_id),
+                title: input.scenario_title,
+                score: 90,
+                xp_earned: 15 + (resp.newly_completed_goals.len() as i32) * 5,
+                duration_seconds: 45,
+            });
+        }
+    }
+
+    Ok(resp)
+}
+
+#[tauri::command]
+pub async fn create_custom_roleplay_scenario(
+    state: State<'_, AppState>,
+    input: CreateCustomRoleplayInput,
+) -> Result<LessonRecord, String> {
+    let settings = {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        db.get_settings()?
+    };
+    let lesson = state
+        .ai
+        .create_custom_roleplay_scenario(&settings, &input)
+        .await?;
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.insert_custom_lesson(&lesson)
+}
+
+#[tauri::command]
+pub async fn evaluate_roleplay_session(
+    state: State<'_, AppState>,
+    profile_id: String,
+    scenario_id: String,
+    scenario_title: String,
+    school_level: String,
+    goals_count: usize,
+    completed_goals_count: usize,
+) -> Result<RoleplaySessionSummary, String> {
+    let (settings, history) = {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        let settings = db.get_settings()?;
+        let history = db.list_chat_messages(&profile_id, &scenario_id)?;
+        (settings, history)
+    };
+
+    let summary = state
+        .ai
+        .evaluate_roleplay_session(
+            &settings,
+            &school_level,
+            &scenario_title,
+            &history,
+            goals_count,
+            completed_goals_count,
+        )
+        .await;
+
+    {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        let _ = db.record_activity(&RecordActivityInput {
+            profile_id,
+            skill: "roleplay".to_string(),
+            lesson_id: Some(scenario_id),
+            title: format!("Tổng kết: {}", scenario_title),
+            score: summary.overall_score,
+            xp_earned: summary.xp_awarded,
+            duration_seconds: 120,
+        });
+    }
+
+    Ok(summary)
+}
+
+#[tauri::command]
+pub fn clear_chat_history(
+    state: State<'_, AppState>,
+    profile_id: String,
+    scenario_id: String,
+) -> Result<(), String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.clear_chat_history(&profile_id, &scenario_id)
+}
+
+#[tauri::command]
+pub fn list_vocab_cards(
+    state: State<'_, AppState>,
+    profile_id: String,
+    due_only: bool,
+) -> Result<Vec<VocabCard>, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.list_vocab_cards(&profile_id, due_only)
+}
+
+#[tauri::command]
+pub fn add_vocab_card(
+    state: State<'_, AppState>,
+    input: AddVocabInput,
+) -> Result<VocabCard, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.add_vocab_card(&input)
+}
+
+#[tauri::command]
+pub fn review_vocab_card(
+    state: State<'_, AppState>,
+    card_id: String,
+    rating_score: i32,
+) -> Result<VocabCard, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.review_vocab_card(&card_id, rating_score)
+}
+
+#[tauri::command]
+pub fn delete_vocab_card(state: State<'_, AppState>, card_id: String) -> Result<(), String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.delete_vocab_card(&card_id)
+}
+

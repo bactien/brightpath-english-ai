@@ -1,0 +1,271 @@
+export type SchoolLevel = "cap1" | "cap2" | "cap3";
+export type SkillKind = "listening" | "speaking" | "reading" | "writing" | "roleplay";
+export type AiProviderKind = "offline" | "gemini" | "openai" | "ollama";
+export type VoiceRole = "kid_friendly" | "teacher" | "academic";
+
+export interface StudentProfile {
+  id: string;
+  name: string;
+  grade: number;
+  schoolLevel: SchoolLevel;
+  cefrLevel: string;
+  avatar: string;
+  xp: number;
+  streakDays: number;
+  dailyGoalMinutes: number;
+  lastStudyDate: string | null;
+  createdAt: string;
+}
+
+export interface CreateProfileInput {
+  name: string;
+  grade: number;
+  schoolLevel: SchoolLevel;
+  cefrLevel: string;
+  avatar: string;
+  dailyGoalMinutes?: number;
+}
+
+export interface AiSettingsPublic {
+  provider: AiProviderKind;
+  geminiKeyMasked: string;
+  hasGeminiKey: boolean;
+  geminiModel: string;
+  openaiKeyMasked: string;
+  hasOpenaiKey: boolean;
+  openaiBaseUrl: string;
+  openaiModel: string;
+  ollamaUrl: string;
+  ollamaModel: string;
+  defaultAccent: "en-US" | "en-GB";
+  defaultSpeed: number;
+  hasParentPin: boolean;
+}
+
+export interface UpdateAiSettingsInput {
+  provider: AiProviderKind;
+  geminiApiKey?: string;
+  geminiModel: string;
+  openaiApiKey?: string;
+  openaiBaseUrl: string;
+  openaiModel: string;
+  ollamaUrl: string;
+  ollamaModel: string;
+  defaultAccent: "en-US" | "en-GB";
+  defaultSpeed: number;
+  parentPin?: string;
+  clearParentPin?: boolean;
+}
+
+export interface LessonRecord {
+  id: string;
+  schoolLevel: SchoolLevel;
+  skill: SkillKind;
+  title: string;
+  titleVi: string;
+  cefr: string;
+  topic: string;
+  durationMinutes: number;
+  content: Record<string, unknown>;
+  isCustom: boolean;
+}
+
+export interface PlacementQuestion {
+  id: string;
+  orderIndex: number;
+  targetLevel: SchoolLevel;
+  skillTag: string;
+  promptEn: string;
+  promptVi: string;
+  options: string[];
+  correctIndex: number;
+  explanationVi: string;
+}
+
+export interface VocabCard {
+  id: string;
+  profileId: string;
+  word: string;
+  phonetic: string;
+  meaningVi: string;
+  partOfSpeech: string;
+  exampleEn: string;
+  exampleVi: string;
+  schoolLevel: SchoolLevel;
+  easeFactor: number;
+  intervalDays: number;
+  repetitions: number;
+  dueAt: string;
+  lastReviewedAt: string | null;
+}
+
+export interface AddVocabInput {
+  profileId: string;
+  word: string;
+  phonetic: string;
+  meaningVi: string;
+  partOfSpeech: string;
+  exampleEn: string;
+  exampleVi: string;
+  schoolLevel: SchoolLevel;
+}
+
+export interface ActivityLog {
+  id: string;
+  profileId: string;
+  skill: string;
+  lessonId: string | null;
+  title: string;
+  score: number;
+  xpEarned: number;
+  durationSeconds: number;
+  createdAt: string;
+}
+
+export interface SkillStat {
+  skill: string;
+  completedCount: number;
+  averageScore: number;
+}
+
+export interface ProgressOverview {
+  profile: StudentProfile;
+  skillStats: SkillStat[];
+  totalVocab: number;
+  masteredVocab: number;
+  dueVocab: number;
+  totalMinutes: number;
+  recentLogs: ActivityLog[];
+  badges: string[];
+}
+
+export interface RoleplayHint {
+  en: string;
+  vi: string;
+}
+
+export interface ChatMessageRecord {
+  id: string;
+  profileId: string;
+  scenarioId: string;
+  role: "user" | "assistant";
+  contentEn: string;
+  contentVi: string | null;
+  hints: RoleplayHint[];
+  feedbackVi: string | null;
+  correctedEn: string | null;
+  nativeUpgradeEn: string | null;
+  pronunciationNoteVi: string | null;
+  completedGoals: number[];
+  createdAt: string;
+}
+
+export interface RoleplayTurnResponse {
+  userTranscript: string;
+  replyEn: string;
+  replyVi: string;
+  hints: RoleplayHint[];
+  feedbackVi: string | null;
+  correctedEn: string | null;
+  nativeUpgradeEn: string | null;
+  pronunciationNoteVi: string | null;
+  newlyCompletedGoals: number[];
+  safetyFlagged: boolean;
+  providerUsed: string;
+}
+
+export interface UsefulPhraseItem {
+  phrase: string;
+  phonetic: string;
+  meaningVi: string;
+  exampleEn: string;
+  exampleVi: string;
+}
+
+export interface RoleplaySessionSummary {
+  overallScore: number;
+  fluencyScore: number;
+  grammarScore: number;
+  goalCompletionPercent: number;
+  xpAwarded: number;
+  summaryVi: string;
+  strengthsVi: string[];
+  nextFocusVi: string;
+  usefulPhrases: UsefulPhraseItem[];
+  providerUsed: string;
+}
+
+export interface CreateCustomRoleplayInput {
+  schoolLevel: SchoolLevel;
+  titleVi: string;
+  persona: string;
+  settingDesc: string;
+}
+
+export interface WritingCorrection {
+  original: string;
+  corrected: string;
+  errorType: string;
+  explanationVi: string;
+}
+
+export interface WritingCriteria {
+  taskResponse: number;
+  coherence: number;
+  vocabulary: number;
+  grammar: number;
+}
+
+export interface WritingFeedback {
+  overallScore: number;
+  criteria: WritingCriteria;
+  summaryVi: string;
+  corrections: WritingCorrection[];
+  paraphrasedVersion: string;
+  vocabularyUpgrades: string[];
+  providerUsed: string;
+}
+
+export interface WritingSubmissionRecord {
+  id: string;
+  profileId: string;
+  lessonId: string;
+  promptTitle: string;
+  submittedText: string;
+  feedback: WritingFeedback;
+  createdAt: string;
+}
+
+export interface WordPronunciationScore {
+  word: string;
+  status: "exact" | "close" | "missing";
+  tipVi: string | null;
+}
+
+export interface PronunciationFeedback {
+  accuracyScore: number;
+  fluencyScore: number;
+  transcript: string;
+  wordScores: WordPronunciationScore[];
+  vietnameseTips: string[];
+  encouragementVi: string;
+  providerUsed: string;
+}
+
+export interface ReadingWordLookup {
+  word: string;
+  phonetic: string;
+  partOfSpeech: string;
+  meaningVi: string;
+  explanationVi: string;
+  exampleEn: string;
+  exampleVi: string;
+}
+
+export interface TtsAudioResponse {
+  audioBase64: string | null;
+  mimeType: string | null;
+  fallbackWebSpeech: boolean;
+  rate: number;
+  accent: string;
+}

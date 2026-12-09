@@ -1,0 +1,67 @@
+# BrightPath English AI — Phần mềm Học Tiếng Anh K-12 Bằng AI
+
+Ứng dụng Desktop đa cấp dành cho học sinh Việt Nam từ **Cấp 1 (Lớp 1–5)**, **Cấp 2 (Lớp 6–9)** đến **Cấp 3 (Lớp 10–12)**, được xây dựng trên kiến trúc **Tauri v2 (Rust + React/TypeScript + Tailwind CSS + SQLite)** và hỗ trợ **Hybrid AI** (Offline Curriculum, Google Gemini, OpenAI/Compatible, Ollama Local).
+
+## Tính năng chính
+
+1. **Lộ trình thích ứng 3 cấp học & Kiểm tra xếp lớp (Placement Test):**
+   - Tạo và chuyển đổi nhiều hồ sơ học sinh trên cùng một máy (`Cấp 1`, `Cấp 2`, `Cấp 3`), giao diện và tốc độ giọng nói tự động thích ứng theo độ tuổi.
+   - Bài kiểm tra xếp lớp nhanh 9 câu xác định trình độ CEFR (`Pre-A1`, `A1`, `A2`, `B1`, `B2`).
+2. **5 Kỹ năng học tập tích hợp AI:**
+   - **Nghe (Listening Lab):** Chọn giọng Anh-Mỹ (`en-US`) / Anh-Anh (`en-GB`), điều chỉnh tốc độ `0.75x / 1.0x / 1.25x`, bài tập trắc nghiệm, điền từ và nghe chép chính tả (*Dictation*).
+   - **Nói & Phát âm (Speaking & Shadowing Studio):** Thu âm trực tiếp qua micro với sóng âm thời gian thực (WAV PCM 16kHz), phát lại giọng đọc để đối chiếu mẫu *Shadowing*, phân tích phát âm (Gemini Multimodal Audio, OpenAI Whisper STT và bộ phân tích ngữ âm Offline chỉ ra lỗi thiếu âm cuối của học sinh Việt Nam).
+   - **Đọc hiểu tương tác (Reading Room):** Bấm vào bất kỳ từ nào trong đoạn văn để nghe phát âm, tra nghĩa ngữ cảnh tiếng Việt và lưu ngay vào sổ tay SRS; hỗ trợ nhờ AI tạo bài đọc mới theo chủ đề.
+   - **Viết (Writing Coach):** Chấm bài theo 4 tiêu chí (*Task Response, Coherence, Vocabulary, Grammar*), chỉ lỗi trực quan kèm giải thích tiếng Việt, gợi ý viết lại tự nhiên hơn và nâng cấp từ vựng.
+   - **Giao tiếp Giọng nói & Nhập vai AI (Conversational Roleplay):**
+     - **12 kịch bản chuẩn** (4 kịch bản cho mỗi cấp học) kèm **Checklist 3 nhiệm vụ giao tiếp** và tính năng **Tạo tình huống mới** (có kiểm duyệt an toàn trẻ em).
+     - **Giao tiếp giọng nói 2 chiều:** Ghi âm WAV 16kHz ngay trong khung chat, nhấn giữ phím **`Space`** (*Push-to-Talk*), chế độ **Rảnh tay (Hands-free VAD)** tự động nhận diện khoảng lặng 1.3s để gửi và tự bật mic lại sau khi AI trả lời (hỗ trợ ngắt lời AI *Barge-in*), nghe lại giọng mình và nút nghe chậm **`0.75x`** trên mọi câu AI.
+     - **Sửa lỗi & Liên kết SRS:** Chỉnh ngữ pháp (`correctedEn`), gợi ý diễn đạt tự nhiên (`nativeUpgradeEn`), góp ý phát âm, bấm vào từng từ trong lời thoại AI để tra nghĩa/lưu SRS và **Phiếu Tổng kết buổi nói** cuối phiên.
+     - **Động cơ Offline đa lượt:** Máy trạng thái hội thoại theo từng kịch bản giúp giao tiếp tự nhiên nhiều lượt ngay cả khi chưa nhập API Key.
+3. **Sổ tay Từ vựng SRS (SM-2):** Thuật toán lặp lại ngắt quãng SM-2 lưu cục bộ trong SQLite.
+4. **Bảng điều khiển Phụ huynh & Bảo mật PIN:** Thống kê XP, chuỗi ngày học, điểm trung bình từng kỹ năng; bảo vệ khu vực cài đặt & API Key bằng mã PIN phụ huynh.
+
+## Cấu trúc thư mục
+
+- `src/`: Giao diện React + TypeScript + Tailwind CSS v4.
+  - `src/components/`: Các phân hệ học tập (`DashboardView`, `PlacementTestView`, `ListeningLab`, `SpeakingStudio`, `ReadingRoom`, `WritingCoach`, `RoleplayChat`, `VocabSrsView`, `SettingsParentView`).
+  - `src/services/`: Giao tiếp Tauri IPC (`api.ts`) và động cơ âm thanh Web Audio WAV 16kHz / VAD / TTS (`audio.ts`).
+- `src-tauri/`: Core backend Rust & Tauri v2.
+  - `src/db.rs`, `src/seed.rs`: SQLite schema, tự động migration, CRUD và giáo trình mẫu Cấp 1–2–3.
+  - `src/roleplay_offline.rs`: Máy trạng thái hội thoại Offline đa lượt, phân tích sửa lỗi câu và tổng kết phiên.
+  - `src/srs.rs`, `src/safety.rs`, `src/phonetics.rs`: Thuật toán SM-2, bộ lọc an toàn trẻ em K-12, phân tích phát âm/viết Offline.
+  - `src/ai/`: Lớp trừu tượng `AiService` cho Gemini (Text + Multimodal Audio), OpenAI (Chat + Whisper STT + Neural TTS), Ollama và Offline fallback.
+
+## Cấu hình AI trong phần mềm
+
+Sau khi mở ứng dụng, vào mục **Phụ huynh & Cài đặt**:
+- **Offline Curriculum:** Dùng ngay hoàn toàn miễn phí với giáo trình mẫu có sẵn cho Cấp 1–2–3, Web Speech TTS và bộ phân tích phát âm/viết/hội thoại đa lượt cục bộ.
+- **Google Gemini:** Chọn nhà cung cấp `Google Gemini`, dán API Key (ví dụ model `gemini-2.5-flash`) để mở khóa hội thoại giọng nói multimodal (nghe audio WAV trực tiếp), chấm luận và tạo kịch bản/bài đọc tự do.
+- **OpenAI / Compatible:** Hỗ trợ OpenAI (GPT + Whisper STT + Neural TTS MP3 phân vai) hoặc các endpoint tương thích OpenAI.
+- **Ollama Local:** Kết nối tới Ollama chạy nội bộ (mặc định `http://localhost:11434`).
+
+## Kiểm thử, Phát triển & Đóng gói
+
+### Chạy kiểm thử (Tests)
+```powershell
+# Kiểm thử Frontend (Vitest)
+npm test
+
+# Kiểm thử Backend Rust (Unit & Integration tests)
+cd src-tauri
+cargo test
+```
+
+### Chạy chế độ phát triển (Dev)
+```powershell
+npm run tauri dev
+```
+
+### Đóng gói phát hành (Release & Installer)
+```powershell
+npm run tauri build
+```
+Sau khi build xong:
+- File chạy trực tiếp (kèm `WebView2Loader.dll` cùng thư mục):
+  `src-tauri\target\release\brightpath-english-ai.exe`
+- Bộ cài đặt Windows (NSIS Setup):
+  `src-tauri\target\release\bundle\nsis\BrightPath English AI_1.0.0_x64-setup.exe`

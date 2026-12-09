@@ -1,0 +1,510 @@
+import { api } from "./api";
+import type { VoiceRole } from "../types";
+
+let activeAudio: HTMLAudioElement | null = null;
+let activeFinishResolver: (() => void) | null = null;
+const speakingListeners = new Set<(speaking: boolean) => void>();
+
+function notifySpeaking(speaking: boolean): void {
+  speakingListeners.forEach((fn) => fn(speaking));
+}
+
+export function subscribeSpeakingState(cb: (speaking: boolean) => void): () => void {
+  speakingListeners.add(cb);
+  return () => {
+    speakingListeners.delete(cb);
+  };
+}
+
+export function stopSpeaking(): void {
+  if (activeAudio) {
+    activeAudio.onended = null;
+    activeAudio.onerror = null;
+    activeAudio.pause();
+    activeAudio.currentTime = 0;
+    activeAudio = null;
+  }
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+  if (activeFinishResolver) {
+    const resolve = activeFinishResolver;
+    activeFinishResolver = null;
+    resolve();
+  }
+  notifySpeaking(false);
+}
+
+/**
+ * Plays TTS audio (OpenAI Neural MP3 when configured, or Web Speech API fallback).
+ * Returns a Promise that resolves once playback ends (or is interrupted via stopSpeaking).
+ */
+export async function speakEnglish(
+  text: string,
+  accent: "en-US" | "en-GB" = "en-US",
+  rate = 1.0,
+  voiceRole?: VoiceRole
+): Promise<{ mode: "cloud-mp3" | "web-speech" | "unavailable" }> {
+  stopSpeaking();
+  if (!text.trim()) {
+    return { mode: "unavailable" };
+  }
+
+  try {
+    const res = await api.generateTtsAudio(text, accent, rate, voiceRole);
+    if (res.audioBase64 && !res.fallbackWebSpeech) {
+      const mime = res.mimeType || "audio/mpeg";
+      const audio = new Audio(`data:${mime};base64,${res.audioBase64}`);
+      activeAudio = audio;
+      notifySpeaking(true);
+      await new Promise<void>((resolve) => {
+        const finish = () => {
+          if (activeFinishResolver === finish) activeFinishResolver = null;
+          if (activeAudio === audio) activeAudio = null;
+          notifySpeaking(false);
+          resolve();
+        };
+        activeFinishResolver = finish;
+        audio.onended = finish;
+        audio.onerror = finish;
+        audio.play().catch(finish);
+      });
+      return { mode: "cloud-mp3" };
+    }
+  } catch {
+    // Gracefully fall back to native Web Speech synthesis
+  }
+
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    notifySpeaking(true);
+    await new Promise<void>((resolve) => {
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = accent;
+      utter.rate = Math.max(0.6, Math.min(1.5, rate));
+      utter.pitch =
+        voiceRole === "kid_friendly" ? 1.08 : voiceRole === "academic" ? 0.96 : 1.0;
+
+      const voices = window.speechSynthesis.getVoices();
+      const matched =
+        voices.find((v) => v.lang.toLowerCase() === accent.toLowerCase()) ||
+        voices.find((v) => v.lang.toLowerCase().startsWith("en"));
+      if (matched) {
+        utter.voice = matched;
+      }
+
+      const estimatedMs = Math.min(25000, Math.max(2500, text.length * 95));
+      const timer = setTimeout(() => finish(), estimatedMs);
+
+      const finish = () => {
+        clearTimeout(timer);
+        if (activeFinishResolver === finish) activeFinishResolver = null;
+        notifySpeaking(false);
+        resolve();
+      };
+      activeFinishResolver = finish;
+      utter.onend = finish;
+      utter.onerror = finish;
+      window.speechSynthesis.speak(utter);
+    });
+    return { mode: "web-speech" };
+  }
+
+  return { mode: "unavailable" };
+}
+
+/** Computes normalized 0..100 RMS energy level from PCM audio samples. */
+export function computeRmsLevel(samples: Float32Array): number {
+  if (samples.length === 0) return 0;
+  let sumSq = 0;
+  for (let i = 0; i < samples.length; i++) {
+    sumSq += samples[i] * samples[i];
+  }
+  const rms = Math.sqrt(sumSq / samples.length);
+  return Math.min(100, Math.round(rms * 350));
+}
+
+export type VadState = "idle" | "speaking" | "end_of_speech";
+
+export interface VadOptions {
+  speechThreshold?: number;
+  silenceTimeoutMs?: number;
+  minSpeechMs?: number;
+  maxTurnMs?: number;
+}
+
+/**
+ * Pure Voice Activity Detection (VAD) state machine for hands-free conversation turn detection.
+ */
+export class VadMonitor {
+  private readonly speechThreshold: number;
+  private readonly silenceTimeoutMs: number;
+  private readonly minSpeechMs: number;
+  private readonly maxTurnMs: number;
+
+  private startedSpeechAt: number | null = null;
+  private lastSpeechAt: number | null = null;
+  private armedAt: number | null = null;
+  private triggered = false;
+
+  constructor(opts: VadOptions = {}) {
+    this.speechThreshold = opts.speechThreshold ?? 10;
+    this.silenceTimeoutMs = opts.silenceTimeoutMs ?? 1250;
+    this.minSpeechMs = opts.minSpeechMs ?? 350;
+    this.maxTurnMs = opts.maxTurnMs ?? 15000;
+  }
+
+  reset(nowMs = Date.now()): void {
+    this.startedSpeechAt = null;
+    this.lastSpeechAt = null;
+    this.armedAt = nowMs;
+    this.triggered = false;
+  }
+
+  processFrame(rmsLevel: number, nowMs: number): VadState {
+    if (this.triggered) return "end_of_speech";
+    if (this.armedAt === null) {
+      this.armedAt = nowMs;
+    }
+
+    if (rmsLevel >= this.speechThreshold) {
+      if (this.startedSpeechAt === null) {
+        this.startedSpeechAt = nowMs;
+      }
+      this.lastSpeechAt = nowMs;
+      return "speaking";
+    }
+
+    if (this.startedSpeechAt !== null && this.lastSpeechAt !== null) {
+      const speechDuration = this.lastSpeechAt - this.startedSpeechAt;
+      const silenceDuration = nowMs - this.lastSpeechAt;
+      if (speechDuration >= this.minSpeechMs && silenceDuration >= this.silenceTimeoutMs) {
+        this.triggered = true;
+        return "end_of_speech";
+      }
+      return "speaking";
+    }
+
+    if (nowMs - this.armedAt >= this.maxTurnMs) {
+      this.triggered = true;
+      return "end_of_speech";
+    }
+
+    return "idle";
+  }
+
+  hasHeardSpeech(): boolean {
+    return (
+      this.startedSpeechAt !== null &&
+      this.lastSpeechAt !== null &&
+      this.lastSpeechAt - this.startedSpeechAt >= this.minSpeechMs
+    );
+  }
+}
+
+export interface RecordedAudioResult {
+  wavBase64: string;
+  blobUrl: string;
+  durationSeconds: number;
+  heardSpeech: boolean;
+}
+
+/**
+ * Pure Web Audio API 16kHz mono PCM WAV recorder with live waveform & optional VAD silence detection.
+ */
+export class WavMicRecorder {
+  private stream: MediaStream | null = null;
+  private audioCtx: AudioContext | null = null;
+  private source: MediaStreamAudioSourceNode | null = null;
+  private analyser: AnalyserNode | null = null;
+  private processor: ScriptProcessorNode | null = null;
+  private chunks: Float32Array[] = [];
+  private rafId: number | null = null;
+  private startedAt = 0;
+  private inputSampleRate = 48000;
+  private vad: VadMonitor | null = null;
+  private vadFired = false;
+
+  async start(
+    onWaveform?: (levels: number[]) => void,
+    vadConfig?: { onAutoStop: () => void; options?: VadOptions }
+  ): Promise<void> {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error("Trình duyệt/WebView hiện tại không hỗ trợ truy cập micro.");
+    }
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    this.audioCtx = new AudioCtx();
+    this.inputSampleRate = this.audioCtx.sampleRate;
+    this.source = this.audioCtx.createMediaStreamSource(this.stream);
+    this.analyser = this.audioCtx.createAnalyser();
+    this.analyser.fftSize = 64;
+    this.processor = this.audioCtx.createScriptProcessor(4096, 1, 1);
+
+    this.chunks = [];
+    this.startedAt = Date.now();
+    this.vadFired = false;
+    this.vad = vadConfig ? new VadMonitor(vadConfig.options) : null;
+    if (this.vad) {
+      this.vad.reset(Date.now());
+    }
+
+    this.processor.onaudioprocess = (e) => {
+      const data = e.inputBuffer.getChannelData(0);
+      this.chunks.push(new Float32Array(data));
+
+      if (this.vad && !this.vadFired && vadConfig) {
+        const rms = computeRmsLevel(data);
+        const state = this.vad.processFrame(rms, Date.now());
+        if (state === "end_of_speech") {
+          this.vadFired = true;
+          vadConfig.onAutoStop();
+        }
+      }
+    };
+
+    this.source.connect(this.analyser);
+    this.analyser.connect(this.processor);
+    this.processor.connect(this.audioCtx.destination);
+
+    if (onWaveform && this.analyser) {
+      const freq = new Uint8Array(this.analyser.frequencyBinCount);
+      const tick = () => {
+        if (!this.analyser) return;
+        this.analyser.getByteFrequencyData(freq);
+        const bars = Array.from(freq.slice(0, 20)).map((v) => Math.round((v / 255) * 100));
+        onWaveform(bars);
+        this.rafId = requestAnimationFrame(tick);
+      };
+      this.rafId = requestAnimationFrame(tick);
+    }
+  }
+
+  async stop(): Promise<RecordedAudioResult> {
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    const heardSpeech = this.vad ? this.vad.hasHeardSpeech() : true;
+    this.vad = null;
+
+    this.processor?.disconnect();
+    this.analyser?.disconnect();
+    this.source?.disconnect();
+    this.stream?.getTracks().forEach((t) => t.stop());
+    if (this.audioCtx && this.audioCtx.state !== "closed") {
+      await this.audioCtx.close();
+    }
+
+    const durationSeconds = Math.max(1, Math.round((Date.now() - this.startedAt) / 1000));
+    const merged = mergeFloat32(this.chunks);
+    const downsampled = downsampleBuffer(merged, this.inputSampleRate, 16000);
+    const wavBytes = encodeWav16kMono(downsampled, 16000);
+    const blob = new Blob([wavBytes], { type: "audio/wav" });
+    const blobUrl = URL.createObjectURL(blob);
+    const wavBase64 = uint8ToBase64(new Uint8Array(wavBytes));
+
+    this.stream = null;
+    this.audioCtx = null;
+    this.source = null;
+    this.analyser = null;
+    this.processor = null;
+
+    return { wavBase64, blobUrl, durationSeconds, heardSpeech };
+  }
+}
+
+export function mergeFloat32(chunks: Float32Array[]): Float32Array {
+  const total = chunks.reduce((acc, c) => acc + c.length, 0);
+  const out = new Float32Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    out.set(c, offset);
+    offset += c.length;
+  }
+  return out;
+}
+
+export function downsampleBuffer(
+  buffer: Float32Array,
+  sampleRate: number,
+  targetRate: number
+): Float32Array {
+  if (targetRate >= sampleRate || buffer.length === 0) {
+    return buffer;
+  }
+  const ratio = sampleRate / targetRate;
+  const newLength = Math.round(buffer.length / ratio);
+  const result = new Float32Array(newLength);
+  let offsetResult = 0;
+  let offsetBuffer = 0;
+  while (offsetResult < result.length) {
+    const nextOffsetBuffer = Math.round((offsetResult + 1) * ratio);
+    let accum = 0;
+    let count = 0;
+    for (let i = offsetBuffer; i < nextOffsetBuffer && i < buffer.length; i++) {
+      accum += buffer[i];
+      count++;
+    }
+    result[offsetResult] = count > 0 ? accum / count : 0;
+    offsetResult++;
+    offsetBuffer = nextOffsetBuffer;
+  }
+  return result;
+}
+
+export function encodeWav16kMono(samples: Float32Array, sampleRate = 16000): ArrayBuffer {
+  const buffer = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(buffer);
+
+  const writeStr = (offset: number, s: string) => {
+    for (let i = 0; i < s.length; i++) {
+      view.setUint8(offset + i, s.charCodeAt(i));
+    }
+  };
+
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + samples.length * 2, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // Mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, samples.length * 2, true);
+
+  let offset = 44;
+  for (let i = 0; i < samples.length; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    offset += 2;
+  }
+  return buffer;
+}
+
+function uint8ToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+export function isWebSpeechRecognitionSupported(): boolean {
+  if (typeof window === "undefined") return false;
+  return Boolean(
+    (window as unknown as Record<string, unknown>).SpeechRecognition ||
+      (window as unknown as Record<string, unknown>).webkitSpeechRecognition
+  );
+}
+
+export function listenOnceWithWebSpeech(
+  lang: "en-US" | "en-GB" = "en-US"
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const w = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        maxAlternatives: number;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: ((e: { error: string }) => void) | null;
+        start: () => void;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        maxAlternatives: number;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: ((e: { error: string }) => void) | null;
+        start: () => void;
+      };
+    };
+    const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!SR) {
+      reject(new Error("WebView không hỗ trợ nhận diện giọng nói trực tiếp."));
+      return;
+    }
+    const rec = new SR();
+    rec.lang = lang;
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = (e) => {
+      const txt = e.results[0]?.[0]?.transcript ?? "";
+      resolve(txt);
+    };
+    rec.onerror = (e) => {
+      reject(new Error(e.error || "Speech recognition error"));
+    };
+    rec.start();
+  });
+}
+
+/** Helper to attach a one-shot background speech recognizer alongside WAV capture when available. */
+export class ParallelSpeechTranscriber {
+  private rec: { stop?: () => void; abort?: () => void } | null = null;
+  private transcript = "";
+
+  start(lang: "en-US" | "en-GB"): void {
+    this.transcript = "";
+    const w = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        continuous: boolean;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+        abort: () => void;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        continuous: boolean;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+        abort: () => void;
+      };
+    };
+    const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!SR) return;
+    try {
+      const r = new SR();
+      r.lang = lang;
+      r.interimResults = false;
+      r.continuous = true;
+      r.onresult = (e) => {
+        const parts: string[] = [];
+        for (let i = 0; i < e.results.length; i++) {
+          const t = e.results[i]?.[0]?.transcript;
+          if (t) parts.push(t);
+        }
+        this.transcript = parts.join(" ").trim();
+      };
+      r.onerror = () => {};
+      r.start();
+      this.rec = r;
+    } catch {
+      this.rec = null;
+    }
+  }
+
+  stopAndGet(): string {
+    try {
+      this.rec?.stop?.();
+    } catch {
+      // ignore
+    }
+    this.rec = null;
+    return this.transcript.trim();
+  }
+}

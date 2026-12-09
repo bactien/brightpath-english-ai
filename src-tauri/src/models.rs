@@ -1,0 +1,412 @@
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StudentProfile {
+    pub id: String,
+    pub name: String,
+    pub grade: i32,
+    pub school_level: String, // "cap1" | "cap2" | "cap3"
+    pub cefr_level: String,   // "Pre-A1" | "A1" | "A2" | "B1" | "B2"
+    pub avatar: String,
+    pub xp: i32,
+    pub streak_days: i32,
+    pub daily_goal_minutes: i32,
+    pub last_study_date: Option<String>,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateProfileInput {
+    pub name: String,
+    pub grade: i32,
+    pub school_level: String,
+    pub cefr_level: String,
+    pub avatar: String,
+    pub daily_goal_minutes: Option<i32>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AiSettings {
+    pub provider: String, // "offline" | "gemini" | "openai" | "ollama"
+    pub gemini_api_key: String,
+    pub gemini_model: String,
+    pub openai_api_key: String,
+    pub openai_base_url: String,
+    pub openai_model: String,
+    pub ollama_url: String,
+    pub ollama_model: String,
+    pub default_accent: String, // "en-US" | "en-GB"
+    pub default_speed: f64,
+    pub parent_pin: String,
+}
+
+impl Default for AiSettings {
+    fn default() -> Self {
+        Self {
+            provider: "offline".to_string(),
+            gemini_api_key: String::new(),
+            gemini_model: "gemini-2.5-flash".to_string(),
+            openai_api_key: String::new(),
+            openai_base_url: "https://api.openai.com/v1".to_string(),
+            openai_model: "gpt-4o-mini".to_string(),
+            ollama_url: "http://localhost:11434".to_string(),
+            ollama_model: "llama3.1:8b".to_string(),
+            default_accent: "en-US".to_string(),
+            default_speed: 1.0,
+            parent_pin: String::new(),
+        }
+    }
+}
+
+/// Public view of settings sent to the UI so raw API keys and PINs are masked.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AiSettingsPublic {
+    pub provider: String,
+    pub gemini_key_masked: String,
+    pub has_gemini_key: bool,
+    pub gemini_model: String,
+    pub openai_key_masked: String,
+    pub has_openai_key: bool,
+    pub openai_base_url: String,
+    pub openai_model: String,
+    pub ollama_url: String,
+    pub ollama_model: String,
+    pub default_accent: String,
+    pub default_speed: f64,
+    pub has_parent_pin: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateAiSettingsInput {
+    pub provider: String,
+    pub gemini_api_key: Option<String>,
+    pub gemini_model: String,
+    pub openai_api_key: Option<String>,
+    pub openai_base_url: String,
+    pub openai_model: String,
+    pub ollama_url: String,
+    pub ollama_model: String,
+    pub default_accent: String,
+    pub default_speed: f64,
+    pub parent_pin: Option<String>,
+    pub clear_parent_pin: Option<bool>,
+}
+
+impl AiSettings {
+    pub fn to_public(&self) -> AiSettingsPublic {
+        AiSettingsPublic {
+            provider: self.provider.clone(),
+            gemini_key_masked: mask_secret(&self.gemini_api_key),
+            has_gemini_key: !self.gemini_api_key.trim().is_empty(),
+            gemini_model: self.gemini_model.clone(),
+            openai_key_masked: mask_secret(&self.openai_api_key),
+            has_openai_key: !self.openai_api_key.trim().is_empty(),
+            openai_base_url: self.openai_base_url.clone(),
+            openai_model: self.openai_model.clone(),
+            ollama_url: self.ollama_url.clone(),
+            ollama_model: self.ollama_model.clone(),
+            default_accent: self.default_accent.clone(),
+            default_speed: self.default_speed,
+            has_parent_pin: !self.parent_pin.trim().is_empty(),
+        }
+    }
+}
+
+pub fn mask_secret(secret: &str) -> String {
+    let trimmed = secret.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    let chars: Vec<char> = trimmed.chars().collect();
+    if chars.len() <= 6 {
+        return "******".to_string();
+    }
+    let tail: String = chars[chars.len() - 4..].iter().collect();
+    format!("••••••{}", tail)
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LessonRecord {
+    pub id: String,
+    pub school_level: String,
+    pub skill: String, // "listening" | "speaking" | "reading" | "writing" | "roleplay"
+    pub title: String,
+    pub title_vi: String,
+    pub cefr: String,
+    pub topic: String,
+    pub duration_minutes: i32,
+    pub content: serde_json::Value,
+    pub is_custom: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlacementQuestion {
+    pub id: String,
+    pub order_index: i32,
+    pub target_level: String,
+    pub skill_tag: String,
+    pub prompt_en: String,
+    pub prompt_vi: String,
+    pub options: Vec<String>,
+    pub correct_index: usize,
+    pub explanation_vi: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VocabCard {
+    pub id: String,
+    pub profile_id: String,
+    pub word: String,
+    pub phonetic: String,
+    pub meaning_vi: String,
+    pub part_of_speech: String,
+    pub example_en: String,
+    pub example_vi: String,
+    pub school_level: String,
+    pub ease_factor: f64,
+    pub interval_days: i32,
+    pub repetitions: i32,
+    pub due_at: String,
+    pub last_reviewed_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AddVocabInput {
+    pub profile_id: String,
+    pub word: String,
+    pub phonetic: String,
+    pub meaning_vi: String,
+    pub part_of_speech: String,
+    pub example_en: String,
+    pub example_vi: String,
+    pub school_level: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActivityLog {
+    pub id: String,
+    pub profile_id: String,
+    pub skill: String,
+    pub lesson_id: Option<String>,
+    pub title: String,
+    pub score: i32,
+    pub xp_earned: i32,
+    pub duration_seconds: i32,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecordActivityInput {
+    pub profile_id: String,
+    pub skill: String,
+    pub lesson_id: Option<String>,
+    pub title: String,
+    pub score: i32,
+    pub xp_earned: i32,
+    pub duration_seconds: i32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SkillStat {
+    pub skill: String,
+    pub completed_count: i32,
+    pub average_score: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProgressOverview {
+    pub profile: StudentProfile,
+    pub skill_stats: Vec<SkillStat>,
+    pub total_vocab: i32,
+    pub mastered_vocab: i32,
+    pub due_vocab: i32,
+    pub total_minutes: i32,
+    pub recent_logs: Vec<ActivityLog>,
+    pub badges: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RoleplayHint {
+    pub en: String,
+    pub vi: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatMessageRecord {
+    pub id: String,
+    pub profile_id: String,
+    pub scenario_id: String,
+    pub role: String, // "user" | "assistant"
+    pub content_en: String,
+    pub content_vi: Option<String>,
+    pub hints: Vec<RoleplayHint>,
+    pub feedback_vi: Option<String>,
+    pub corrected_en: Option<String>,
+    pub native_upgrade_en: Option<String>,
+    pub pronunciation_note_vi: Option<String>,
+    pub completed_goals: Vec<usize>,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RoleplayTurnInput {
+    pub profile_id: String,
+    pub scenario_id: String,
+    pub scenario_title: String,
+    pub school_level: String,
+    pub persona: Option<String>,
+    pub goals: Option<Vec<String>>,
+    pub completed_goals: Option<Vec<usize>>,
+    pub user_message: String,
+    pub audio_base64: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RoleplayTurnResponse {
+    pub user_transcript: String,
+    pub reply_en: String,
+    pub reply_vi: String,
+    pub hints: Vec<RoleplayHint>,
+    pub feedback_vi: Option<String>,
+    pub corrected_en: Option<String>,
+    pub native_upgrade_en: Option<String>,
+    pub pronunciation_note_vi: Option<String>,
+    pub newly_completed_goals: Vec<usize>,
+    pub safety_flagged: bool,
+    pub provider_used: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UsefulPhraseItem {
+    pub phrase: String,
+    pub phonetic: String,
+    pub meaning_vi: String,
+    pub example_en: String,
+    pub example_vi: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RoleplaySessionSummary {
+    pub overall_score: i32,
+    pub fluency_score: i32,
+    pub grammar_score: i32,
+    pub goal_completion_percent: i32,
+    pub xp_awarded: i32,
+    pub summary_vi: String,
+    pub strengths_vi: Vec<String>,
+    pub next_focus_vi: String,
+    pub useful_phrases: Vec<UsefulPhraseItem>,
+    pub provider_used: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateCustomRoleplayInput {
+    pub school_level: String,
+    pub title_vi: String,
+    pub persona: String,
+    pub setting_desc: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WritingCorrection {
+    pub original: String,
+    pub corrected: String,
+    pub error_type: String,
+    pub explanation_vi: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WritingCriteria {
+    pub task_response: i32,
+    pub coherence: i32,
+    pub vocabulary: i32,
+    pub grammar: i32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WritingFeedback {
+    pub overall_score: i32,
+    pub criteria: WritingCriteria,
+    pub summary_vi: String,
+    pub corrections: Vec<WritingCorrection>,
+    pub paraphrased_version: String,
+    pub vocabulary_upgrades: Vec<String>,
+    pub provider_used: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WordPronunciationScore {
+    pub word: String,
+    pub status: String, // "exact" | "close" | "missing"
+    pub tip_vi: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PronunciationFeedback {
+    pub accuracy_score: i32,
+    pub fluency_score: i32,
+    pub transcript: String,
+    pub word_scores: Vec<WordPronunciationScore>,
+    pub vietnamese_tips: Vec<String>,
+    pub encouragement_vi: String,
+    pub provider_used: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReadingWordLookup {
+    pub word: String,
+    pub phonetic: String,
+    pub part_of_speech: String,
+    pub meaning_vi: String,
+    pub explanation_vi: String,
+    pub example_en: String,
+    pub example_vi: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TtsAudioResponse {
+    pub audio_base64: Option<String>,
+    pub mime_type: Option<String>,
+    pub fallback_web_speech: bool,
+    pub rate: f64,
+    pub accent: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WritingSubmissionRecord {
+    pub id: String,
+    pub profile_id: String,
+    pub lesson_id: String,
+    pub prompt_title: String,
+    pub submitted_text: String,
+    pub feedback: WritingFeedback,
+    pub created_at: String,
+}
