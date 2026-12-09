@@ -2,6 +2,15 @@
 
 Ứng dụng Desktop đa cấp dành cho học sinh Việt Nam từ **Cấp 1 (Lớp 1–5)**, **Cấp 2 (Lớp 6–9)** đến **Cấp 3 (Lớp 10–12)**, được xây dựng trên kiến trúc **Tauri v2 (Rust + React/TypeScript + Tailwind CSS + SQLite)** và hỗ trợ **Hybrid AI** (Offline Curriculum, Google Gemini, OpenAI/Compatible, Ollama Local).
 
+## Liên kết phát hành chính thức
+
+- **Website giới thiệu & tải phần mềm (Vercel):** https://brightpath-english-ai.vercel.app
+- **Mã nguồn GitHub:** https://github.com/bactien/brightpath-english-ai
+- **Trang tải bản phát hành (GitHub Releases v1.0.0):** https://github.com/bactien/brightpath-english-ai/releases/tag/v1.0.0
+  - Bộ cài đặt Windows (NSIS): `BrightPath-English-AI-1.0.0-Windows-Setup.exe`
+  - Bản Portable không cần cài: `BrightPath-English-AI-1.0.0-Windows-Portable.zip`
+  - Kiểm tra toàn vẹn: `SHA256SUMS.txt`
+
 ## Tính năng chính
 
 1. **Lộ trình thích ứng 3 cấp học & Kiểm tra xếp lớp (Placement Test):**
@@ -22,7 +31,7 @@
 
 ## Cấu trúc thư mục
 
-- `src/`: Giao diện React + TypeScript + Tailwind CSS v4.
+- `src/`: Giao diện Desktop React + TypeScript + Tailwind CSS v4.
   - `src/components/`: Các phân hệ học tập (`DashboardView`, `PlacementTestView`, `ListeningLab`, `SpeakingStudio`, `ReadingRoom`, `WritingCoach`, `RoleplayChat`, `VocabSrsView`, `SettingsParentView`).
   - `src/services/`: Giao tiếp Tauri IPC (`api.ts`) và động cơ âm thanh Web Audio WAV 16kHz / VAD / TTS (`audio.ts`).
 - `src-tauri/`: Core backend Rust & Tauri v2.
@@ -30,6 +39,7 @@
   - `src/roleplay_offline.rs`: Máy trạng thái hội thoại Offline đa lượt, phân tích sửa lỗi câu và tổng kết phiên.
   - `src/srs.rs`, `src/safety.rs`, `src/phonetics.rs`: Thuật toán SM-2, bộ lọc an toàn trẻ em K-12, phân tích phát âm/viết Offline.
   - `src/ai/`: Lớp trừu tượng `AiService` cho Gemini (Text + Multimodal Audio), OpenAI (Chat + Whisper STT + Neural TTS), Ollama và Offline fallback.
+- `website/`: Website giới thiệu sản phẩm & cổng tải bộ cài đặt (React + Vite + Tailwind CSS v4 + `vercel.json`) deploy trên Vercel.
 
 ## Cấu hình AI trong phần mềm
 
@@ -65,3 +75,11 @@ Sau khi build xong:
   `src-tauri\target\release\brightpath-english-ai.exe`
 - Bộ cài đặt Windows (NSIS Setup):
   `src-tauri\target\release\bundle\nsis\BrightPath English AI_1.0.0_x64-setup.exe`
+
+### Build & Deploy Website (`website/`)
+```powershell
+cd website
+npm install
+npm run build
+vercel deploy --prod
+```
