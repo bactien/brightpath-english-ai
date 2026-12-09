@@ -27,6 +27,22 @@ pub struct CreateProfileInput {
     pub daily_goal_minutes: Option<i32>,
 }
 
+fn default_tts_provider() -> String {
+    "webspeech".to_string()
+}
+fn default_vieneu_base_url() -> String {
+    "http://127.0.0.1:8000/v1".to_string()
+}
+fn default_vieneu_voice_en() -> String {
+    "Mai Anh".to_string()
+}
+fn default_vieneu_voice_vi() -> String {
+    "Ngọc Huyền".to_string()
+}
+fn default_vieneu_repo_path() -> String {
+    r"D:\VieNeu-TTS".to_string()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AiSettings {
@@ -41,6 +57,18 @@ pub struct AiSettings {
     pub default_accent: String, // "en-US" | "en-GB"
     pub default_speed: f64,
     pub parent_pin: String,
+    #[serde(default = "default_tts_provider")]
+    pub tts_provider: String, // "webspeech" | "vieneu_local" | "vieneu_cloud" | "openai"
+    #[serde(default = "default_vieneu_base_url")]
+    pub vieneu_base_url: String,
+    #[serde(default)]
+    pub vieneu_api_key: String,
+    #[serde(default = "default_vieneu_voice_en")]
+    pub vieneu_voice_en: String,
+    #[serde(default = "default_vieneu_voice_vi")]
+    pub vieneu_voice_vi: String,
+    #[serde(default = "default_vieneu_repo_path")]
+    pub vieneu_repo_path: String,
 }
 
 impl Default for AiSettings {
@@ -57,6 +85,12 @@ impl Default for AiSettings {
             default_accent: "en-US".to_string(),
             default_speed: 1.0,
             parent_pin: String::new(),
+            tts_provider: default_tts_provider(),
+            vieneu_base_url: default_vieneu_base_url(),
+            vieneu_api_key: String::new(),
+            vieneu_voice_en: default_vieneu_voice_en(),
+            vieneu_voice_vi: default_vieneu_voice_vi(),
+            vieneu_repo_path: default_vieneu_repo_path(),
         }
     }
 }
@@ -78,6 +112,13 @@ pub struct AiSettingsPublic {
     pub default_accent: String,
     pub default_speed: f64,
     pub has_parent_pin: bool,
+    pub tts_provider: String,
+    pub vieneu_base_url: String,
+    pub vieneu_key_masked: String,
+    pub has_vieneu_key: bool,
+    pub vieneu_voice_en: String,
+    pub vieneu_voice_vi: String,
+    pub vieneu_repo_path: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -95,6 +136,12 @@ pub struct UpdateAiSettingsInput {
     pub default_speed: f64,
     pub parent_pin: Option<String>,
     pub clear_parent_pin: Option<bool>,
+    pub tts_provider: Option<String>,
+    pub vieneu_base_url: Option<String>,
+    pub vieneu_api_key: Option<String>,
+    pub vieneu_voice_en: Option<String>,
+    pub vieneu_voice_vi: Option<String>,
+    pub vieneu_repo_path: Option<String>,
 }
 
 impl AiSettings {
@@ -113,6 +160,13 @@ impl AiSettings {
             default_accent: self.default_accent.clone(),
             default_speed: self.default_speed,
             has_parent_pin: !self.parent_pin.trim().is_empty(),
+            tts_provider: self.tts_provider.clone(),
+            vieneu_base_url: self.vieneu_base_url.clone(),
+            vieneu_key_masked: mask_secret(&self.vieneu_api_key),
+            has_vieneu_key: !self.vieneu_api_key.trim().is_empty(),
+            vieneu_voice_en: self.vieneu_voice_en.clone(),
+            vieneu_voice_vi: self.vieneu_voice_vi.clone(),
+            vieneu_repo_path: self.vieneu_repo_path.clone(),
         }
     }
 }
@@ -128,6 +182,17 @@ pub fn mask_secret(secret: &str) -> String {
     }
     let tail: String = chars[chars.len() - 4..].iter().collect();
     format!("••••••{}", tail)
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VieneuVoiceInfo {
+    pub id: String,
+    pub name: String,
+    pub region: String,
+    pub gender: String,
+    pub description: String,
+    pub featured: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -397,6 +462,7 @@ pub struct TtsAudioResponse {
     pub fallback_web_speech: bool,
     pub rate: f64,
     pub accent: String,
+    pub provider_used: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

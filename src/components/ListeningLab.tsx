@@ -8,7 +8,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { api } from "../services/api";
-import { speakEnglish, stopSpeaking } from "../services/audio";
+import { speakEnglish, speakText, stopSpeaking } from "../services/audio";
 import { LEVEL_THEMES } from "../theme";
 import type { LessonRecord, SchoolLevel, StudentProfile } from "../types";
 
@@ -289,9 +289,24 @@ export function ListeningLab({
             {showScript && (
               <div className="mt-3 space-y-2 rounded-xl bg-amber-50 p-3.5 text-sm">
                 <p className="font-medium text-slate-900">{content.script}</p>
-                <p className="border-t border-amber-200 pt-2 text-xs text-slate-600">
-                  {content.translationVi}
-                </p>
+                <div className="flex items-start justify-between gap-2 border-t border-amber-200 pt-2 text-xs text-slate-600">
+                  <p>{content.translationVi}</p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void speakText(content.translationVi, {
+                        lang: "vi",
+                        rate: speed,
+                        voiceRole: profile.schoolLevel === "cap1" ? "kid_friendly" : "teacher",
+                        kidEmotionCue: profile.schoolLevel === "cap1",
+                      })
+                    }
+                    className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-amber-900 border border-amber-200 hover:bg-amber-100 cursor-pointer"
+                    title="Nghe bản dịch tiếng Việt"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" /> Nghe dịch
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -336,9 +351,22 @@ export function ListeningLab({
                     })}
                   </div>
                   {checked && (
-                    <p className="mt-2 text-xs text-amber-800">
-                      💡 {q.explanationVi}
-                    </p>
+                    <div className="mt-2 flex items-center justify-between gap-2 text-xs text-amber-800">
+                      <p>💡 {q.explanationVi}</p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void speakText(q.explanationVi, {
+                            lang: "vi",
+                            rate: speed,
+                            kidEmotionCue: profile.schoolLevel === "cap1",
+                          })
+                        }
+                        className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-900 border border-amber-200 hover:bg-amber-100 cursor-pointer"
+                      >
+                        <Volume2 className="h-3.5 w-3.5" /> Nghe
+                      </button>
+                    </div>
                   )}
                 </div>
               ))}

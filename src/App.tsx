@@ -32,6 +32,13 @@ const DEFAULT_SETTINGS: AiSettingsPublic = {
   defaultAccent: "en-US",
   defaultSpeed: 1.0,
   hasParentPin: false,
+  ttsProvider: "webspeech",
+  vieneuBaseUrl: "http://127.0.0.1:8000/v1",
+  vieneuKeyMasked: "",
+  hasVieneuKey: false,
+  vieneuVoiceEn: "Mai Anh",
+  vieneuVoiceVi: "Ngọc Huyền",
+  vieneuRepoPath: "D:\\VieNeu-TTS",
 };
 
 export function App() {

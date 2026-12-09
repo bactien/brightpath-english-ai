@@ -39,22 +39,70 @@ export function stopSpeaking(): void {
  * Plays TTS audio (OpenAI Neural MP3 when configured, or Web Speech API fallback).
  * Returns a Promise that resolves once playback ends (or is interrupted via stopSpeaking).
  */
-export async function speakEnglish(
+export interface SpeakTextOptions {
+  lang?: "en" | "vi";
+  accent?: "en-US" | "en-GB";
+  rate?: number;
+  voiceRole?: VoiceRole;
+  kidEmotionCue?: boolean;
+}
+
+/** Strips VieNeu-TTS expression cue tags so standard TTS engines never pronounce brackets literally. */
+export function stripEmotionTags(text: string): string {
+  return text
+    .replace(/\[(cười|thở dài|hắng giọng)\]/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Prepares text cleanly for TTS engines, optionally keeping or adding gentle [cười] cues for Cấp 1 VieNeu-TTS. */
+export function prepareTtsText(
+  rawText: string,
+  options: { lang?: "en" | "vi"; forBackend?: boolean; kidEmotionCue?: boolean } = {}
+): string {
+  const trimmed = rawText.trim();
+  if (!trimmed) return "";
+  if (!options.forBackend) {
+    return stripEmotionTags(trimmed);
+  }
+  const hasTag = /\[(cười|thở dài|hắng giọng)\]/i.test(trimmed);
+  if (hasTag) return trimmed;
+  if (options.kidEmotionCue && options.lang === "vi" && trimmed.length <= 220) {
+    return `[cười] ${trimmed}`;
+  }
+  return trimmed;
+}
+
+/**
+ * Plays synthesized bilingual speech via VieNeu-TTS / OpenAI TTS backend,
+ * falling back smoothly to the browser's Web Speech API when offline or unconfigured.
+ */
+export async function speakText(
   text: string,
-  accent: "en-US" | "en-GB" = "en-US",
-  rate = 1.0,
-  voiceRole?: VoiceRole
-): Promise<{ mode: "cloud-mp3" | "web-speech" | "unavailable" }> {
+  options: SpeakTextOptions = {}
+): Promise<{ mode: "backend-audio" | "cloud-mp3" | "web-speech" | "unavailable"; providerUsed?: string }> {
   stopSpeaking();
-  if (!text.trim()) {
+  const lang = options.lang ?? "en";
+  const accent = options.accent ?? "en-US";
+  const rate = options.rate ?? 1.0;
+  const voiceRole = options.voiceRole;
+
+  const backendText = prepareTtsText(text, {
+    lang,
+    forBackend: true,
+    kidEmotionCue: options.kidEmotionCue,
+  });
+  if (!backendText) {
     return { mode: "unavailable" };
   }
 
   try {
-    const res = await api.generateTtsAudio(text, accent, rate, voiceRole);
+    const res = await api.generateTtsAudio(backendText, accent, rate, voiceRole, lang);
     if (res.audioBase64 && !res.fallbackWebSpeech) {
-      const mime = res.mimeType || "audio/mpeg";
+      const mime = res.mimeType || "audio/wav";
       const audio = new Audio(`data:${mime};base64,${res.audioBase64}`);
+      const effectiveRate = Math.max(0.6, Math.min(1.5, res.rate || rate));
+      audio.playbackRate = effectiveRate;
       activeAudio = audio;
       notifySpeaking(true);
       await new Promise<void>((resolve) => {
@@ -69,30 +117,43 @@ export async function speakEnglish(
         audio.onerror = finish;
         audio.play().catch(finish);
       });
-      return { mode: "cloud-mp3" };
+      const isMp3 = mime.includes("mpeg");
+      return {
+        mode: isMp3 ? "cloud-mp3" : "backend-audio",
+        providerUsed: res.providerUsed,
+      };
     }
   } catch {
     // Gracefully fall back to native Web Speech synthesis
   }
 
+  const webSpeechText = prepareTtsText(text, { lang, forBackend: false });
+  if (!webSpeechText) {
+    return { mode: "unavailable" };
+  }
+
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     notifySpeaking(true);
     await new Promise<void>((resolve) => {
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = accent;
+      const utter = new SpeechSynthesisUtterance(webSpeechText);
+      const targetLang = lang === "vi" ? "vi-VN" : accent;
+      utter.lang = targetLang;
       utter.rate = Math.max(0.6, Math.min(1.5, rate));
       utter.pitch =
         voiceRole === "kid_friendly" ? 1.08 : voiceRole === "academic" ? 0.96 : 1.0;
 
       const voices = window.speechSynthesis.getVoices();
       const matched =
-        voices.find((v) => v.lang.toLowerCase() === accent.toLowerCase()) ||
-        voices.find((v) => v.lang.toLowerCase().startsWith("en"));
+        lang === "vi"
+          ? voices.find((v) => v.lang.toLowerCase() === "vi-vn") ||
+            voices.find((v) => v.lang.toLowerCase().startsWith("vi"))
+          : voices.find((v) => v.lang.toLowerCase() === accent.toLowerCase()) ||
+            voices.find((v) => v.lang.toLowerCase().startsWith("en"));
       if (matched) {
         utter.voice = matched;
       }
 
-      const estimatedMs = Math.min(25000, Math.max(2500, text.length * 95));
+      const estimatedMs = Math.min(30000, Math.max(2500, webSpeechText.length * 105));
       const timer = setTimeout(() => finish(), estimatedMs);
 
       const finish = () => {
@@ -106,10 +167,22 @@ export async function speakEnglish(
       utter.onerror = finish;
       window.speechSynthesis.speak(utter);
     });
-    return { mode: "web-speech" };
+    return { mode: "web-speech", providerUsed: "webspeech" };
   }
 
   return { mode: "unavailable" };
+}
+
+/**
+ * Convenience wrapper for speaking English practice prompts and tutor replies.
+ */
+export async function speakEnglish(
+  text: string,
+  accent: "en-US" | "en-GB" = "en-US",
+  rate = 1.0,
+  voiceRole?: VoiceRole
+): Promise<{ mode: "backend-audio" | "cloud-mp3" | "web-speech" | "unavailable"; providerUsed?: string }> {
+  return speakText(text, { lang: "en", accent, rate, voiceRole });
 }
 
 /** Computes normalized 0..100 RMS energy level from PCM audio samples. */

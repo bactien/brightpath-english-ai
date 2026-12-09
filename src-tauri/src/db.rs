@@ -191,13 +191,22 @@ impl Database {
             .query_row("SELECT COUNT(*) FROM placement_questions", [], |r| r.get(0))
             .map_err(|e| e.to_string())?;
 
-        if pt_count == 0 {
+        if pt_count < 12 {
             for q in default_placement_questions() {
                 let opts = serde_json::to_string(&q.options).map_err(|e| e.to_string())?;
                 self.conn
                     .execute(
                         "INSERT INTO placement_questions (id, order_index, target_level, skill_tag, prompt_en, prompt_vi, options_json, correct_index, explanation_vi)
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+                         ON CONFLICT(id) DO UPDATE SET
+                           order_index = excluded.order_index,
+                           target_level = excluded.target_level,
+                           skill_tag = excluded.skill_tag,
+                           prompt_en = excluded.prompt_en,
+                           prompt_vi = excluded.prompt_vi,
+                           options_json = excluded.options_json,
+                           correct_index = excluded.correct_index,
+                           explanation_vi = excluded.explanation_vi",
                         params![
                             q.id,
                             q.order_index,
@@ -473,14 +482,43 @@ impl Database {
         current.default_speed = input.default_speed.clamp(0.6, 1.5);
 
         if let Some(ref key) = input.gemini_api_key {
-            if !key.trim().is_empty() && !key.contains("••••") {
+            if !key.trim().is_empty() && !key.contains("••••") && key.trim() != "******" {
                 current.gemini_api_key = key.trim().to_string();
             }
         }
         if let Some(ref key) = input.openai_api_key {
-            if !key.trim().is_empty() && !key.contains("••••") {
+            if !key.trim().is_empty() && !key.contains("••••") && key.trim() != "******" {
                 current.openai_api_key = key.trim().to_string();
             }
+        }
+        if let Some(ref tp) = input.tts_provider {
+            let clean = tp.trim();
+            if !clean.is_empty() {
+                current.tts_provider = clean.to_string();
+            }
+        }
+        if let Some(ref url) = input.vieneu_base_url {
+            if !url.trim().is_empty() {
+                current.vieneu_base_url = url.trim().trim_end_matches('/').to_string();
+            }
+        }
+        if let Some(ref key) = input.vieneu_api_key {
+            if !key.trim().is_empty() && !key.contains("••••") && key.trim() != "******" {
+                current.vieneu_api_key = key.trim().to_string();
+            }
+        }
+        if let Some(ref voice_en) = input.vieneu_voice_en {
+            if !voice_en.trim().is_empty() {
+                current.vieneu_voice_en = voice_en.trim().to_string();
+            }
+        }
+        if let Some(ref voice_vi) = input.vieneu_voice_vi {
+            if !voice_vi.trim().is_empty() {
+                current.vieneu_voice_vi = voice_vi.trim().to_string();
+            }
+        }
+        if let Some(ref repo) = input.vieneu_repo_path {
+            current.vieneu_repo_path = repo.trim().to_string();
         }
         if input.clear_parent_pin.unwrap_or(false) {
             current.parent_pin.clear();
@@ -1089,12 +1127,15 @@ mod tests {
         let cap1_lessons = db.list_lessons(Some("cap1"), None).unwrap();
         let cap2_lessons = db.list_lessons(Some("cap2"), None).unwrap();
         let cap3_lessons = db.list_lessons(Some("cap3"), None).unwrap();
-        assert!(cap1_lessons.len() >= 6);
-        assert!(cap2_lessons.len() >= 6);
-        assert!(cap3_lessons.len() >= 6);
+        assert_eq!(cap1_lessons.len(), 21);
+        assert_eq!(cap2_lessons.len(), 21);
+        assert_eq!(cap3_lessons.len(), 21);
 
         let pt = db.list_placement_questions().unwrap();
-        assert_eq!(pt.len(), 9);
+        assert_eq!(pt.len(), 12);
+
+        let starter = &profiles[0];
+        assert!(db.list_vocab_cards(&starter.id, false).unwrap().len() >= 12);
     }
 
     #[test]
@@ -1144,6 +1185,12 @@ mod tests {
                 default_speed: 0.9,
                 parent_pin: Some("1234".into()),
                 clear_parent_pin: Some(false),
+                tts_provider: Some("vieneu_local".into()),
+                vieneu_base_url: Some("http://127.0.0.1:8000/v1".into()),
+                vieneu_api_key: Some("vn-secret-abcd1234".into()),
+                vieneu_voice_en: Some("Binh".into()),
+                vieneu_voice_vi: Some("NgocHuyen".into()),
+                vieneu_repo_path: Some("D:\\VieNeu-TTS".into()),
             })
             .unwrap();
 
@@ -1151,8 +1198,39 @@ mod tests {
         assert!(pub_view.has_gemini_key);
         assert!(!pub_view.gemini_key_masked.contains("AIzaSy"));
         assert!(pub_view.gemini_key_masked.ends_with("3456"));
+        assert!(pub_view.has_vieneu_key);
+        assert!(!pub_view.vieneu_key_masked.contains("vn-secret"));
+        assert!(pub_view.vieneu_key_masked.ends_with("1234"));
+        assert_eq!(pub_view.tts_provider, "vieneu_local");
+        assert_eq!(pub_view.vieneu_voice_vi, "NgocHuyen");
         assert!(db.verify_parent_pin("1234").unwrap());
         assert!(!db.verify_parent_pin("9999").unwrap());
+
+        // Sending masked sentinel again must preserve the stored secret
+        let preserved = db
+            .save_settings(&UpdateAiSettingsInput {
+                provider: "gemini".into(),
+                gemini_api_key: Some(pub_view.gemini_key_masked.clone()),
+                gemini_model: "gemini-2.5-flash".into(),
+                openai_api_key: None,
+                openai_base_url: "https://api.openai.com/v1".into(),
+                openai_model: "gpt-4o-mini".into(),
+                ollama_url: "http://localhost:11434".into(),
+                ollama_model: "llama3.1:8b".into(),
+                default_accent: "en-US".into(),
+                default_speed: 0.9,
+                parent_pin: None,
+                clear_parent_pin: Some(false),
+                tts_provider: Some("vieneu_local".into()),
+                vieneu_base_url: None,
+                vieneu_api_key: Some(pub_view.vieneu_key_masked.clone()),
+                vieneu_voice_en: None,
+                vieneu_voice_vi: None,
+                vieneu_repo_path: None,
+            })
+            .unwrap();
+        assert_eq!(preserved.gemini_api_key, "AIzaSySecretKey123456");
+        assert_eq!(preserved.vieneu_api_key, "vn-secret-abcd1234");
     }
 
     #[test]
@@ -1189,6 +1267,32 @@ mod tests {
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].corrected_en.as_deref(), Some("I really like chocolate."));
         assert_eq!(list[0].hints[0].vi, "Một ốc quế ạ");
+    }
+
+    #[test]
+    fn seeds_full_expanded_curriculum_counts_per_level_and_skill() {
+        let db = Database::open_in_memory().unwrap();
+        for lv in ["cap1", "cap2", "cap3"] {
+            assert!(db.list_lessons(Some(lv), Some("listening")).unwrap().len() >= 4);
+            assert!(db.list_lessons(Some(lv), Some("speaking")).unwrap().len() >= 4);
+            assert!(db.list_lessons(Some(lv), Some("reading")).unwrap().len() >= 4);
+            assert!(db.list_lessons(Some(lv), Some("writing")).unwrap().len() >= 4);
+            assert!(db.list_lessons(Some(lv), Some("roleplay")).unwrap().len() >= 5);
+        }
+    }
+
+    #[test]
+    fn seed_curriculum_upgrades_legacy_nine_question_placement_bank_to_twelve() {
+        let db = Database::open_in_memory().unwrap();
+        db.conn
+            .execute(
+                "DELETE FROM placement_questions WHERE id IN ('pt-10', 'pt-11', 'pt-12')",
+                [],
+            )
+            .unwrap();
+        assert_eq!(db.list_placement_questions().unwrap().len(), 9);
+        db.seed_curriculum().unwrap();
+        assert_eq!(db.list_placement_questions().unwrap().len(), 12);
     }
 }
 

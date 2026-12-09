@@ -6,23 +6,27 @@
 
 - **Website giới thiệu & tải phần mềm (Vercel):** https://brightpath-english-ai.vercel.app
 - **Mã nguồn GitHub:** https://github.com/bactien/brightpath-english-ai
-- **Trang tải bản phát hành (GitHub Releases v1.0.0):** https://github.com/bactien/brightpath-english-ai/releases/tag/v1.0.0
-  - Bộ cài đặt Windows (NSIS): `BrightPath-English-AI-1.0.0-Windows-Setup.exe`
-  - Bản Portable không cần cài: `BrightPath-English-AI-1.0.0-Windows-Portable.zip`
+- **Trang tải bản phát hành (GitHub Releases v1.1.0):** https://github.com/bactien/brightpath-english-ai/releases/tag/v1.1.0
+  - Bộ cài đặt Windows (NSIS): `BrightPath-English-AI-1.1.0-Windows-Setup.exe`
+  - Bản Portable không cần cài: `BrightPath-English-AI-1.1.0-Windows-Portable.zip`
   - Kiểm tra toàn vẹn: `SHA256SUMS.txt`
 
 ## Tính năng chính
 
-1. **Lộ trình thích ứng 3 cấp học & Kiểm tra xếp lớp (Placement Test):**
+1. **Lộ trình thích ứng 3 cấp học & Kho bài học K-12 mở rộng (63 bài học tích hợp sẵn):**
    - Tạo và chuyển đổi nhiều hồ sơ học sinh trên cùng một máy (`Cấp 1`, `Cấp 2`, `Cấp 3`), giao diện và tốc độ giọng nói tự động thích ứng theo độ tuổi.
-   - Bài kiểm tra xếp lớp nhanh 9 câu xác định trình độ CEFR (`Pre-A1`, `A1`, `A2`, `B1`, `B2`).
-2. **5 Kỹ năng học tập tích hợp AI:**
+   - Bài kiểm tra xếp lớp nhanh **12 câu** (4 câu/cấp) xác định trình độ CEFR (`Pre-A1`, `A1`, `A2`, `B1`, `B2`) cùng **12 thẻ từ vựng SRS cốt lõi mỗi cấp**.
+   - Mỗi cấp học đều có sẵn ít nhất **4 bài Nghe**, **4 bài Nói/Phonics**, **4 bài Đọc**, **4 bài Viết** và **5 kịch bản Giao tiếp Roleplay**.
+2. **Động cơ Giọng đọc VieNeu-TTS 48kHz (TTS Studio tách biệt với LLM):**
+   - Hỗ trợ chọn độc lập động cơ giọng đọc: **VieNeu-TTS Local (`http://localhost:8000/v1`)**, **VieNeu Cloud (`api.vieneu.io`)**, **OpenAI Neural TTS** hoặc **Windows Web Speech API**.
+   - Cung cấp **25 giọng preset Bắc – Trung – Nam** (chọn riêng giọng Tiếng Việt giải thích và giọng Tiếng Anh/Song ngữ), nút khởi động server cục bộ, kiểm tra kết nối, nghe thử và nút loa **Nghe dịch / Nghe giải thích tiếng Việt** trong các phân hệ học (hỗ trợ cue `[cười]` nhẹ nhàng cho bé Cấp 1).
+3. **5 Kỹ năng học tập tích hợp AI:**
    - **Nghe (Listening Lab):** Chọn giọng Anh-Mỹ (`en-US`) / Anh-Anh (`en-GB`), điều chỉnh tốc độ `0.75x / 1.0x / 1.25x`, bài tập trắc nghiệm, điền từ và nghe chép chính tả (*Dictation*).
-   - **Nói & Phát âm (Speaking & Shadowing Studio):** Thu âm trực tiếp qua micro với sóng âm thời gian thực (WAV PCM 16kHz), phát lại giọng đọc để đối chiếu mẫu *Shadowing*, phân tích phát âm (Gemini Multimodal Audio, OpenAI Whisper STT và bộ phân tích ngữ âm Offline chỉ ra lỗi thiếu âm cuối của học sinh Việt Nam).
+   - **Nói & Phát âm (Speaking & Shadowing Studio):** Thu âm trực tiếp qua micro với sóng âm thời gian thực (WAV PCM 16kHz), phát lại giọng đọc để đối chiếu mẫu *Shadowing*, phân tích phát âm (Gemini Multimodal Audio, OpenAI Whisper STT và bộ phân tích ngữ âm Offline chỉ ra lỗi thiếu âm cuối, trọng âm, đuôi `-ed` của học sinh Việt Nam).
    - **Đọc hiểu tương tác (Reading Room):** Bấm vào bất kỳ từ nào trong đoạn văn để nghe phát âm, tra nghĩa ngữ cảnh tiếng Việt và lưu ngay vào sổ tay SRS; hỗ trợ nhờ AI tạo bài đọc mới theo chủ đề.
    - **Viết (Writing Coach):** Chấm bài theo 4 tiêu chí (*Task Response, Coherence, Vocabulary, Grammar*), chỉ lỗi trực quan kèm giải thích tiếng Việt, gợi ý viết lại tự nhiên hơn và nâng cấp từ vựng.
    - **Giao tiếp Giọng nói & Nhập vai AI (Conversational Roleplay):**
-     - **12 kịch bản chuẩn** (4 kịch bản cho mỗi cấp học) kèm **Checklist 3 nhiệm vụ giao tiếp** và tính năng **Tạo tình huống mới** (có kiểm duyệt an toàn trẻ em).
+     - **15 kịch bản chuẩn** (5 kịch bản cho mỗi cấp học) kèm **Checklist 3 nhiệm vụ giao tiếp** và tính năng **Tạo tình huống mới** (có kiểm duyệt an toàn trẻ em).
      - **Giao tiếp giọng nói 2 chiều:** Ghi âm WAV 16kHz ngay trong khung chat, nhấn giữ phím **`Space`** (*Push-to-Talk*), chế độ **Rảnh tay (Hands-free VAD)** tự động nhận diện khoảng lặng 1.3s để gửi và tự bật mic lại sau khi AI trả lời (hỗ trợ ngắt lời AI *Barge-in*), nghe lại giọng mình và nút nghe chậm **`0.75x`** trên mọi câu AI.
      - **Sửa lỗi & Liên kết SRS:** Chỉnh ngữ pháp (`correctedEn`), gợi ý diễn đạt tự nhiên (`nativeUpgradeEn`), góp ý phát âm, bấm vào từng từ trong lời thoại AI để tra nghĩa/lưu SRS và **Phiếu Tổng kết buổi nói** cuối phiên.
      - **Động cơ Offline đa lượt:** Máy trạng thái hội thoại theo từng kịch bản giúp giao tiếp tự nhiên nhiều lượt ngay cả khi chưa nhập API Key.
@@ -38,13 +42,14 @@
   - `src/db.rs`, `src/seed.rs`: SQLite schema, tự động migration, CRUD và giáo trình mẫu Cấp 1–2–3.
   - `src/roleplay_offline.rs`: Máy trạng thái hội thoại Offline đa lượt, phân tích sửa lỗi câu và tổng kết phiên.
   - `src/srs.rs`, `src/safety.rs`, `src/phonetics.rs`: Thuật toán SM-2, bộ lọc an toàn trẻ em K-12, phân tích phát âm/viết Offline.
-  - `src/ai/`: Lớp trừu tượng `AiService` cho Gemini (Text + Multimodal Audio), OpenAI (Chat + Whisper STT + Neural TTS), Ollama và Offline fallback.
+  - `src/ai/`: Lớp trừu tượng `AiService` cho Gemini (Text + Multimodal Audio), OpenAI (Chat + Whisper STT + Neural TTS), Ollama, VieNeu-TTS 48kHz (`vieneu.rs`) và Offline fallback.
 - `website/`: Website giới thiệu sản phẩm & cổng tải bộ cài đặt (React + Vite + Tailwind CSS v4 + `vercel.json`) deploy trên Vercel.
 
-## Cấu hình AI trong phần mềm
+## Cấu hình AI & VieNeu-TTS trong phần mềm
 
 Sau khi mở ứng dụng, vào mục **Phụ huynh & Cài đặt**:
-- **Offline Curriculum:** Dùng ngay hoàn toàn miễn phí với giáo trình mẫu có sẵn cho Cấp 1–2–3, Web Speech TTS và bộ phân tích phát âm/viết/hội thoại đa lượt cục bộ.
+- **Offline Curriculum:** Dùng ngay hoàn toàn miễn phí với 63 bài học mẫu có sẵn cho Cấp 1–2–3, Web Speech TTS và bộ phân tích phát âm/viết/hội thoại đa lượt cục bộ.
+- **VieNeu-TTS 48kHz (`D:\VieNeu-TTS`):** Clone repo `https://github.com/pnnbao97/VieNeu-TTS.git`, cài bằng `uv sync` (chế độ CPU ONNX Runtime, trỏ `HF_HOME`/`UV_CACHE_DIR` sang ổ `D:` nếu cần tiết kiệm ổ `C:`), chạy `uv run python -m apps.openai_speech --port 8000` (hoặc bấm nút **Khởi động VieNeu-TTS Server** ngay trong phần TTS Studio của Settings) để sử dụng 25 giọng đọc Bắc–Trung–Nam & song ngữ 48kHz.
 - **Google Gemini:** Chọn nhà cung cấp `Google Gemini`, dán API Key (ví dụ model `gemini-2.5-flash`) để mở khóa hội thoại giọng nói multimodal (nghe audio WAV trực tiếp), chấm luận và tạo kịch bản/bài đọc tự do.
 - **OpenAI / Compatible:** Hỗ trợ OpenAI (GPT + Whisper STT + Neural TTS MP3 phân vai) hoặc các endpoint tương thích OpenAI.
 - **Ollama Local:** Kết nối tới Ollama chạy nội bộ (mặc định `http://localhost:11434`).
@@ -74,7 +79,7 @@ Sau khi build xong:
 - File chạy trực tiếp (kèm `WebView2Loader.dll` cùng thư mục):
   `src-tauri\target\release\brightpath-english-ai.exe`
 - Bộ cài đặt Windows (NSIS Setup):
-  `src-tauri\target\release\bundle\nsis\BrightPath English AI_1.0.0_x64-setup.exe`
+  `src-tauri\target\release\bundle\nsis\BrightPath English AI_1.1.0_x64-setup.exe`
 
 ### Build & Deploy Website (`website/`)
 ```powershell

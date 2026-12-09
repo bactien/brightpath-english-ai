@@ -12,6 +12,7 @@ import {
   isWebSpeechRecognitionSupported,
   listenOnceWithWebSpeech,
   speakEnglish,
+  speakText,
   WavMicRecorder,
 } from "../services/audio";
 import { LEVEL_THEMES } from "../theme";
@@ -243,9 +244,24 @@ export function SpeakingStudio({
               <p className="mt-2 text-sm text-slate-700">
                 {currentSentence.meaningVi}
               </p>
-              <p className="mt-2 rounded-lg bg-white/80 px-3 py-1.5 text-xs text-rose-800">
-                🎯 <strong>Mẹo phát âm:</strong> {currentSentence.focusTipVi}
-              </p>
+              <div className="mt-2 flex items-start justify-between gap-2 rounded-lg bg-white/80 px-3 py-1.5 text-xs text-rose-800">
+                <p>
+                  🎯 <strong>Mẹo phát âm:</strong> {currentSentence.focusTipVi}
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void speakText(currentSentence.focusTipVi, {
+                      lang: "vi",
+                      kidEmotionCue: profile.schoolLevel === "cap1",
+                    })
+                  }
+                  className="shrink-0 inline-flex items-center gap-1 rounded-md bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-800 border border-rose-200 hover:bg-rose-100 cursor-pointer"
+                  title="Nghe mẹo phát âm bằng tiếng Việt"
+                >
+                  <Volume2 className="h-3.5 w-3.5" /> Nghe mẹo
+                </button>
+              </div>
             </div>
 
             {/* Shadowing Model Audio */}
@@ -436,11 +452,28 @@ export function SpeakingStudio({
                   </ul>
                 </div>
 
-                <div className="rounded-xl bg-indigo-50 p-3.5 text-sm font-semibold text-indigo-900">
-                  💬 {feedback.encouragementVi}
-                  <span className="ml-2 text-xs font-normal text-indigo-600">
-                    ({feedback.providerUsed})
-                  </span>
+                <div className="flex items-start justify-between gap-2 rounded-xl bg-indigo-50 p-3.5 text-sm font-semibold text-indigo-900">
+                  <div>
+                    💬 {feedback.encouragementVi}
+                    <span className="ml-2 text-xs font-normal text-indigo-600">
+                      ({feedback.providerUsed})
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void speakText(
+                        `${feedback.encouragementVi}. ${feedback.vietnameseTips.join(". ")}`,
+                        {
+                          lang: "vi",
+                          kidEmotionCue: profile.schoolLevel === "cap1",
+                        }
+                      )
+                    }
+                    className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-indigo-800 border border-indigo-200 hover:bg-indigo-100 cursor-pointer"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" /> Nghe nhận xét
+                  </button>
                 </div>
               </div>
             ) : (

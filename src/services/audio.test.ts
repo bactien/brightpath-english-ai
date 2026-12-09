@@ -4,6 +4,8 @@ import {
   downsampleBuffer,
   encodeWav16kMono,
   mergeFloat32,
+  prepareTtsText,
+  stripEmotionTags,
   VadMonitor,
 } from "./audio";
 
@@ -64,5 +66,34 @@ describe("Voice Activity Detection (VAD) & RMS energy", () => {
     expect(vad.processFrame(2, 200)).toBe("speaking");
     expect(vad.processFrame(2, 1500)).toBe("speaking");
     expect(vad.hasHeardSpeech()).toBe(false);
+  });
+});
+
+describe("Bilingual TTS text preparation", () => {
+  it("strips expression cues for standard engines like WebSpeech", () => {
+    expect(stripEmotionTags("[cười] Xin chào bạn nhỏ [thở dài]")).toBe("Xin chào bạn nhỏ");
+    expect(
+      prepareTtsText("[cười] Good morning!", { lang: "en", forBackend: false })
+    ).toBe("Good morning!");
+  });
+
+  it("prepends gentle smile cue for Cấp 1 Vietnamese VieNeu prompts when requested", () => {
+    expect(
+      prepareTtsText("Con đọc rõ lắm!", {
+        lang: "vi",
+        forBackend: true,
+        kidEmotionCue: true,
+      })
+    ).toBe("[cười] Con đọc rõ lắm!");
+  });
+
+  it("does not alter English sentences even when kidEmotionCue is true", () => {
+    expect(
+      prepareTtsText("Hello my friend!", {
+        lang: "en",
+        forBackend: true,
+        kidEmotionCue: true,
+      })
+    ).toBe("Hello my friend!");
   });
 });

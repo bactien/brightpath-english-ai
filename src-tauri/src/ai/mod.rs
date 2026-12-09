@@ -1,6 +1,7 @@
 pub mod gemini;
 pub mod ollama;
 pub mod openai;
+pub mod vieneu;
 
 use crate::models::{
     AiSettings, ChatMessageRecord, CreateCustomRoleplayInput, LessonRecord, PronunciationFeedback,
@@ -641,16 +642,55 @@ Return JSON: {{ "explanationVi": "Clear explanation in Vietnamese citing evidenc
         accent: Option<String>,
         speed: Option<f64>,
         voice_role: Option<String>,
+        lang: Option<String>,
     ) -> TtsAudioResponse {
         let chosen_accent = accent.unwrap_or_else(|| settings.default_accent.clone());
         let chosen_speed = speed.unwrap_or(settings.default_speed);
+        let active_tts = if settings.tts_provider.trim().is_empty() {
+            if settings.provider == "openai" && !settings.openai_api_key.trim().is_empty() {
+                "openai"
+            } else {
+                "webspeech"
+            }
+        } else {
+            settings.tts_provider.as_str()
+        };
 
-        if settings.provider == "openai" && !settings.openai_api_key.trim().is_empty() {
+        if active_tts == "vieneu_local" || active_tts == "vieneu_cloud" {
+            let is_cloud = active_tts == "vieneu_cloud";
+            let voice = vieneu::select_voice(settings, lang.as_deref(), voice_role.as_deref());
+            if let Ok((wav_b64, provider_label)) = vieneu::synthesize_wav_base64(
+                &self.client,
+                &settings.vieneu_base_url,
+                &settings.vieneu_api_key,
+                text,
+                &voice,
+                is_cloud,
+            )
+            .await
+            {
+                return TtsAudioResponse {
+                    audio_base64: Some(wav_b64),
+                    mime_type: Some("audio/wav".to_string()),
+                    fallback_web_speech: false,
+                    rate: chosen_speed,
+                    accent: chosen_accent,
+                    provider_used: provider_label,
+                };
+            }
+        }
+
+        let allow_openai_tts = active_tts == "openai"
+            || (active_tts != "webspeech"
+                && settings.provider == "openai"
+                && !settings.openai_api_key.trim().is_empty());
+        if allow_openai_tts && !settings.openai_api_key.trim().is_empty() {
+            let clean_text = strip_vieneu_emotion_cues(text);
             if let Ok(mp3_b64) = openai::generate_speech_mp3(
                 &self.client,
                 &settings.openai_base_url,
                 &settings.openai_api_key,
-                text,
+                &clean_text,
                 &chosen_accent,
                 chosen_speed,
                 voice_role.as_deref(),
@@ -663,6 +703,7 @@ Return JSON: {{ "explanationVi": "Clear explanation in Vietnamese citing evidenc
                     fallback_web_speech: false,
                     rate: chosen_speed,
                     accent: chosen_accent,
+                    provider_used: format!("openai-tts:{}", settings.openai_model),
                 };
             }
         }
@@ -673,6 +714,63 @@ Return JSON: {{ "explanationVi": "Clear explanation in Vietnamese citing evidenc
             fallback_web_speech: true,
             rate: chosen_speed,
             accent: chosen_accent,
+            provider_used: "webspeech".to_string(),
+        }
+    }
+
+    pub async fn test_tts_connection(&self, settings: &AiSettings) -> Result<String, String> {
+        match settings.tts_provider.as_str() {
+            "vieneu_local" => {
+                vieneu::test_connection(
+                    &self.client,
+                    &settings.vieneu_base_url,
+                    &settings.vieneu_api_key,
+                    false,
+                )
+                .await
+            }
+            "vieneu_cloud" => {
+                vieneu::test_connection(
+                    &self.client,
+                    &settings.vieneu_base_url,
+                    &settings.vieneu_api_key,
+                    true,
+                )
+                .await
+            }
+            "openai" => {
+                if settings.openai_api_key.trim().is_empty() {
+                    return Err("Chưa nhập OpenAI API Key cho giọng đọc OpenAI TTS.".to_string());
+                }
+                let _ = openai::generate_speech_mp3(
+                    &self.client,
+                    &settings.openai_base_url,
+                    &settings.openai_api_key,
+                    "Hello!",
+                    &settings.default_accent,
+                    1.0,
+                    None,
+                )
+                .await?;
+                Ok("Kết nối OpenAI TTS thành công!".to_string())
+            }
+            _ => Ok("Đang dùng Web Speech API tích hợp sẵn của Windows (không cần máy chủ ngoài).".to_string()),
+        }
+    }
+
+    pub async fn list_vieneu_voices(
+        &self,
+        settings: &AiSettings,
+    ) -> Vec<crate::models::VieneuVoiceInfo> {
+        if settings.tts_provider == "vieneu_local" || !settings.vieneu_base_url.trim().is_empty() {
+            vieneu::fetch_voices(
+                &self.client,
+                &settings.vieneu_base_url,
+                &settings.vieneu_api_key,
+            )
+            .await
+        } else {
+            vieneu::preset_voices()
         }
     }
 
@@ -1177,6 +1275,14 @@ fn parse_roleplay_json(
 }
 
 /// Extracts and parses a JSON object from LLM output, handling markdown code fences if present.
+pub fn strip_vieneu_emotion_cues(text: &str) -> String {
+    let mut out = text.to_string();
+    for tag in ["[cười]", "[thở dài]", "[hắng giọng]"] {
+        out = out.replace(tag, " ");
+    }
+    out.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 pub fn extract_json_value(raw: &str) -> Result<Value, String> {
     let trimmed = raw.trim();
     if let Ok(v) = serde_json::from_str::<Value>(trimmed) {
@@ -1274,6 +1380,27 @@ mod tests {
             },
         ));
         assert!(res.is_err());
+    }
+
+    #[test]
+    fn strips_vieneu_emotion_cues_and_generates_webspeech_fallback() {
+        assert_eq!(
+            strip_vieneu_emotion_cues("[cười] Xin chào các bạn nhỏ! [thở dài]"),
+            "Xin chào các bạn nhỏ!"
+        );
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let svc = AiService::new();
+        let settings = AiSettings::default();
+        let tts = rt.block_on(svc.generate_tts(
+            &settings,
+            "[cười] Hello!",
+            None,
+            Some(0.85),
+            None,
+            Some("en".into()),
+        ));
+        assert!(tts.fallback_web_speech);
+        assert_eq!(tts.provider_used, "webspeech");
     }
 }
 

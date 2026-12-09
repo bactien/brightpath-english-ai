@@ -1,6 +1,7 @@
 export type SchoolLevel = "cap1" | "cap2" | "cap3";
 export type SkillKind = "listening" | "speaking" | "reading" | "writing" | "roleplay";
 export type AiProviderKind = "offline" | "gemini" | "openai" | "ollama";
+export type TtsProviderKind = "webspeech" | "vieneu_local" | "vieneu_cloud" | "openai";
 export type VoiceRole = "kid_friendly" | "teacher" | "academic";
 
 export interface StudentProfile {
@@ -40,6 +41,13 @@ export interface AiSettingsPublic {
   defaultAccent: "en-US" | "en-GB";
   defaultSpeed: number;
   hasParentPin: boolean;
+  ttsProvider: TtsProviderKind;
+  vieneuBaseUrl: string;
+  vieneuKeyMasked: string;
+  hasVieneuKey: boolean;
+  vieneuVoiceEn: string;
+  vieneuVoiceVi: string;
+  vieneuRepoPath: string;
 }
 
 export interface UpdateAiSettingsInput {
@@ -55,6 +63,21 @@ export interface UpdateAiSettingsInput {
   defaultSpeed: number;
   parentPin?: string;
   clearParentPin?: boolean;
+  ttsProvider?: TtsProviderKind;
+  vieneuBaseUrl?: string;
+  vieneuApiKey?: string;
+  vieneuVoiceEn?: string;
+  vieneuVoiceVi?: string;
+  vieneuRepoPath?: string;
+}
+
+export interface VieneuVoiceInfo {
+  id: string;
+  name: string;
+  region: string;
+  gender: string;
+  description: string;
+  featured: boolean;
 }
 
 export interface LessonRecord {
@@ -268,4 +291,5 @@ export interface TtsAudioResponse {
   fallbackWebSpeech: boolean;
   rate: number;
   accent: string;
+  providerUsed: string;
 }

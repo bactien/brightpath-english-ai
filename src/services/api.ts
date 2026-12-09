@@ -17,6 +17,7 @@ import type {
   StudentProfile,
   TtsAudioResponse,
   UpdateAiSettingsInput,
+  VieneuVoiceInfo,
   VocabCard,
   VoiceRole,
   WritingFeedback,
@@ -66,6 +67,16 @@ export const api = {
 
   testAiConnection: () => invoke<string>("test_ai_connection"),
 
+  testTtsConnection: () => invoke<string>("test_tts_connection"),
+
+  listVieneuVoices: () => invoke<VieneuVoiceInfo[]>("list_vieneu_voices"),
+
+  startVieneuServer: (repoPath?: string, baseUrl?: string) =>
+    invoke<string>("start_vieneu_server", {
+      repoPath: repoPath ?? null,
+      baseUrl: baseUrl ?? null,
+    }),
+
   listLessons: (schoolLevel?: SchoolLevel, skill?: SkillKind) =>
     invoke<LessonRecord[]>("list_lessons", {
       schoolLevel: schoolLevel ?? null,
@@ -85,13 +96,15 @@ export const api = {
     text: string,
     accent?: string,
     speed?: number,
-    voiceRole?: VoiceRole
+    voiceRole?: VoiceRole,
+    lang?: "en" | "vi"
   ) =>
     invoke<TtsAudioResponse>("generate_tts_audio", {
       text,
       accent: accent ?? null,
       speed: speed ?? null,
       voiceRole: voiceRole ?? null,
+      lang: lang ?? null,
     }),
 
   evaluatePronunciation: (input: {

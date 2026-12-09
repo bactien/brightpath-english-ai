@@ -11,7 +11,6 @@ import {
   Headphones,
   HelpCircle,
   KeyRound,
-  Layers,
   Lock,
   MessageCircle,
   Mic,
@@ -67,6 +66,7 @@ const LEVEL_DATA: Record<
       "Làm quen bạn mới ở lớp",
       "Đưa thú cưng đi khám bác sĩ",
       "Gọi bữa trưa ở căng-tin",
+      "Chọn áo mới đón Tết cùng Gấu Bông",
     ],
     sampleStudent: "I very like chocolate ice cream!",
     sampleAi:
@@ -93,6 +93,7 @@ const LEVEL_DATA: Record<
       "Hỏi đường & mua vé Bảo tàng",
       "Đặt bàn & gọi món ở nhà hàng",
       "Giao lưu bạn bè trại hè quốc tế",
+      "Gian hàng Văn hóa & Ẩm thực Việt",
     ],
     sampleStudent: "I want go to the science club because it fun.",
     sampleAi:
@@ -119,6 +120,7 @@ const LEVEL_DATA: Record<
       "Tranh biện học thuật: AI & Giáo dục",
       "Thuyết trình dự án Khởi nghiệp xanh",
       "Xử lý thất lạc hành lý tại sân bay",
+      "Diễn đàn Công dân Toàn cầu & Di sản",
     ],
     sampleStudent: "In my opinion, AI is very good for students study faster.",
     sampleAi:
@@ -131,51 +133,51 @@ const LEVEL_DATA: Record<
 
 const SKILLS = [
   {
+    icon: Volume2,
+    title: "Giọng đọc VieNeu-TTS 48kHz",
+    color: "bg-teal-600",
+    desc: "Tách biệt TTS Engine hỗ trợ VieNeu-TTS Local 48kHz & Cloud với 25 giọng Bắc–Trung–Nam, đọc song ngữ Anh–Việt & giải thích tiếng Việt tự nhiên.",
+  },
+  {
     icon: Headphones,
     title: "Nghe hiểu (Listening Lab)",
     color: "bg-sky-500",
-    desc: "Chọn giọng Anh-Mỹ / Anh-Anh, chỉnh tốc độ 0.75x–1.25x, luyện trắc nghiệm, điền từ và chép chính tả Dictation.",
+    desc: "12 bài nghe chuẩn K-12, chọn Anh-Mỹ / Anh-Anh, chỉnh tốc độ 0.75x–1.25x, trắc nghiệm, điền từ, Dictation & nghe dịch tiếng Việt.",
   },
   {
     icon: Mic,
     title: "Nói & Phát âm (Speaking Studio)",
     color: "bg-rose-500",
-    desc: "Thu âm WAV 16kHz kèm sóng âm trực quan, nghe lại Shadowing, chỉ ra lỗi thiếu âm cuối của học sinh Việt Nam.",
+    desc: "12 bài Phonics & Trọng âm/Nối âm, thu âm WAV 16kHz kèm sóng âm, nghe Shadowing và chỉ lỗi thiếu âm cuối của học sinh Việt Nam.",
   },
   {
     icon: BookOpen,
     title: "Đọc hiểu tương tác (Reading)",
     color: "bg-emerald-500",
-    desc: "Bấm vào bất kỳ từ nào trong bài để nghe phát âm, tra nghĩa ngữ cảnh tiếng Việt, lưu SRS hoặc nhờ AI tạo bài đọc mới.",
+    desc: "12 bài đọc song ngữ kèm từ điển tại chỗ: bấm vào bất kỳ từ nào để nghe phát âm, xem giải thích tiếng Việt và lưu ngay vào SRS.",
   },
   {
     icon: PenTool,
     title: "Viết luận (Writing Coach)",
     color: "bg-amber-500",
-    desc: "Chấm điểm theo 4 tiêu chí rubric, gạch sửa lỗi ngữ pháp chi tiết, gợi ý viết lại tự nhiên và nâng cấp từ vựng.",
+    desc: "12 chủ đề phân cấp từ viết câu ngắn đến luận B2, chấm 4 tiêu chí rubric, gạch sửa lỗi ngữ pháp và gợi ý paraphrase tự nhiên.",
   },
   {
     icon: MessageCircle,
-    title: "Giao tiếp Giọng nói (Roleplay AI)",
+    title: "Giao tiếp Giọng nói & SRS",
     color: "bg-violet-600",
-    desc: "12 kịch bản chuẩn + tự tạo tình huống, Push-to-Talk (phím Space), Rảnh tay VAD, sửa câu inline và Phiếu tổng kết.",
-  },
-  {
-    icon: Layers,
-    title: "Sổ tay Từ vựng SRS (SM-2)",
-    color: "bg-indigo-600",
-    desc: "Thuật toán lặp lại ngắt quãng SM-2 nhắc ôn đúng thời điểm vàng, lưu trữ hoàn toàn trên SQLite cục bộ.",
+    desc: "15 kịch bản chuẩn + tự tạo tình huống, Push-to-Talk (Space), Rảnh tay VAD, sửa câu inline, Phiếu tổng kết và Sổ tay SRS SM-2.",
   },
 ];
 
 const AI_PROVIDERS = [
   {
-    name: "Offline Curriculum",
+    name: "Offline + VieNeu-TTS Local",
     badge: "Mặc định • Miễn phí",
     badgeCls: "bg-emerald-100 text-emerald-800",
     cost: "0 đ (Không cần API Key)",
-    voice: "Web Speech TTS + Phân tích ngữ âm cục bộ",
-    bestFor: "Cài xong học ngay, máy trạng thái hội thoại đa lượt, an toàn tuyệt đối.",
+    voice: "VieNeu-TTS 48kHz (25 giọng) hoặc Web Speech TTS + Phân tích ngữ âm cục bộ",
+    bestFor: "Cài xong học ngay 63 bài học mẫu, máy trạng thái hội thoại đa lượt, an toàn tuyệt đối.",
   },
   {
     name: "Google Gemini",
@@ -206,7 +208,7 @@ const AI_PROVIDERS = [
 const FAQS = [
   {
     q: "Phần mềm có hoạt động khi không có Internet hoặc chưa có API Key không?",
-    a: "Có. BrightPath English AI tích hợp sẵn chế độ Offline Curriculum với 27 bài học mẫu cho cả Cấp 1–2–3, kiểm tra xếp lớp, sổ tay từ vựng SRS, bộ chấm phát âm/viết cục bộ và động cơ hội thoại đa lượt offline. Khi nhập API Key (Gemini/OpenAI) hoặc kết nối Ollama, AI sẽ mở khóa đối đáp tự do và chấm luận chuyên sâu.",
+    a: "Có. BrightPath English AI v1.1.0 tích hợp sẵn 63 bài học chuẩn K-12 cho cả Cấp 1–2–3 (4 Nghe, 4 Nói, 4 Đọc, 4 Viết và 5 kịch bản Giao tiếp mỗi cấp), 12 câu Placement Test, sổ tay SRS 12 từ vựng/cấp và động cơ hội thoại đa lượt offline. Hỗ trợ chạy thêm VieNeu-TTS Local 48kHz miễn phí hoặc kết nối Gemini/OpenAI/Ollama.",
   },
   {
     q: "Dữ liệu học tập và API Key của gia đình có an toàn không?",
@@ -473,7 +475,7 @@ export function App() {
 
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                4 Kịch bản Giao tiếp Roleplay tích hợp sẵn
+                5 Kịch bản Giao tiếp Roleplay tích hợp sẵn
               </h4>
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {currentLevel.scenarios.map((sc) => (
@@ -602,7 +604,7 @@ export function App() {
                   Chọn hồ sơ hoặc Làm Placement Test
                 </h3>
                 <p className="text-sm text-slate-600">
-                  Dùng thử ngay 3 hồ sơ mẫu (Cấp 1, 2, 3) hoặc tạo hồ sơ riêng cho bé và làm 9 câu kiểm tra xếp lớp nhanh.
+                  Dùng thử ngay 3 hồ sơ mẫu (Cấp 1, 2, 3) hoặc tạo hồ sơ riêng cho bé và làm 12 câu kiểm tra xếp lớp nhanh.
                 </p>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 space-y-2">

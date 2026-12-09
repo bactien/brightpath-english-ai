@@ -22,6 +22,7 @@ import { api } from "../services/api";
 import {
   ParallelSpeechTranscriber,
   speakEnglish,
+  speakText,
   stopSpeaking,
   subscribeSpeakingState,
   WavMicRecorder,
@@ -753,7 +754,23 @@ export function RoleplayChat({
                   </div>
                 </div>
                 {showVi && (
-                  <p className="text-xs text-slate-500">{scenarioContent.openingVi}</p>
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-xs text-slate-500">{scenarioContent.openingVi}</p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void speakText(scenarioContent.openingVi || "", {
+                          lang: "vi",
+                          rate: theme.defaultSpeechRate,
+                          kidEmotionCue: profile.schoolLevel === "cap1",
+                        })
+                      }
+                      className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700 hover:bg-slate-200 cursor-pointer"
+                      title="Nghe dịch tiếng Việt"
+                    >
+                      <Volume2 className="h-3 w-3" /> Nghe dịch
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -823,7 +840,23 @@ export function RoleplayChat({
                   )}
 
                   {showVi && m.contentVi && (
-                    <p className="mt-1.5 text-xs text-slate-500">{m.contentVi}</p>
+                    <div className="mt-1.5 flex items-start justify-between gap-2">
+                      <p className="text-xs text-slate-500">{m.contentVi}</p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void speakText(m.contentVi!, {
+                            lang: "vi",
+                            rate: theme.defaultSpeechRate,
+                            kidEmotionCue: profile.schoolLevel === "cap1",
+                          })
+                        }
+                        className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700 hover:bg-slate-200 cursor-pointer"
+                        title="Nghe dịch tiếng Việt"
+                      >
+                        <Volume2 className="h-3 w-3" /> Nghe dịch
+                      </button>
+                    </div>
                   )}
 
                   {/* Inline Grammar, Natural Upgrade & Pronunciation Coaching */}
@@ -858,13 +891,39 @@ export function RoleplayChat({
                         </div>
                       )}
                       {m.pronunciationNoteVi && (
-                        <div className="rounded-lg bg-sky-50 px-2.5 py-1.5 text-sky-900">
-                          🎙️ <strong>Phát âm:</strong> {m.pronunciationNoteVi}
+                        <div className="flex items-start justify-between gap-2 rounded-lg bg-sky-50 px-2.5 py-1.5 text-sky-900">
+                          <span>
+                            🎙️ <strong>Phát âm:</strong> {m.pronunciationNoteVi}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void speakText(m.pronunciationNoteVi!, {
+                                lang: "vi",
+                                kidEmotionCue: profile.schoolLevel === "cap1",
+                              })
+                            }
+                            className="shrink-0 inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-sky-800 border border-sky-200 hover:bg-sky-100 cursor-pointer"
+                          >
+                            <Volume2 className="h-3 w-3" /> Nghe
+                          </button>
                         </div>
                       )}
                       {m.feedbackVi && (
-                        <div className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-amber-900">
-                          💡 {m.feedbackVi}
+                        <div className="flex items-start justify-between gap-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-amber-900">
+                          <span>💡 {m.feedbackVi}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void speakText(m.feedbackVi!, {
+                                lang: "vi",
+                                kidEmotionCue: profile.schoolLevel === "cap1",
+                              })
+                            }
+                            className="shrink-0 inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-amber-900 border border-amber-200 hover:bg-amber-100 cursor-pointer"
+                          >
+                            <Volume2 className="h-3 w-3" /> Nghe giải thích
+                          </button>
                         </div>
                       )}
                     </div>

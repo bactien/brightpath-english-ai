@@ -265,6 +265,31 @@ pub fn generate_offline_roleplay_turn(
                 ],
             ),
         },
+        "c1-roleplay-5" => match user_turns {
+            0 => (
+                "What a cheerful choice for Tet! Do you want a small size or a medium size, and what bright color do you like best?",
+                "Lựa chọn đón Tết thật rực rỡ! Con thích cỡ nhỏ hay vừa, và con yêu màu sắc tươi sáng nào nhất?",
+                vec![
+                    hint("I like a small red jacket, please.", "Con thích chiếc áo khoác đỏ cỡ nhỏ ạ."),
+                    hint("Yellow looks sunny and lucky for Tet!", "Màu vàng trông tươi tắn và may mắn cho ngày Tết ạ!"),
+                ],
+            ),
+            1 => (
+                "It fits you nicely! That Tet outfit costs ten shiny coins. Would you like a gift bag too?",
+                "Vừa vặn với con quá! Bộ đồ Tết đó giá mười đồng xu lấp lánh. Con có muốn lấy thêm túi quà không?",
+                vec![
+                    hint("Yes, please! How much is it again?", "Dạ có ạ! Giá bao nhiêu nữa ạ?"),
+                    hint("Yes, thank you! Happy New Year!", "Vâng ạ, cảm ơn bạn Gấu! Chúc mừng năm mới!"),
+                ],
+            ),
+            _ => (
+                "Here is your Tet gift bag! Wishing you and your family health, joy, and good luck!",
+                "Túi quà Tết của con đây! Chúc con và gia đình sức khỏe, niềm vui và thật nhiều may mắn nhé!",
+                vec![
+                    hint("Thank you so much! Happy Tet Holiday!", "Cảm ơn bạn rất nhiều! Chúc mừng Tết vui vẻ!"),
+                ],
+            ),
+        },
         "c2-roleplay-1" => match user_turns {
             0 => {
                 if lower.contains("solar") {
@@ -378,6 +403,31 @@ pub fn generate_offline_roleplay_turn(
                 ],
             ),
         },
+        "c2-roleplay-5" => match user_turns {
+            0 => (
+                "That sounds like a fantastic cultural booth! How will your team decorate the space and divide the preparation tasks?",
+                "Nghe thật tuyệt vời cho một gian hàng văn hóa! Nhóm em định trang trí không gian và phân công chuẩn bị thế nào?",
+                vec![
+                    hint("We can hang Hoi An silk lanterns and prepare eco-friendly paper plates.", "Chúng em có thể treo đèn lồng lụa Hội An và chuẩn bị đĩa giấy thân thiện môi trường."),
+                    hint("I will bring posters while my friend explains Vietnamese traditions in English.", "Em sẽ mang áp phích còn bạn em thuyết trình truyền thống Việt Nam bằng tiếng Anh."),
+                ],
+            ),
+            1 => (
+                "Great teamwork! Let's also set up two sorting bins behind the booth so our festival stays clean and green.",
+                "Phối hợp nhóm rất tốt! Nhớ đặt thêm hai thùng phân loại rác phía sau gian hàng để ngày hội xanh – sạch nhé.",
+                vec![
+                    hint("Definitely! We will encourage visitors to recycle paper cups too.", "Chắc chắn ạ! Tụi em sẽ nhắc khách tái chế cốc giấy nữa ạ."),
+                    hint("Thank you for guiding our group, Ms. Mai!", "Em cảm ơn cô Mai đã hướng dẫn nhóm ạ!"),
+                ],
+            ),
+            _ => (
+                "Everything is well planned! Wishing your team a vibrant and unforgettable Culture Day!",
+                "Mọi thứ đã sẵn sàng rồi! Chúc nhóm em có một Ngày hội Văn hóa thật rực rỡ và đáng nhớ!",
+                vec![
+                    hint("Thank you, Ms. Mai! See you on Saturday!", "Em cảm ơn cô Mai! Hẹn gặp cô thứ Bảy ạ!"),
+                ],
+            ),
+        },
         "c3-roleplay-1" => match user_turns {
             0 => (
                 "I appreciate how you handled that challenge! Why did you choose this university major, and how does it align with your long-term goals?",
@@ -475,6 +525,31 @@ pub fn generate_offline_roleplay_turn(
                 "Xong rồi ạ! Mã theo dõi của bạn là BP-9921 và nhân viên giao nhận sẽ gọi cho bạn tối nay. Chúc chuyến đi bình an!",
                 vec![
                     hint("Thank you so much for resolving this quickly!", "Cảm ơn bạn rất nhiều vì đã xử lý nhanh chóng!"),
+                ],
+            ),
+        },
+        "c3-roleplay-5" => match user_turns {
+            0 => (
+                "Interesting initiative! Could you cite a specific Vietnamese intangible heritage tradition and explain how digitization makes it more accessible to youth?",
+                "Sáng kiến rất thú vị! Bạn có thể nêu cụ thể một di sản phi vật thể Việt Nam và giải thích số hóa giúp giới trẻ tiếp cận tốt hơn ra sao không?",
+                vec![
+                    hint("For instance, digitizing Quan Ho folk melodies with bilingual subtitles preserves authentic heritage for global youth.", "Ví dụ, số hóa làn điệu Quan họ kèm phụ đề song ngữ giúp bảo tồn di sản chân thực cho giới trẻ toàn cầu."),
+                    hint("Recording master lacquer artisans in 3D allows students worldwide to appreciate craftsmanship safely.", "Ghi hình 3D nghệ nhân sơn mài giúp học sinh khắp nơi chiêm ngưỡng tay nghề tinh xảo."),
+                ],
+            ),
+            1 => (
+                "Strong case study! How might international youth delegations collaborate after this forum to turn that vision into a cross-border project?",
+                "Ví dụ thực tiễn rất thuyết phục! Các đoàn thanh niên quốc tế có thể hợp tác ra sao sau diễn đàn để biến ý tưởng đó thành dự án xuyên biên giới?",
+                vec![
+                    hint("We could co-host an annual virtual heritage exchange where students curate local stories.", "Chúng ta có thể đồng tổ chức tuần lễ giao lưu di sản ảo hằng năm nơi học sinh chia sẻ câu chuyện bản địa."),
+                    hint("Thank you, Dr. Elena! I welcome partnerships with fellow youth delegates.", "Cảm ơn Tiến sĩ Elena! Em rất hoan nghênh hợp tác cùng các đại biểu trẻ."),
+                ],
+            ),
+            _ => (
+                "Thank you for an inspiring contribution to the UNESCO Youth Forum! Your balanced vision of heritage and innovation stands out.",
+                "Cảm ơn đóng góp truyền cảm hứng tại Diễn đàn Thanh niên UNESCO! Tầm nhìn cân bằng giữa di sản và đổi mới của bạn rất ấn tượng.",
+                vec![
+                    hint("Thank you very much for this meaningful dialogue!", "Xin cảm ơn rất nhiều vì cuộc đối thoại ý nghĩa này!"),
                 ],
             ),
         },
@@ -730,6 +805,34 @@ mod tests {
         let (corr, upgrade, _) = analyze_utterance_coaching("i very like this ice cream", "cap2");
         assert!(corr.is_some());
         assert!(upgrade.is_some());
+    }
+
+    #[test]
+    fn offline_roleplay_supports_fifth_scenario_each_level() {
+        for (sid, lv, msg) in [
+            ("c1-roleplay-5", "cap1", "I like a red jacket for Tet!"),
+            ("c2-roleplay-5", "cap2", "We can showcase Banh Mi and silk lanterns."),
+            ("c3-roleplay-5", "cap3", "Digitizing Quan Ho folk songs with subtitles preserves heritage."),
+        ] {
+            let resp = generate_offline_roleplay_turn(
+                &RoleplayTurnInput {
+                    profile_id: "p1".into(),
+                    scenario_id: sid.into(),
+                    scenario_title: "Scenario 5".into(),
+                    school_level: lv.into(),
+                    persona: None,
+                    goals: Some(vec!["Goal 1".into(), "Goal 2".into(), "Goal 3".into()]),
+                    completed_goals: Some(vec![]),
+                    user_message: msg.into(),
+                    audio_base64: None,
+                },
+                &[],
+                None,
+            );
+            assert!(!resp.reply_en.is_empty());
+            assert!(!resp.reply_vi.is_empty());
+            assert!(!resp.hints.is_empty());
+        }
     }
 }
 

@@ -1,6 +1,6 @@
 [package]
 name = "brightpath-english-ai"
-version = "1.0.0"
+version = "1.1.0"
 description = "Phần mềm học tiếng Anh thông minh cho học sinh Việt Nam Cấp 1, Cấp 2, Cấp 3 bằng AI"
 authors = ["BrightPath EdTech"]
 edition = "2021"

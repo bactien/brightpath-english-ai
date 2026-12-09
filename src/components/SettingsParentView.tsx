@@ -3,19 +3,25 @@ import {
   CheckCircle2,
   Cpu,
   Lock,
+  Play,
   Save,
+  Server,
   Shield,
   Trash2,
   Unlock,
+  Volume2,
   Wifi,
 } from "lucide-react";
 import { api } from "../services/api";
+import { speakText } from "../services/audio";
 import { LEVEL_THEMES } from "../theme";
 import type {
   AiProviderKind,
   AiSettingsPublic,
   ProgressOverview,
   StudentProfile,
+  TtsProviderKind,
+  VieneuVoiceInfo,
 } from "../types";
 
 interface SettingsParentViewProps {
@@ -55,6 +61,27 @@ export function SettingsParentView({
   const [defaultSpeed, setDefaultSpeed] = useState(settings.defaultSpeed);
   const [newPin, setNewPin] = useState("");
 
+  const [ttsProvider, setTtsProvider] = useState<TtsProviderKind>(
+    settings.ttsProvider || "webspeech"
+  );
+  const [vieneuBaseUrl, setVieneuBaseUrl] = useState(
+    settings.vieneuBaseUrl || "http://127.0.0.1:8000/v1"
+  );
+  const [vieneuKey, setVieneuKey] = useState("");
+  const [vieneuVoiceEn, setVieneuVoiceEn] = useState(settings.vieneuVoiceEn || "Mai Anh");
+  const [vieneuVoiceVi, setVieneuVoiceVi] = useState(
+    settings.vieneuVoiceVi || "Ngọc Huyền"
+  );
+  const [vieneuRepoPath, setVieneuRepoPath] = useState(
+    settings.vieneuRepoPath || "D:\\VieNeu-TTS"
+  );
+  const [vieneuVoices, setVieneuVoices] = useState<VieneuVoiceInfo[]>([]);
+  const [ttsTesting, setTtsTesting] = useState(false);
+  const [startingServer, setStartingServer] = useState(false);
+  const [ttsStatusMsg, setTtsStatusMsg] = useState<{ ok: boolean; text: string } | null>(
+    null
+  );
+
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ ok: boolean; text: string } | null>(
@@ -71,7 +98,21 @@ export function SettingsParentView({
     setOllamaModel(settings.ollamaModel);
     setDefaultAccent(settings.defaultAccent);
     setDefaultSpeed(settings.defaultSpeed);
+    setTtsProvider(settings.ttsProvider || "webspeech");
+    setVieneuBaseUrl(settings.vieneuBaseUrl || "http://127.0.0.1:8000/v1");
+    setVieneuVoiceEn(settings.vieneuVoiceEn || "Mai Anh");
+    setVieneuVoiceVi(settings.vieneuVoiceVi || "Ngọc Huyền");
+    setVieneuRepoPath(settings.vieneuRepoPath || "D:\\VieNeu-TTS");
   }, [settings]);
+
+  useEffect(() => {
+    api
+      .listVieneuVoices()
+      .then((list) => setVieneuVoices(list))
+      .catch(() => {
+        // Ignore offline/init noise
+      });
+  }, [settings.ttsProvider, settings.vieneuBaseUrl]);
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,33 +126,120 @@ export function SettingsParentView({
     }
   };
 
+  const buildSettingsPayload = (clearPin = false) => ({
+    provider,
+    geminiApiKey: geminiKey.trim() || undefined,
+    geminiModel,
+    openaiApiKey: openaiKey.trim() || undefined,
+    openaiBaseUrl,
+    openaiModel,
+    ollamaUrl,
+    ollamaModel,
+    defaultAccent,
+    defaultSpeed,
+    parentPin: newPin.trim() || undefined,
+    clearParentPin: clearPin,
+    ttsProvider,
+    vieneuBaseUrl: vieneuBaseUrl.trim() || undefined,
+    vieneuApiKey: vieneuKey.trim() || undefined,
+    vieneuVoiceEn,
+    vieneuVoiceVi,
+    vieneuRepoPath: vieneuRepoPath.trim(),
+  });
+
+  const persistCurrentSettings = async (clearPin = false) => {
+    const updated = await api.saveAiSettings(buildSettingsPayload(clearPin));
+    onSettingsUpdated(updated);
+    setGeminiKey("");
+    setOpenaiKey("");
+    setVieneuKey("");
+    setNewPin("");
+    return updated;
+  };
+
   const handleSave = async (clearPin = false) => {
     setSaving(true);
     setStatusMsg(null);
     try {
-      const updated = await api.saveAiSettings({
-        provider,
-        geminiApiKey: geminiKey.trim() || undefined,
-        geminiModel,
-        openaiApiKey: openaiKey.trim() || undefined,
-        openaiBaseUrl,
-        openaiModel,
-        ollamaUrl,
-        ollamaModel,
-        defaultAccent,
-        defaultSpeed,
-        parentPin: newPin.trim() || undefined,
-        clearParentPin: clearPin,
-      });
-      onSettingsUpdated(updated);
-      setGeminiKey("");
-      setOpenaiKey("");
-      setNewPin("");
-      setStatusMsg({ ok: true, text: "Đã lưu cấu hình vào cơ sở dữ liệu local an toàn!" });
+      await persistCurrentSettings(clearPin);
+      setStatusMsg({ ok: true, text: "Đã lưu cấu hình AI & Giọng đọc vào SQLite an toàn!" });
     } catch (e) {
       setStatusMsg({ ok: false, text: String(e) });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSelectTtsProvider = (next: TtsProviderKind) => {
+    setTtsProvider(next);
+    if (next === "vieneu_local" && vieneuBaseUrl.includes("api.vieneu.io")) {
+      setVieneuBaseUrl("http://127.0.0.1:8000/v1");
+    } else if (next === "vieneu_cloud" && (vieneuBaseUrl.includes("localhost") || vieneuBaseUrl.includes("127.0.0.1"))) {
+      setVieneuBaseUrl("https://api.vieneu.io/api/v1");
+    }
+  };
+
+  const handleTestTts = async () => {
+    setTtsTesting(true);
+    setTtsStatusMsg(null);
+    try {
+      await persistCurrentSettings(false);
+      const res = await api.testTtsConnection();
+      setTtsStatusMsg({ ok: true, text: res });
+      const voices = await api.listVieneuVoices().catch(() => []);
+      if (voices.length > 0) setVieneuVoices(voices);
+    } catch (e) {
+      setTtsStatusMsg({ ok: false, text: String(e) });
+    } finally {
+      setTtsTesting(false);
+    }
+  };
+
+  const handleStartVieneuServer = async () => {
+    setStartingServer(true);
+    setTtsStatusMsg(null);
+    try {
+      await persistCurrentSettings(false);
+      const msg = await api.startVieneuServer(vieneuRepoPath, vieneuBaseUrl);
+      setTtsStatusMsg({ ok: true, text: msg });
+      const voices = await api.listVieneuVoices().catch(() => []);
+      if (voices.length > 0) setVieneuVoices(voices);
+    } catch (e) {
+      setTtsStatusMsg({ ok: false, text: String(e) });
+    } finally {
+      setStartingServer(false);
+    }
+  };
+
+  const handlePreviewVoice = async (lang: "en" | "vi") => {
+    setTtsStatusMsg(null);
+    try {
+      await persistCurrentSettings(false);
+      const sample =
+        lang === "vi"
+          ? "Xin chào các bạn nhỏ! Hôm nay chúng ta cùng luyện phát âm tiếng Anh thật tự tin nhé!"
+          : "Hello! Welcome to BrightPath English AI. Let us practice speaking clearly today!";
+      const result = await speakText(sample, {
+        lang,
+        accent: defaultAccent,
+        rate: defaultSpeed,
+        voiceRole:
+          profile.schoolLevel === "cap1"
+            ? "kid_friendly"
+            : profile.schoolLevel === "cap3"
+              ? "academic"
+              : "teacher",
+        kidEmotionCue: profile.schoolLevel === "cap1" && lang === "vi",
+      });
+      setTtsStatusMsg({
+        ok: result.mode !== "unavailable",
+        text:
+          result.mode === "unavailable"
+            ? "Không phát được âm thanh trên thiết bị này."
+            : `Đang phát thử giọng ${lang === "vi" ? "Tiếng Việt" : "Tiếng Anh"} qua: ${result.providerUsed || result.mode}.`,
+      });
+    } catch (e) {
+      setTtsStatusMsg({ ok: false, text: String(e) });
     }
   };
 
@@ -410,6 +538,201 @@ export function SettingsParentView({
           >
             <Wifi className="h-4 w-4 text-sky-600" />
             {testing ? "Đang kiểm tra..." : "Kiểm tra kết nối AI"}
+          </button>
+        </div>
+      </div>
+
+      {/* TTS Studio (VieNeu-TTS + Neural Speech Config) */}
+      <div className={`border border-slate-200 bg-white p-6 shadow-sm space-y-5 ${theme.cardRadius}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
+              <Volume2 className="h-5 w-5 text-emerald-600" />
+              Động cơ Giọng đọc Chuẩn (TTS Studio • VieNeu-TTS 48kHz)
+            </h3>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Tách biệt hoàn toàn với động cơ LLM. Hỗ trợ giọng đọc song ngữ Anh – Việt tự nhiên 48kHz từ VieNeu-TTS v3 Turbo ({vieneuVoices.length || 25} giọng preset).
+            </p>
+          </div>
+          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 border border-emerald-200">
+            Active TTS: {ttsProvider}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
+          {(
+            [
+              ["webspeech", "Web Speech API", "Tích hợp sẵn • 0 cài đặt"],
+              ["vieneu_local", "VieNeu-TTS Local", "48kHz ONNX • Chuẩn & Miễn phí"],
+              ["vieneu_cloud", "VieNeu Cloud API", "api.vieneu.io • Nhẹ máy"],
+              ["openai", "OpenAI Neural TTS", "Dùng chung OpenAI API Key"],
+            ] as const
+          ).map(([id, title, desc]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => handleSelectTtsProvider(id)}
+              className={`rounded-xl border p-3 text-left transition cursor-pointer ${
+                ttsProvider === id
+                  ? "border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600"
+                  : "border-slate-200 bg-slate-50 hover:bg-slate-100"
+              }`}
+            >
+              <div className="text-sm font-bold text-slate-900">{title}</div>
+              <div className="text-xs text-slate-500">{desc}</div>
+            </button>
+          ))}
+        </div>
+
+        {(ttsProvider === "vieneu_local" || ttsProvider === "vieneu_cloud") && (
+          <div className="space-y-4 rounded-xl bg-slate-50 p-4 border border-slate-200">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="text-xs font-bold text-slate-700">
+                  Giọng Tiếng Việt / Giảng bài ({vieneuVoices.length || 25} giọng)
+                </label>
+                <select
+                  value={vieneuVoiceVi}
+                  onChange={(e) => setVieneuVoiceVi(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                >
+                  {(vieneuVoices.length > 0
+                    ? vieneuVoices
+                    : [
+                        { id: "Ngọc Huyền", name: "Ngọc Huyền", region: "Bắc", gender: "Nữ", description: "Thân thiện cho Cấp 1", featured: true },
+                        { id: "Mai Anh", name: "Mai Anh", region: "Bắc", gender: "Nữ", description: "Trong trẻo tự nhiên", featured: true },
+                        { id: "Hải Đăng", name: "Hải Đăng", region: "Bắc", gender: "Nam", description: "Chuẩn phát thanh viên", featured: true },
+                      ]
+                  ).map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.featured ? "★ " : ""}[{v.region} • {v.gender}] {v.name} — {v.description}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-700">
+                  Giọng Tiếng Anh / Song ngữ
+                </label>
+                <select
+                  value={vieneuVoiceEn}
+                  onChange={(e) => setVieneuVoiceEn(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                >
+                  {(vieneuVoices.length > 0
+                    ? vieneuVoices
+                    : [
+                        { id: "Mai Anh", name: "Mai Anh", region: "Bắc", gender: "Nữ", description: "Trong trẻo dễ nghe", featured: true },
+                        { id: "Hải Đăng", name: "Hải Đăng", region: "Bắc", gender: "Nam", description: "Rõ ràng chuẩn mực", featured: true },
+                        { id: "Ngọc Huyền", name: "Ngọc Huyền", region: "Bắc", gender: "Nữ", description: "Nhẹ nhàng thân thiện", featured: true },
+                      ]
+                  ).map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.featured ? "★ " : ""}[{v.region} • {v.gender}] {v.name} ({v.id})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="text-xs font-bold text-slate-700">
+                  VieNeu Endpoint URL (OpenAI Speech `/v1`)
+                </label>
+                <input
+                  value={vieneuBaseUrl}
+                  onChange={(e) => setVieneuBaseUrl(e.target.value)}
+                  placeholder="http://localhost:8000/v1"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                />
+              </div>
+
+              {ttsProvider === "vieneu_local" ? (
+                <div>
+                  <label className="text-xs font-bold text-slate-700">
+                    Thư mục mã nguồn VieNeu-TTS cục bộ
+                  </label>
+                  <input
+                    value={vieneuRepoPath}
+                    onChange={(e) => setVieneuRepoPath(e.target.value)}
+                    placeholder="D:\VieNeu-TTS"
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label className="text-xs font-bold text-slate-700">
+                    VieNeu Cloud API Key{" "}
+                    {settings.hasVieneuKey && (
+                      <span className="text-emerald-700">({settings.vieneuKeyMasked})</span>
+                    )}
+                  </label>
+                  <input
+                    type="password"
+                    value={vieneuKey}
+                    onChange={(e) => setVieneuKey(e.target.value)}
+                    placeholder={settings.hasVieneuKey ? "Giữ key cũ nếu để trống..." : "vn-..."}
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {ttsStatusMsg && (
+          <div
+            className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${
+              ttsStatusMsg.ok
+                ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                : "bg-amber-50 text-amber-900 border border-amber-200"
+            }`}
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{ttsStatusMsg.text}</span>
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            onClick={handleTestTts}
+            disabled={ttsTesting}
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60 cursor-pointer"
+          >
+            <Wifi className="h-4 w-4" />
+            {ttsTesting ? "Đang kiểm tra TTS..." : "Kiểm tra kết nối TTS"}
+          </button>
+
+          {ttsProvider === "vieneu_local" && (
+            <button
+              type="button"
+              onClick={handleStartVieneuServer}
+              disabled={startingServer}
+              className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60 cursor-pointer"
+            >
+              <Server className="h-4 w-4" />
+              {startingServer ? "Đang khởi động..." : "Khởi động VieNeu-TTS Server"}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => void handlePreviewVoice("en")}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            <Play className="h-3.5 w-3.5 text-sky-600" />
+            Nghe thử giọng Anh
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handlePreviewVoice("vi")}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            <Play className="h-3.5 w-3.5 text-emerald-600" />
+            Nghe thử giọng Việt
           </button>
         </div>
       </div>

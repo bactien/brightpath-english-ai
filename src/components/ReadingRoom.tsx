@@ -10,7 +10,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { api } from "../services/api";
-import { speakEnglish } from "../services/audio";
+import { speakEnglish, speakText } from "../services/audio";
 import { LEVEL_THEMES } from "../theme";
 import type {
   LessonRecord,
@@ -326,7 +326,22 @@ export function ReadingRoom({
 
             {showTranslation && (
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-slate-800">
-                <strong className="block mb-1 text-amber-900">Bản dịch tham khảo:</strong>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <strong className="text-amber-900">Bản dịch tham khảo:</strong>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void speakText(content.translationVi, {
+                        lang: "vi",
+                        rate: theme.defaultSpeechRate,
+                        kidEmotionCue: profile.schoolLevel === "cap1",
+                      })
+                    }
+                    className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-amber-900 border border-amber-200 hover:bg-amber-100 cursor-pointer"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" /> Nghe dịch tiếng Việt
+                  </button>
+                </div>
                 {content.translationVi}
               </div>
             )}
@@ -370,8 +385,23 @@ export function ReadingRoom({
                   </div>
                   {checked && (
                     <div className="flex flex-col gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-950">
-                      <div>
-                        <strong>Giải thích:</strong> {aiExplanations[qIdx] || q.explanationVi}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <strong>Giải thích:</strong> {aiExplanations[qIdx] || q.explanationVi}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void speakText(aiExplanations[qIdx] || q.explanationVi, {
+                              lang: "vi",
+                              rate: theme.defaultSpeechRate,
+                              kidEmotionCue: profile.schoolLevel === "cap1",
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 font-bold text-amber-900 border border-amber-200 hover:bg-amber-100 cursor-pointer"
+                        >
+                          <Volume2 className="h-3.5 w-3.5" /> Nghe giải thích
+                        </button>
                       </div>
                       {!aiExplanations[qIdx] && (
                         <button
@@ -433,8 +463,21 @@ export function ReadingRoom({
                   </button>
                 </div>
 
-                <div className="rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-950">
-                  Nghĩa: {clickedWord.meaningVi}
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-950">
+                  <span>Nghĩa: {clickedWord.meaningVi}</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void speakText(`${clickedWord.meaningVi}. ${clickedWord.explanationVi}`, {
+                        lang: "vi",
+                        kidEmotionCue: profile.schoolLevel === "cap1",
+                      })
+                    }
+                    className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-xs font-bold text-emerald-800 border border-emerald-200 hover:bg-emerald-100 cursor-pointer"
+                    title="Nghe giải thích tiếng Việt"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" /> Nghe nghĩa
+                  </button>
                 </div>
                 <p className="text-sm text-slate-700">{clickedWord.explanationVi}</p>
 

@@ -4,8 +4,8 @@ use crate::models::{
     AddVocabInput, AiSettingsPublic, ChatMessageRecord, CreateCustomRoleplayInput,
     CreateProfileInput, LessonRecord, PlacementQuestion, ProgressOverview, PronunciationFeedback,
     ReadingWordLookup, RecordActivityInput, RoleplaySessionSummary, RoleplayTurnInput,
-    RoleplayTurnResponse, StudentProfile, TtsAudioResponse, UpdateAiSettingsInput, VocabCard,
-    WritingFeedback, WritingSubmissionRecord,
+    RoleplayTurnResponse, StudentProfile, TtsAudioResponse, UpdateAiSettingsInput,
+    VieneuVoiceInfo, VocabCard, WritingFeedback, WritingSubmissionRecord,
 };
 use std::sync::Mutex;
 use tauri::State;
@@ -138,6 +138,7 @@ pub async fn generate_tts_audio(
     accent: Option<String>,
     speed: Option<f64>,
     voice_role: Option<String>,
+    lang: Option<String>,
 ) -> Result<TtsAudioResponse, String> {
     let settings = {
         let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
@@ -145,8 +146,49 @@ pub async fn generate_tts_audio(
     };
     Ok(state
         .ai
-        .generate_tts(&settings, &text, accent, speed, voice_role)
+        .generate_tts(&settings, &text, accent, speed, voice_role, lang)
         .await)
+}
+
+#[tauri::command]
+pub async fn list_vieneu_voices(
+    state: State<'_, AppState>,
+) -> Result<Vec<VieneuVoiceInfo>, String> {
+    let settings = {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        db.get_settings()?
+    };
+    Ok(state.ai.list_vieneu_voices(&settings).await)
+}
+
+#[tauri::command]
+pub async fn test_tts_connection(state: State<'_, AppState>) -> Result<String, String> {
+    let settings = {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        db.get_settings()?
+    };
+    state.ai.test_tts_connection(&settings).await
+}
+
+#[tauri::command]
+pub async fn start_vieneu_server(
+    state: State<'_, AppState>,
+    repo_path: Option<String>,
+    base_url: Option<String>,
+) -> Result<String, String> {
+    let settings = {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        db.get_settings()?
+    };
+    let effective_repo = repo_path
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or(settings.vieneu_repo_path);
+    let effective_url = base_url
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or(settings.vieneu_base_url);
+    crate::ai::vieneu::start_local_server(&effective_repo, &effective_url)
 }
 
 #[tauri::command]
