@@ -5,12 +5,59 @@ let activeAudio: HTMLAudioElement | null = null;
 let activeFinishResolver: (() => void) | null = null;
 let playbackToken = 0;
 const speakingListeners = new Set<(speaking: boolean) => void>();
+const CLIENT_AUDIO_CACHE_MAX = 48;
+const clientAudioCache = new Map<
+  string,
+  { audioBase64: string; mimeType: string; providerUsed?: string }
+>();
 
 export type VoiceInstructionMode = "en_only" | "bilingual";
 
 export interface BilingualSegment {
   text: string;
   lang: "vi" | "en";
+}
+
+function makeClientCacheKey(
+  lang: "en" | "vi",
+  accent: string,
+  voiceRole: VoiceRole | undefined,
+  backendText: string
+): string {
+  return `${lang}|${accent}|${voiceRole ?? "default"}|${backendText.replace(/\s+/g, " ").trim()}`;
+}
+
+export function clearClientAudioCache(): void {
+  clientAudioCache.clear();
+}
+
+function setClientAudioCache(
+  key: string,
+  val: { audioBase64: string; mimeType: string; providerUsed?: string }
+): void {
+  if (clientAudioCache.has(key)) {
+    clientAudioCache.delete(key);
+  }
+  while (clientAudioCache.size >= CLIENT_AUDIO_CACHE_MAX) {
+    const oldest = clientAudioCache.keys().next().value;
+    if (oldest !== undefined) clientAudioCache.delete(oldest);
+    else break;
+  }
+  clientAudioCache.set(key, val);
+}
+
+/** Applies playbackRate while preserving natural voice pitch across 0.75x / 1.0x / 1.25x. */
+export function applyAudioPlaybackRate(audio: HTMLAudioElement, rate: number): void {
+  const clamped = Math.max(0.6, Math.min(1.5, rate));
+  audio.playbackRate = clamped;
+  const extended = audio as HTMLAudioElement & {
+    preservesPitch?: boolean;
+    mozPreservesPitch?: boolean;
+    webkitPreservesPitch?: boolean;
+  };
+  extended.preservesPitch = true;
+  extended.mozPreservesPitch = true;
+  extended.webkitPreservesPitch = true;
 }
 
 function notifySpeaking(speaking: boolean): void {
@@ -231,16 +278,15 @@ export function prepareTtsText(
   return trimmed;
 }
 
-async function playSingleSegment(
+async function fetchOrGetCachedTts(
   text: string,
-  options: SpeakTextOptions,
-  token: number,
-  manageSpeakingState: boolean
-): Promise<{ mode: "backend-audio" | "cloud-mp3" | "web-speech" | "unavailable"; providerUsed?: string }> {
-  if (token !== playbackToken) {
-    return { mode: "unavailable" };
-  }
-
+  options: SpeakTextOptions
+): Promise<{
+  audioBase64?: string | null;
+  mimeType?: string | null;
+  fallbackWebSpeech: boolean;
+  providerUsed?: string;
+} | null> {
   const lang = options.lang ?? "en";
   const accent = options.accent ?? "en-US";
   const rate = options.rate ?? 1.0;
@@ -251,46 +297,110 @@ async function playSingleSegment(
     forBackend: true,
     kidEmotionCue: options.kidEmotionCue,
   });
-  if (!backendText) {
-    return { mode: "unavailable" };
+  if (!backendText) return null;
+
+  const key = makeClientCacheKey(lang, accent, voiceRole, backendText);
+  const hit = clientAudioCache.get(key);
+  if (hit) {
+    return {
+      audioBase64: hit.audioBase64,
+      mimeType: hit.mimeType,
+      fallbackWebSpeech: false,
+      providerUsed: hit.providerUsed ? `${hit.providerUsed}:ram` : "ram-cache",
+    };
   }
 
   try {
     const res = await api.generateTtsAudio(backendText, accent, rate, voiceRole, lang);
-    if (token !== playbackToken) {
-      return { mode: "unavailable" };
-    }
     if (res.audioBase64 && !res.fallbackWebSpeech) {
-      const mime = res.mimeType || "audio/wav";
-      const audio = new Audio(`data:${mime};base64,${res.audioBase64}`);
-      const effectiveRate = Math.max(0.6, Math.min(1.5, res.rate || rate));
-      audio.playbackRate = effectiveRate;
-      activeAudio = audio;
-      if (manageSpeakingState) notifySpeaking(true);
-      await new Promise<void>((resolve) => {
-        const finish = () => {
-          if (activeFinishResolver === finish) activeFinishResolver = null;
-          if (activeAudio === audio) activeAudio = null;
-          if (manageSpeakingState) notifySpeaking(false);
-          resolve();
-        };
-        activeFinishResolver = finish;
-        audio.onended = finish;
-        audio.onerror = finish;
-        audio.play().catch(finish);
-      });
-      const isMp3 = mime.includes("mpeg");
-      return {
-        mode: isMp3 ? "cloud-mp3" : "backend-audio",
+      setClientAudioCache(key, {
+        audioBase64: res.audioBase64,
+        mimeType: res.mimeType || "audio/mpeg",
         providerUsed: res.providerUsed,
-      };
+      });
     }
+    return res;
   } catch {
-    // Gracefully fall back to native Web Speech synthesis
+    return null;
   }
+}
 
+/**
+ * Prefetches TTS audio in the background so playback starts instantaneously when the learner taps Listen.
+ */
+export async function prefetchTtsBatch(
+  items: Array<{
+    text: string;
+    lang?: "en" | "vi";
+    accent?: "en-US" | "en-GB";
+    voiceRole?: VoiceRole;
+    kidEmotionCue?: boolean;
+  }>
+): Promise<void> {
+  const unique = items
+    .filter((it) => it.text.trim().length > 0)
+    .slice(0, 4);
+  if (unique.length === 0) return;
+
+  await Promise.allSettled(
+    unique.map((it) =>
+      fetchOrGetCachedTts(it.text, {
+        lang: it.lang ?? "en",
+        accent: it.accent ?? "en-US",
+        rate: 1.0,
+        voiceRole: it.voiceRole,
+        kidEmotionCue: it.kidEmotionCue,
+      })
+    )
+  );
+}
+
+type PrefetchedPayload = Awaited<ReturnType<typeof fetchOrGetCachedTts>>;
+
+async function playSingleSegment(
+  text: string,
+  options: SpeakTextOptions,
+  token: number,
+  manageSpeakingState: boolean,
+  prefetched?: Promise<PrefetchedPayload>
+): Promise<{ mode: "backend-audio" | "cloud-mp3" | "web-speech" | "unavailable"; providerUsed?: string }> {
   if (token !== playbackToken) {
     return { mode: "unavailable" };
+  }
+
+  const lang = options.lang ?? "en";
+  const accent = options.accent ?? "en-US";
+  const rate = options.rate ?? 1.0;
+  const voiceRole = options.voiceRole;
+
+  const res = prefetched ? await prefetched : await fetchOrGetCachedTts(text, options);
+  if (token !== playbackToken) {
+    return { mode: "unavailable" };
+  }
+
+  if (res && res.audioBase64 && !res.fallbackWebSpeech) {
+    const mime = res.mimeType || "audio/wav";
+    const audio = new Audio(`data:${mime};base64,${res.audioBase64}`);
+    applyAudioPlaybackRate(audio, rate);
+    activeAudio = audio;
+    if (manageSpeakingState) notifySpeaking(true);
+    await new Promise<void>((resolve) => {
+      const finish = () => {
+        if (activeFinishResolver === finish) activeFinishResolver = null;
+        if (activeAudio === audio) activeAudio = null;
+        if (manageSpeakingState) notifySpeaking(false);
+        resolve();
+      };
+      activeFinishResolver = finish;
+      audio.onended = finish;
+      audio.onerror = finish;
+      audio.play().catch(finish);
+    });
+    const isMp3 = mime.includes("mpeg");
+    return {
+      mode: isMp3 ? "cloud-mp3" : "backend-audio",
+      providerUsed: res.providerUsed,
+    };
   }
 
   const webSpeechText = prepareTtsText(text, { lang, forBackend: false });
@@ -340,7 +450,7 @@ async function playSingleSegment(
 }
 
 /**
- * Plays synthesized bilingual speech via VieNeu-TTS / OpenAI TTS backend,
+ * Plays synthesized bilingual speech via VieNeu-TTS / Native Neural / OpenAI TTS backend,
  * falling back smoothly to the browser's Web Speech API when offline or unconfigured.
  */
 export async function speakText(
@@ -353,13 +463,15 @@ export async function speakText(
 }
 
 /**
- * Plays a sequence of language-tagged segments seamlessly (switching Vietnamese / English voices),
- * keeping speaking state stable across segments and supporting instant cancellation via stopSpeaking().
+ * Plays a sequence of language-tagged segments with lookahead prefetching:
+ * while segment `i` plays, segment `i + 1` is synthesized/cached in parallel so bilingual transitions
+ * have near-zero gap. Supports instant cancellation via stopSpeaking().
  */
 export async function speakBilingualSequence(
   segments: BilingualSegment[],
   options: SpeakBilingualOptions = {},
-  customSpeaker?: (seg: BilingualSegment, opts: SpeakTextOptions) => Promise<unknown>
+  customSpeaker?: (seg: BilingualSegment, opts: SpeakTextOptions) => Promise<unknown>,
+  customPrefetcher?: (seg: BilingualSegment, opts: SpeakTextOptions) => Promise<PrefetchedPayload>
 ): Promise<{ playedCount: number; cancelled: boolean }> {
   const valid = segments.filter((s) => s.text.trim().length > 0);
   if (valid.length === 0) {
@@ -371,28 +483,44 @@ export async function speakBilingualSequence(
   notifySpeaking(true);
   let playedCount = 0;
 
+  const buildSegOpts = (seg: BilingualSegment): SpeakTextOptions => ({
+    lang: seg.lang,
+    accent: options.accent ?? "en-US",
+    rate:
+      seg.lang === "vi"
+        ? Math.max(0.85, Math.min(1.2, options.viRate ?? 1.0))
+        : options.rate ?? 1.0,
+    voiceRole: options.voiceRole,
+    kidEmotionCue: seg.lang === "vi" ? options.kidEmotionCue : false,
+  });
+
+  const startPrefetch = (seg: BilingualSegment | undefined): Promise<PrefetchedPayload> | undefined => {
+    if (!seg || token !== playbackToken) return undefined;
+    const opts = buildSegOpts(seg);
+    if (customPrefetcher) return customPrefetcher(seg, opts);
+    if (customSpeaker) return undefined;
+    return fetchOrGetCachedTts(seg.text, opts);
+  };
+
   try {
-    for (const seg of valid) {
+    let nextPrefetch = startPrefetch(valid[0]);
+
+    for (let i = 0; i < valid.length; i++) {
       if (token !== playbackToken) {
         return { playedCount, cancelled: true };
       }
-      const segRate =
-        seg.lang === "vi"
-          ? Math.max(0.85, Math.min(1.2, options.viRate ?? 1.0))
-          : options.rate ?? 1.0;
+      const seg = valid[i];
+      const segOptions = buildSegOpts(seg);
+      const currentPrefetch = nextPrefetch;
 
-      const segOptions: SpeakTextOptions = {
-        lang: seg.lang,
-        accent: options.accent ?? "en-US",
-        rate: segRate,
-        voiceRole: options.voiceRole,
-        kidEmotionCue: seg.lang === "vi" ? options.kidEmotionCue : false,
-      };
+      // Kick off lookahead prefetch for segment i + 1 while segment i plays!
+      nextPrefetch = i + 1 < valid.length ? startPrefetch(valid[i + 1]) : undefined;
 
       if (customSpeaker) {
+        if (currentPrefetch) await currentPrefetch;
         await customSpeaker(seg, segOptions);
       } else {
-        await playSingleSegment(seg.text, segOptions, token, false);
+        await playSingleSegment(seg.text, segOptions, token, false, currentPrefetch);
       }
 
       if (token !== playbackToken) {

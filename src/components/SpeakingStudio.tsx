@@ -11,6 +11,7 @@ import { api } from "../services/api";
 import {
   isWebSpeechRecognitionSupported,
   listenOnceWithWebSpeech,
+  prefetchTtsBatch,
   speakEnglish,
   speakText,
   WavMicRecorder,
@@ -102,6 +103,15 @@ export function SpeakingStudio({
     ((selectedLesson?.content as { sentences?: SpeakingSentence[] })?.sentences ??
       []) as SpeakingSentence[];
   const currentSentence = sentences[sentenceIdx];
+
+  useEffect(() => {
+    const cur = sentences[sentenceIdx];
+    const nxt = sentences[sentenceIdx + 1];
+    const items: Array<{ text: string; lang: "en" | "vi"; accent: "en-US" | "en-GB" }> = [];
+    if (cur?.text) items.push({ text: cur.text, lang: "en", accent: defaultAccent });
+    if (nxt?.text) items.push({ text: nxt.text, lang: "en", accent: defaultAccent });
+    if (items.length > 0) void prefetchTtsBatch(items);
+  }, [selectedLesson?.id, sentenceIdx, defaultAccent]);
 
   const handleToggleRecord = async () => {
     setErrorMsg(null);

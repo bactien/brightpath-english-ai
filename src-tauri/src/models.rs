@@ -28,7 +28,19 @@ pub struct CreateProfileInput {
 }
 
 fn default_tts_provider() -> String {
-    "webspeech".to_string()
+    "edge_native".to_string()
+}
+fn default_tts_provider_en() -> String {
+    "edge_native".to_string()
+}
+fn default_tts_provider_vi() -> String {
+    "vieneu_local".to_string()
+}
+fn default_native_voice_en() -> String {
+    "auto".to_string()
+}
+fn default_auto_start_vieneu() -> bool {
+    true
 }
 fn default_vieneu_base_url() -> String {
     "http://127.0.0.1:8000/v1".to_string()
@@ -69,6 +81,14 @@ pub struct AiSettings {
     pub vieneu_voice_vi: String,
     #[serde(default = "default_vieneu_repo_path")]
     pub vieneu_repo_path: String,
+    #[serde(default = "default_tts_provider_en")]
+    pub tts_provider_en: String, // "edge_native" | "openai" | "vieneu_local" | "vieneu_cloud" | "webspeech"
+    #[serde(default = "default_tts_provider_vi")]
+    pub tts_provider_vi: String, // "vieneu_local" | "vieneu_cloud" | "edge_native" | "webspeech"
+    #[serde(default = "default_native_voice_en")]
+    pub native_voice_en: String, // "auto" or specific e.g. "en-US-AnaNeural"
+    #[serde(default = "default_auto_start_vieneu")]
+    pub auto_start_vieneu: bool,
 }
 
 impl Default for AiSettings {
@@ -91,6 +111,10 @@ impl Default for AiSettings {
             vieneu_voice_en: default_vieneu_voice_en(),
             vieneu_voice_vi: default_vieneu_voice_vi(),
             vieneu_repo_path: default_vieneu_repo_path(),
+            tts_provider_en: default_tts_provider_en(),
+            tts_provider_vi: default_tts_provider_vi(),
+            native_voice_en: default_native_voice_en(),
+            auto_start_vieneu: default_auto_start_vieneu(),
         }
     }
 }
@@ -119,6 +143,10 @@ pub struct AiSettingsPublic {
     pub vieneu_voice_en: String,
     pub vieneu_voice_vi: String,
     pub vieneu_repo_path: String,
+    pub tts_provider_en: String,
+    pub tts_provider_vi: String,
+    pub native_voice_en: String,
+    pub auto_start_vieneu: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -142,6 +170,10 @@ pub struct UpdateAiSettingsInput {
     pub vieneu_voice_en: Option<String>,
     pub vieneu_voice_vi: Option<String>,
     pub vieneu_repo_path: Option<String>,
+    pub tts_provider_en: Option<String>,
+    pub tts_provider_vi: Option<String>,
+    pub native_voice_en: Option<String>,
+    pub auto_start_vieneu: Option<bool>,
 }
 
 impl AiSettings {
@@ -167,6 +199,10 @@ impl AiSettings {
             vieneu_voice_en: self.vieneu_voice_en.clone(),
             vieneu_voice_vi: self.vieneu_voice_vi.clone(),
             vieneu_repo_path: self.vieneu_repo_path.clone(),
+            tts_provider_en: self.tts_provider_en.clone(),
+            tts_provider_vi: self.tts_provider_vi.clone(),
+            native_voice_en: self.native_voice_en.clone(),
+            auto_start_vieneu: self.auto_start_vieneu,
         }
     }
 }
@@ -193,6 +229,32 @@ pub struct VieneuVoiceInfo {
     pub gender: String,
     pub description: String,
     pub featured: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NativeVoiceInfo {
+    pub id: String,
+    pub name: String,
+    pub locale: String,
+    pub accent_label: String,
+    pub gender: String,
+    pub recommended_level: String,
+    pub description_vi: String,
+    pub featured: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TtsEngineStatus {
+    pub vieneu_running: bool,
+    pub vieneu_ready: bool,
+    pub vieneu_repo_found: bool,
+    pub native_en_ready: bool,
+    pub active_en_provider: String,
+    pub active_vi_provider: String,
+    pub cache_entries: usize,
+    pub cache_size_mb: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -39,13 +39,17 @@ const DEFAULT_SETTINGS: AiSettingsPublic = {
   defaultAccent: "en-US",
   defaultSpeed: 1.0,
   hasParentPin: false,
-  ttsProvider: "webspeech",
+  ttsProvider: "edge_native",
   vieneuBaseUrl: "http://127.0.0.1:8000/v1",
   vieneuKeyMasked: "",
   hasVieneuKey: false,
   vieneuVoiceEn: "Mai Anh",
   vieneuVoiceVi: "Ngọc Huyền",
   vieneuRepoPath: "D:\\VieNeu-TTS",
+  ttsProviderEn: "edge_native",
+  ttsProviderVi: "vieneu_local",
+  nativeVoiceEn: "auto",
+  autoStartVieneu: true,
 };
 
 export function App() {

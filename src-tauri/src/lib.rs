@@ -9,15 +9,16 @@ pub mod safety;
 pub mod seed;
 pub mod srs;
 
+use ai::tts_cache::TtsCache;
 use ai::AiService;
 use commands::AppState;
 use db::Database;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .setup(|app| {
             let app_dir = app
                 .path()
@@ -25,9 +26,34 @@ pub fn run() {
                 .map_err(|e| format!("Không xác định được AppData dir: {}", e))?;
             let db_path = app_dir.join("brightpath_english.sqlite3");
             let db = Database::open(&db_path)?;
+            let settings = db.get_settings().unwrap_or_default();
+
+            let cache_dir = app_dir.join("tts_cache");
+            let cache = Arc::new(TtsCache::new(cache_dir));
+
+            #[cfg(not(mobile))]
+            let vieneu_child: Arc<Mutex<Option<std::process::Child>>> = Arc::new(Mutex::new(None));
+
+            #[cfg(not(mobile))]
+            if settings.auto_start_vieneu
+                && ai::vieneu::resolve_vieneu_repo_path(&settings.vieneu_repo_path).is_some()
+            {
+                let slot = Arc::clone(&vieneu_child);
+                let repo = settings.vieneu_repo_path.clone();
+                let url = settings.vieneu_base_url.clone();
+                let voice = settings.vieneu_voice_vi.clone();
+                tauri::async_runtime::spawn(async move {
+                    let _ = ai::vieneu::start_managed_server(&repo, &url, &slot);
+                    let client = reqwest::Client::new();
+                    ai::vieneu::warmup_local_server(&client, &url, &voice).await;
+                });
+            }
+
             app.manage(AppState {
                 db: Mutex::new(db),
-                ai: AiService::new(),
+                ai: AiService::with_cache(cache),
+                #[cfg(not(mobile))]
+                vieneu_child,
             });
             Ok(())
         })
@@ -47,6 +73,9 @@ pub fn run() {
             commands::generate_custom_reading_lesson,
             commands::generate_tts_audio,
             commands::list_vieneu_voices,
+            commands::list_native_english_voices,
+            commands::get_tts_engine_status,
+            commands::clear_tts_cache,
             commands::test_tts_connection,
             commands::start_vieneu_server,
             commands::evaluate_pronunciation,
@@ -81,7 +110,16 @@ pub fn run() {
             commands::complete_guided_tutor_session,
             commands::list_guided_tutor_sessions,
         ])
-        .run(tauri::generate_context!())
-        .expect("Lỗi khi khởi chạy BrightPath English AI");
+        .build(tauri::generate_context!())
+        .expect("Lỗi khi khởi tạo BrightPath English AI");
+
+    app.run(|app_handle, event| {
+        if let tauri::RunEvent::Exit = event {
+            #[cfg(not(mobile))]
+            if let Some(state) = app_handle.try_state::<AppState>() {
+                ai::vieneu::shutdown_managed_server(&state.vieneu_child);
+            }
+        }
+    });
 }
 

@@ -1,3 +1,4 @@
+use crate::ai::native_tts::preset_native_voices;
 use crate::ai::AiService;
 use crate::db::Database;
 use crate::guided_tutor::{
@@ -10,19 +11,22 @@ use crate::models::{
     CreateCustomRoleplayInput, CreateProfileInput, GuidedTutorSessionRecord,
     GuidedTutorSessionStartResponse, GuidedTutorSummary, GuidedTutorTrack, GuidedTutorTurnInput,
     GuidedTutorTurnResponse, LessonProgressItem, LessonRecord, MascotProfileConfig,
-    MistakeNoteRecord, PlacementQuestion, ProfileExportBundle, ProgressOverview,
+    MistakeNoteRecord, NativeVoiceInfo, PlacementQuestion, ProfileExportBundle, ProgressOverview,
     PronunciationFeedback, ReadingWordLookup, RecordActivityInput, RoleplaySessionSummary,
     RoleplayTurnInput, RoleplayTurnResponse, StartGuidedTutorInput, StudentProfile,
-    SubmitAssessmentInput, TtsAudioResponse, UpdateAiSettingsInput, VieneuVoiceInfo, VocabCard,
-    WritingFeedback, WritingSubmissionRecord,
+    SubmitAssessmentInput, TtsAudioResponse, TtsEngineStatus, UpdateAiSettingsInput,
+    VieneuVoiceInfo, VocabCard, WritingFeedback, WritingSubmissionRecord,
 };
 use crate::seed::default_benchmark_assessments;
-use std::sync::Mutex;
+use reqwest::Client;
+use std::sync::{Arc, Mutex};
 use tauri::State;
 
 pub struct AppState {
     pub db: Mutex<Database>,
     pub ai: AiService,
+    #[cfg(not(mobile))]
+    pub vieneu_child: Arc<Mutex<Option<std::process::Child>>>,
 }
 
 #[tauri::command]
@@ -198,7 +202,53 @@ pub async fn start_vieneu_server(
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
         .unwrap_or(settings.vieneu_base_url);
-    crate::ai::vieneu::start_local_server(&effective_repo, &effective_url)
+
+    #[cfg(not(mobile))]
+    let msg = crate::ai::vieneu::start_managed_server(
+        &effective_repo,
+        &effective_url,
+        &state.vieneu_child,
+    )?;
+    #[cfg(mobile)]
+    let msg = crate::ai::vieneu::start_local_server(&effective_repo, &effective_url)?;
+
+    let warm_url = effective_url.clone();
+    let warm_voice = settings.vieneu_voice_vi.clone();
+    tauri::async_runtime::spawn(async move {
+        let client = Client::new();
+        crate::ai::vieneu::warmup_local_server(&client, &warm_url, &warm_voice).await;
+    });
+
+    Ok(msg)
+}
+
+#[tauri::command]
+pub fn list_native_english_voices() -> Result<Vec<NativeVoiceInfo>, String> {
+    Ok(preset_native_voices())
+}
+
+#[tauri::command]
+pub fn get_tts_engine_status(state: State<'_, AppState>) -> Result<TtsEngineStatus, String> {
+    let settings = {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        db.get_settings()?
+    };
+    #[cfg(not(mobile))]
+    let managed_alive = state
+        .vieneu_child
+        .lock()
+        .ok()
+        .and_then(|mut g| g.as_mut().map(|c| matches!(c.try_wait(), Ok(None))))
+        .unwrap_or(false);
+    #[cfg(mobile)]
+    let managed_alive = false;
+
+    Ok(state.ai.get_tts_engine_status(&settings, managed_alive))
+}
+
+#[tauri::command]
+pub fn clear_tts_cache(state: State<'_, AppState>) -> Result<usize, String> {
+    state.ai.clear_tts_cache()
 }
 
 #[tauri::command]

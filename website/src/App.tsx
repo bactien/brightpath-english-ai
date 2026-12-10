@@ -141,9 +141,9 @@ const LEVEL_DATA: Record<
 const SKILLS = [
   {
     icon: Volume2,
-    title: "Giọng đọc VieNeu-TTS 48kHz",
+    title: "Dual-Engine TTS: Bản Xứ + VieNeu 48kHz",
     color: "bg-teal-600",
-    desc: "Tách biệt TTS Engine hỗ trợ VieNeu-TTS Local 48kHz & Cloud với 25 giọng Bắc–Trung–Nam, đọc song ngữ Anh–Việt & giải thích tiếng Việt tự nhiên.",
+    desc: "12+ giọng Tiếng Anh bản xứ Neural (Anh-Mỹ/Anh-Anh/Anh-Úc) tự động miễn phí + 25 giọng VieNeu-TTS 48kHz tự khởi chạy, kèm Cache 2 lớp & Prefetch 0ms đổi tốc độ 0.75x.",
   },
   {
     icon: Headphones,
@@ -215,7 +215,7 @@ const AI_PROVIDERS = [
 const FAQS = [
   {
     q: "Phần mềm có hoạt động khi không có Internet hoặc chưa có API Key không?",
-    a: "Có. BrightPath English AI v1.5.1 tích hợp sẵn 144 bài học chuẩn K-12, 15 lộ trình Gia sư Giọng nói 1-kèm-1 (tùy chọn giọng hướng dẫn 100% Tiếng Anh hoặc Song ngữ tự động chuyển giọng Việt/Anh), 3 Mini-Games tương tác, Xưởng phụ kiện Mascot, 3 đề Đánh giá Năng lực 10 câu + Biểu đồ Xu hướng tiến bộ, Sổ tay Lỗi → SRS và báo cáo phụ huynh — hoạt động mượt trên cả Windows Desktop và Mobile Web / PWA (/app/).",
+    a: "Có. BrightPath English AI v1.6.0 tích hợp sẵn 144 bài học chuẩn K-12, 15 lộ trình Gia sư Giọng nói 1-kèm-1 (tùy chọn giọng hướng dẫn 100% Tiếng Anh hoặc Song ngữ tự động chuyển giọng Việt/Anh), Dual-Engine TTS (12+ giọng bản xứ Mỹ/Anh/Úc + VieNeu-TTS 48kHz tự nạp sẵn & Cache 2 lớp 0ms), 3 Mini-Games tương tác, Đánh giá Năng lực 6 trục & Sổ tay Lỗi → SRS — hoạt động mượt trên cả Windows Desktop và Mobile Web / PWA (/app/).",
   },
   {
     q: "Dữ liệu học tập và API Key của gia đình có an toàn không?",

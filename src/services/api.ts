@@ -22,6 +22,7 @@ import type {
   LessonRecord,
   MascotProfileConfig,
   MistakeNoteRecord,
+  NativeVoiceInfo,
   PlacementQuestion,
   ProfileExportBundle,
   ProgressOverview,
@@ -35,6 +36,7 @@ import type {
   StudentProfile,
   SubmitAssessmentInput,
   TtsAudioResponse,
+  TtsEngineStatus,
   UpdateAiSettingsInput,
   VieneuVoiceInfo,
   VocabCard,
@@ -124,6 +126,21 @@ export const api = {
     isTauriRuntime()
       ? invoke<VieneuVoiceInfo[]>("list_vieneu_voices")
       : webStorageAdapter.listVieneuVoices(),
+
+  listNativeEnglishVoices: () =>
+    isTauriRuntime()
+      ? invoke<NativeVoiceInfo[]>("list_native_english_voices")
+      : webStorageAdapter.listNativeEnglishVoices(),
+
+  getTtsEngineStatus: () =>
+    isTauriRuntime()
+      ? invoke<TtsEngineStatus>("get_tts_engine_status")
+      : webStorageAdapter.getTtsEngineStatus(),
+
+  clearTtsCache: () =>
+    isTauriRuntime()
+      ? invoke<number>("clear_tts_cache")
+      : webStorageAdapter.clearTtsCache(),
 
   startVieneuServer: (repoPath?: string, baseUrl?: string) =>
     isTauriRuntime()

@@ -23,6 +23,7 @@ import { api } from "../services/api";
 import {
   ParallelSpeechTranscriber,
   WavMicRecorder,
+  prefetchTtsBatch,
   speakBilingualSequence,
   speakText,
   stopSpeaking,
@@ -209,6 +210,21 @@ export function GuidedTutorView({
     if (isRespeakMode && respeakTargetEn) return respeakTargetEn;
     return currentStep?.targetPhraseEn ?? "";
   }, [isRespeakMode, respeakTargetEn, currentStep]);
+
+  // Background TTS prefetch for current step phrases so 0.75x / 1.0x listen buttons play instantaneously
+  useEffect(() => {
+    if (!currentStep) return;
+    void prefetchTtsBatch([
+      { text: currentStep.targetPhraseEn, lang: "en", accent: defaultAccent, voiceRole },
+      { text: currentStep.nativeUpgradeEn, lang: "en", accent: defaultAccent, voiceRole },
+      {
+        text: currentStep.teacherPromptVi,
+        lang: "vi",
+        voiceRole,
+        kidEmotionCue: profile.schoolLevel === "cap1",
+      },
+    ]);
+  }, [currentStep, defaultAccent, profile.schoolLevel, voiceRole]);
 
   const speakTeacherLine = useCallback(
     async (textEn: string, slow = false) => {

@@ -1,7 +1,12 @@
 export type SchoolLevel = "cap1" | "cap2" | "cap3";
 export type SkillKind = "listening" | "speaking" | "reading" | "writing" | "roleplay";
 export type AiProviderKind = "offline" | "gemini" | "openai" | "ollama";
-export type TtsProviderKind = "webspeech" | "vieneu_local" | "vieneu_cloud" | "openai";
+export type TtsProviderKind =
+  | "edge_native"
+  | "webspeech"
+  | "vieneu_local"
+  | "vieneu_cloud"
+  | "openai";
 export type VoiceRole = "kid_friendly" | "teacher" | "academic";
 
 export interface StudentProfile {
@@ -48,6 +53,10 @@ export interface AiSettingsPublic {
   vieneuVoiceEn: string;
   vieneuVoiceVi: string;
   vieneuRepoPath: string;
+  ttsProviderEn: TtsProviderKind;
+  ttsProviderVi: TtsProviderKind;
+  nativeVoiceEn: string;
+  autoStartVieneu: boolean;
 }
 
 export interface UpdateAiSettingsInput {
@@ -69,6 +78,10 @@ export interface UpdateAiSettingsInput {
   vieneuVoiceEn?: string;
   vieneuVoiceVi?: string;
   vieneuRepoPath?: string;
+  ttsProviderEn?: TtsProviderKind;
+  ttsProviderVi?: TtsProviderKind;
+  nativeVoiceEn?: string;
+  autoStartVieneu?: boolean;
 }
 
 export interface VieneuVoiceInfo {
@@ -78,6 +91,28 @@ export interface VieneuVoiceInfo {
   gender: string;
   description: string;
   featured: boolean;
+}
+
+export interface NativeVoiceInfo {
+  id: string;
+  name: string;
+  locale: string;
+  accentLabel: string;
+  gender: string;
+  recommendedLevel: string;
+  descriptionVi: string;
+  featured: boolean;
+}
+
+export interface TtsEngineStatus {
+  vieneuRunning: boolean;
+  vieneuReady: boolean;
+  vieneuRepoFound: boolean;
+  nativeEnReady: boolean;
+  activeEnProvider: string;
+  activeViProvider: string;
+  cacheEntries: number;
+  cacheSizeMb: number;
 }
 
 export interface LessonRecord {

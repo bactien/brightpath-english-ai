@@ -1,3 +1,4 @@
+use brightpath_english_ai_lib::ai::native_tts::preset_native_voices;
 use brightpath_english_ai_lib::ai::vieneu::preset_voices;
 use brightpath_english_ai_lib::guided_tutor::list_all_guided_tutor_tracks;
 use brightpath_english_ai_lib::seed::{
@@ -17,6 +18,7 @@ fn main() {
             "cap3": starter_vocab_for_level("template", "cap3"),
         },
         "vieneuVoices": preset_voices(),
+        "nativeEnglishVoices": preset_native_voices(),
         "guidedTutorTracks": list_all_guided_tutor_tracks(),
     });
     println!("{}", serde_json::to_string(&payload).expect("serialize seed"));

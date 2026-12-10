@@ -1,6 +1,6 @@
 [package]
 name = "brightpath-english-ai"
-version = "1.5.1"
+version = "1.6.0"
 description = "Phần mềm học tiếng Anh thông minh cho học sinh Việt Nam Cấp 1, Cấp 2, Cấp 3 bằng AI"
 authors = ["BrightPath EdTech"]
 edition = "2021"
@@ -24,4 +24,7 @@ chrono = { version = "0.4", features = ["serde"] }
 base64 = "0.22"
 uuid = { version = "1", features = ["v4"] }
 thiserror = "2"
+sha2 = "0.10"
+tokio-tungstenite = { version = "0.24", features = ["native-tls"] }
+futures-util = "0.3"
 

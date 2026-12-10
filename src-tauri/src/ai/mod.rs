@@ -1,6 +1,8 @@
 pub mod gemini;
+pub mod native_tts;
 pub mod ollama;
 pub mod openai;
+pub mod tts_cache;
 pub mod vieneu;
 
 use crate::guided_tutor::{evaluate_guided_tutor_turn_offline, parse_guided_tutor_json};
@@ -8,28 +10,36 @@ use crate::models::{
     AiSettings, ChatMessageRecord, CreateCustomRoleplayInput, GuidedTutorStep, GuidedTutorTrack,
     GuidedTutorTurnInput, GuidedTutorTurnResponse, LessonRecord, PronunciationFeedback,
     ReadingWordLookup, RoleplayHint, RoleplaySessionSummary, RoleplayTurnInput,
-    RoleplayTurnResponse, TtsAudioResponse, UsefulPhraseItem, WordPronunciationScore,
-    WritingCorrection, WritingCriteria, WritingFeedback,
+    RoleplayTurnResponse, TtsAudioResponse, TtsEngineStatus, UsefulPhraseItem,
+    WordPronunciationScore, WritingCorrection, WritingCriteria, WritingFeedback,
 };
 use crate::phonetics::{evaluate_pronunciation_offline, evaluate_writing_offline};
 use crate::roleplay_offline::{generate_offline_roleplay_turn, summarize_session_offline};
 use crate::safety::{build_tutor_system_prompt, check_child_safety};
+use base64::{engine::general_purpose::STANDARD, Engine};
 use reqwest::Client;
 use serde_json::{json, Value};
+use std::sync::Arc;
 use std::time::Duration;
+use tts_cache::TtsCache;
 use uuid::Uuid;
 
 pub struct AiService {
     client: Client,
+    tts_cache: Arc<TtsCache>,
 }
 
 impl AiService {
     pub fn new() -> Self {
+        Self::with_cache(Arc::new(TtsCache::in_memory_only()))
+    }
+
+    pub fn with_cache(tts_cache: Arc<TtsCache>) -> Self {
         let client = Client::builder()
             .timeout(Duration::from_secs(45))
             .build()
             .unwrap_or_else(|_| Client::new());
-        Self { client }
+        Self { client, tts_cache }
     }
 
     pub async fn test_connection(&self, settings: &AiSettings) -> Result<String, String> {
@@ -794,66 +804,154 @@ Return JSON: {{ "explanationVi": "Clear explanation in Vietnamese citing evidenc
         lang: Option<String>,
     ) -> TtsAudioResponse {
         let chosen_accent = accent.unwrap_or_else(|| settings.default_accent.clone());
-        let chosen_speed = speed.unwrap_or(settings.default_speed);
-        let active_tts = if settings.tts_provider.trim().is_empty() {
-            if settings.provider == "openai" && !settings.openai_api_key.trim().is_empty() {
-                "openai"
+        let chosen_speed = speed.unwrap_or(settings.default_speed).clamp(0.6, 1.5);
+        let is_vi = lang.as_deref() == Some("vi");
+        let lang_str = if is_vi { "vi" } else { "en" };
+
+        let primary_engine = if is_vi {
+            if settings.tts_provider_vi.trim().is_empty() {
+                "vieneu_local"
             } else {
-                "webspeech"
+                settings.tts_provider_vi.as_str()
             }
-        } else {
+        } else if !settings.tts_provider_en.trim().is_empty() {
+            settings.tts_provider_en.as_str()
+        } else if !settings.tts_provider.trim().is_empty() {
             settings.tts_provider.as_str()
+        } else {
+            "edge_native"
         };
 
-        if active_tts == "vieneu_local" || active_tts == "vieneu_cloud" {
-            let is_cloud = active_tts == "vieneu_cloud";
-            let voice = vieneu::select_voice(settings, lang.as_deref(), voice_role.as_deref());
-            if let Ok((wav_b64, provider_label)) = vieneu::synthesize_wav_base64(
-                &self.client,
-                &settings.vieneu_base_url,
-                &settings.vieneu_api_key,
-                text,
-                &voice,
-                is_cloud,
-            )
-            .await
-            {
+        let candidates: Vec<&str> = if is_vi {
+            match primary_engine {
+                "vieneu_local" => vec!["vieneu_local", "edge_native", "webspeech"],
+                "vieneu_cloud" => vec!["vieneu_cloud", "edge_native", "webspeech"],
+                "edge_native" => vec!["edge_native", "webspeech"],
+                _ => vec!["webspeech"],
+            }
+        } else {
+            match primary_engine {
+                "edge_native" => vec!["edge_native", "openai", "vieneu_local", "webspeech"],
+                "openai" => vec!["openai", "edge_native", "webspeech"],
+                "vieneu_local" => vec!["vieneu_local", "edge_native", "webspeech"],
+                "vieneu_cloud" => vec!["vieneu_cloud", "edge_native", "webspeech"],
+                _ => vec!["webspeech"],
+            }
+        };
+
+        for engine in candidates {
+            if engine == "webspeech" {
+                break;
+            }
+
+            let clean_text = strip_vieneu_emotion_cues(text);
+            let voice = match engine {
+                "edge_native" => native_tts::select_native_voice(
+                    settings,
+                    lang.as_deref(),
+                    &chosen_accent,
+                    voice_role.as_deref(),
+                ),
+                "vieneu_local" | "vieneu_cloud" => {
+                    vieneu::select_voice(settings, lang.as_deref(), voice_role.as_deref())
+                }
+                "openai" => format!(
+                    "{}:{}",
+                    chosen_accent,
+                    voice_role.as_deref().unwrap_or("general")
+                ),
+                _ => "default".to_string(),
+            };
+
+            let key_input = if engine == "vieneu_local" || engine == "vieneu_cloud" {
+                text
+            } else {
+                clean_text.as_str()
+            };
+            let cache_key = TtsCache::make_key(engine, &voice, lang_str, key_input);
+
+            if let Some((b64, mime)) = self.tts_cache.get(&cache_key) {
                 return TtsAudioResponse {
-                    audio_base64: Some(wav_b64),
-                    mime_type: Some("audio/wav".to_string()),
+                    audio_base64: Some(b64),
+                    mime_type: Some(mime),
                     fallback_web_speech: false,
                     rate: chosen_speed,
                     accent: chosen_accent,
-                    provider_used: provider_label,
+                    provider_used: format!("{}:{}:cached", engine, voice),
                 };
             }
-        }
 
-        let allow_openai_tts = active_tts == "openai"
-            || (active_tts != "webspeech"
-                && settings.provider == "openai"
-                && !settings.openai_api_key.trim().is_empty());
-        if allow_openai_tts && !settings.openai_api_key.trim().is_empty() {
-            let clean_text = strip_vieneu_emotion_cues(text);
-            if let Ok(mp3_b64) = openai::generate_speech_mp3(
-                &self.client,
-                &settings.openai_base_url,
-                &settings.openai_api_key,
-                &clean_text,
-                &chosen_accent,
-                chosen_speed,
-                voice_role.as_deref(),
-            )
-            .await
-            {
-                return TtsAudioResponse {
-                    audio_base64: Some(mp3_b64),
-                    mime_type: Some("audio/mpeg".to_string()),
-                    fallback_web_speech: false,
-                    rate: chosen_speed,
-                    accent: chosen_accent,
-                    provider_used: format!("openai-tts:{}", settings.openai_model),
-                };
+            match engine {
+                "edge_native" => {
+                    if let Ok(mp3_bytes) = native_tts::synthesize_mp3_bytes(&clean_text, &voice).await
+                    {
+                        let b64 = self.tts_cache.put_bytes(&cache_key, &mp3_bytes, "audio/mpeg");
+                        return TtsAudioResponse {
+                            audio_base64: Some(b64),
+                            mime_type: Some("audio/mpeg".to_string()),
+                            fallback_web_speech: false,
+                            rate: chosen_speed,
+                            accent: chosen_accent,
+                            provider_used: format!("edge_native:{}", voice),
+                        };
+                    }
+                }
+                "vieneu_local" | "vieneu_cloud" => {
+                    let is_cloud = engine == "vieneu_cloud";
+                    if !is_cloud && !vieneu::is_port_open(&settings.vieneu_base_url) {
+                        continue;
+                    }
+                    if let Ok((raw_bytes, mime)) = vieneu::synthesize_raw_bytes(
+                        &self.client,
+                        &settings.vieneu_base_url,
+                        &settings.vieneu_api_key,
+                        text,
+                        &voice,
+                        is_cloud,
+                    )
+                    .await
+                    {
+                        let b64 = self.tts_cache.put_bytes(&cache_key, &raw_bytes, &mime);
+                        return TtsAudioResponse {
+                            audio_base64: Some(b64),
+                            mime_type: Some(mime),
+                            fallback_web_speech: false,
+                            rate: chosen_speed,
+                            accent: chosen_accent,
+                            provider_used: format!("{}:{}", engine, voice),
+                        };
+                    }
+                }
+                "openai" => {
+                    if settings.openai_api_key.trim().is_empty() {
+                        continue;
+                    }
+                    // Synthesize at 1.0x so cached MP3 supports 0.75x / 1.0x / 1.25x in 0ms
+                    if let Ok(mp3_b64) = openai::generate_speech_mp3(
+                        &self.client,
+                        &settings.openai_base_url,
+                        &settings.openai_api_key,
+                        &clean_text,
+                        &chosen_accent,
+                        1.0,
+                        voice_role.as_deref(),
+                    )
+                    .await
+                    {
+                        if let Ok(raw) = STANDARD.decode(&mp3_b64) {
+                            let _ = self.tts_cache.put_bytes(&cache_key, &raw, "audio/mpeg");
+                        }
+                        return TtsAudioResponse {
+                            audio_base64: Some(mp3_b64),
+                            mime_type: Some("audio/mpeg".to_string()),
+                            fallback_web_speech: false,
+                            rate: chosen_speed,
+                            accent: chosen_accent,
+                            provider_used: format!("openai-tts:{}", settings.openai_model),
+                        };
+                    }
+                }
+                _ => {}
             }
         }
 
@@ -867,26 +965,35 @@ Return JSON: {{ "explanationVi": "Clear explanation in Vietnamese citing evidenc
         }
     }
 
+    pub fn get_tts_engine_status(
+        &self,
+        settings: &AiSettings,
+        vieneu_running: bool,
+    ) -> TtsEngineStatus {
+        let port_open = vieneu::is_port_open(&settings.vieneu_base_url);
+        let repo_found = vieneu::resolve_vieneu_repo_path(&settings.vieneu_repo_path).is_some();
+        let (cache_entries, cache_size_mb) = self.tts_cache.stats();
+
+        TtsEngineStatus {
+            vieneu_running: vieneu_running || port_open,
+            vieneu_ready: port_open,
+            vieneu_repo_found: repo_found,
+            native_en_ready: true,
+            active_en_provider: settings.tts_provider_en.clone(),
+            active_vi_provider: settings.tts_provider_vi.clone(),
+            cache_entries,
+            cache_size_mb,
+        }
+    }
+
+    pub fn clear_tts_cache(&self) -> Result<usize, String> {
+        self.tts_cache.clear()
+    }
+
     pub async fn test_tts_connection(&self, settings: &AiSettings) -> Result<String, String> {
-        match settings.tts_provider.as_str() {
-            "vieneu_local" => {
-                vieneu::test_connection(
-                    &self.client,
-                    &settings.vieneu_base_url,
-                    &settings.vieneu_api_key,
-                    false,
-                )
-                .await
-            }
-            "vieneu_cloud" => {
-                vieneu::test_connection(
-                    &self.client,
-                    &settings.vieneu_base_url,
-                    &settings.vieneu_api_key,
-                    true,
-                )
-                .await
-            }
+        let mut notes: Vec<String> = Vec::new();
+        match settings.tts_provider_en.as_str() {
+            "edge_native" => notes.push(native_tts::test_connection(settings).await?),
             "openai" => {
                 if settings.openai_api_key.trim().is_empty() {
                     return Err("Chưa nhập OpenAI API Key cho giọng đọc OpenAI TTS.".to_string());
@@ -901,10 +1008,57 @@ Return JSON: {{ "explanationVi": "Clear explanation in Vietnamese citing evidenc
                     None,
                 )
                 .await?;
-                Ok("Kết nối OpenAI TTS thành công!".to_string())
+                notes.push("Giọng Anh OpenAI TTS sẵn sàng!".to_string());
             }
-            _ => Ok("Đang dùng Web Speech API tích hợp sẵn của Windows (không cần máy chủ ngoài).".to_string()),
+            "vieneu_local" => notes.push(
+                vieneu::test_connection(
+                    &self.client,
+                    &settings.vieneu_base_url,
+                    &settings.vieneu_api_key,
+                    false,
+                )
+                .await?,
+            ),
+            "vieneu_cloud" => notes.push(
+                vieneu::test_connection(
+                    &self.client,
+                    &settings.vieneu_base_url,
+                    &settings.vieneu_api_key,
+                    true,
+                )
+                .await?,
+            ),
+            _ => notes.push("Giọng Anh đang dùng Web Speech API tích hợp sẵn.".to_string()),
         }
+
+        if settings.tts_provider_vi == "vieneu_local" {
+            match vieneu::test_connection(
+                &self.client,
+                &settings.vieneu_base_url,
+                &settings.vieneu_api_key,
+                false,
+            )
+            .await
+            {
+                Ok(m) => notes.push(m),
+                Err(_) => notes.push(
+                    "VieNeu-TTS Local chưa bật — đang tự dự phòng bằng Edge Neural Tiếng Việt."
+                        .to_string(),
+                ),
+            }
+        } else if settings.tts_provider_vi == "vieneu_cloud" {
+            notes.push(
+                vieneu::test_connection(
+                    &self.client,
+                    &settings.vieneu_base_url,
+                    &settings.vieneu_api_key,
+                    true,
+                )
+                .await?,
+            );
+        }
+
+        Ok(notes.join(" | "))
     }
 
     pub async fn list_vieneu_voices(
@@ -1598,7 +1752,9 @@ mod tests {
         );
         let rt = tokio::runtime::Runtime::new().unwrap();
         let svc = AiService::new();
-        let settings = AiSettings::default();
+        let mut settings = AiSettings::default();
+        settings.tts_provider_en = "webspeech".to_string();
+        settings.tts_provider = "webspeech".to_string();
         let tts = rt.block_on(svc.generate_tts(
             &settings,
             "[cười] Hello!",
@@ -1609,6 +1765,53 @@ mod tests {
         ));
         assert!(tts.fallback_web_speech);
         assert_eq!(tts.provider_used, "webspeech");
+    }
+
+    #[test]
+    fn tts_cache_serves_cached_audio_across_different_playback_speeds() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let cache = Arc::new(TtsCache::in_memory_only());
+        let key = TtsCache::make_key("edge_native", "en-US-AnaNeural", "en", "Hello my friend!");
+        let _ = cache.put_bytes(&key, &[0x49, 0x44, 0x33, 0x01, 0x02], "audio/mpeg");
+
+        let svc = AiService::with_cache(cache);
+        let mut settings = AiSettings::default();
+        settings.tts_provider_en = "edge_native".to_string();
+        settings.native_voice_en = "en-US-AnaNeural".to_string();
+
+        let slow = rt.block_on(svc.generate_tts(
+            &settings,
+            "Hello my friend!",
+            Some("en-US".into()),
+            Some(0.75),
+            Some("kid_friendly".into()),
+            Some("en".into()),
+        ));
+        assert!(!slow.fallback_web_speech);
+        assert_eq!(slow.rate, 0.75);
+        assert!(slow.provider_used.contains(":cached"));
+    }
+
+    #[test]
+    fn migrates_legacy_v151_ai_settings_json_cleanly() {
+        let legacy_json = r#"{
+            "provider": "gemini",
+            "geminiApiKey": "",
+            "geminiModel": "gemini-2.5-flash",
+            "openaiApiKey": "",
+            "openaiBaseUrl": "https://api.openai.com/v1",
+            "openaiModel": "gpt-4o-mini",
+            "ollamaUrl": "http://localhost:11434",
+            "ollamaModel": "llama3.1:8b",
+            "defaultAccent": "en-US",
+            "defaultSpeed": 1.0,
+            "parentPin": ""
+        }"#;
+        let parsed: AiSettings = serde_json::from_str(legacy_json).unwrap();
+        assert_eq!(parsed.tts_provider_en, "edge_native");
+        assert_eq!(parsed.tts_provider_vi, "vieneu_local");
+        assert_eq!(parsed.native_voice_en, "auto");
+        assert!(parsed.auto_start_vieneu);
     }
 
     #[test]

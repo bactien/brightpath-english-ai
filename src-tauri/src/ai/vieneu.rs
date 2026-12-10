@@ -3,10 +3,10 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use reqwest::Client;
 use serde_json::{json, Value};
 use std::net::{SocketAddr, TcpStream};
+use std::path::PathBuf;
 #[cfg(not(mobile))]
-use std::path::Path;
-#[cfg(not(mobile))]
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
+use std::sync::Mutex;
 use std::time::Duration;
 
 #[cfg(windows)]
@@ -198,14 +198,14 @@ pub async fn test_connection(
     ))
 }
 
-pub async fn synthesize_wav_base64(
+pub async fn synthesize_raw_bytes(
     client: &Client,
     base_url: &str,
     api_key: &str,
     text: &str,
     voice: &str,
     is_cloud: bool,
-) -> Result<(String, String), String> {
+) -> Result<(Vec<u8>, String), String> {
     let endpoint = format!("{}/audio/speech", base_url.trim_end_matches('/'));
     let fmt = if is_cloud { "mp3" } else { "wav" };
     let body = json!({
@@ -238,14 +238,25 @@ pub async fn synthesize_wav_base64(
         .to_vec();
 
     if fmt == "wav" {
-        let patched = fix_streaming_wav_header(raw);
-        Ok((STANDARD.encode(&patched), "audio/wav".to_string()))
+        Ok((fix_streaming_wav_header(raw), "audio/wav".to_string()))
     } else {
-        Ok((STANDARD.encode(&raw), "audio/mpeg".to_string()))
+        Ok((raw, "audio/mpeg".to_string()))
     }
 }
 
-fn check_port_open(base_url: &str) -> bool {
+pub async fn synthesize_wav_base64(
+    client: &Client,
+    base_url: &str,
+    api_key: &str,
+    text: &str,
+    voice: &str,
+    is_cloud: bool,
+) -> Result<(String, String), String> {
+    let (bytes, mime) = synthesize_raw_bytes(client, base_url, api_key, text, voice, is_cloud).await?;
+    Ok((STANDARD.encode(&bytes), mime))
+}
+
+pub fn is_port_open(base_url: &str) -> bool {
     let trimmed = base_url
         .trim()
         .trim_start_matches("http://")
@@ -262,28 +273,83 @@ fn check_port_open(base_url: &str) -> bool {
     false
 }
 
+/// Resolves the VieNeu-TTS repository directory from user settings, `D:\VieNeu-TTS`, or `<exe_dir>\vieneu-tts`.
+pub fn resolve_vieneu_repo_path(configured: &str) -> Option<PathBuf> {
+    let candidates: Vec<PathBuf> = [
+        Some(PathBuf::from(configured.trim())),
+        Some(PathBuf::from(r"D:\VieNeu-TTS")),
+        std::env::current_exe()
+            .ok()
+            .and_then(|p| p.parent().map(|d| d.join("vieneu-tts"))),
+    ]
+    .into_iter()
+    .flatten()
+    .filter(|p| !p.as_os_str().is_empty())
+    .collect();
+
+    for cand in candidates {
+        if cand.join("pyproject.toml").exists() || cand.join("apps").exists() {
+            return Some(cand);
+        }
+    }
+    None
+}
+
+pub async fn warmup_local_server(client: &Client, base_url: &str, voice: &str) {
+    let root = base_url.trim().trim_end_matches('/');
+    let root = root.strip_suffix("/v1").unwrap_or(root);
+    let health_url = format!("{}/health", root);
+
+    for _ in 0..20 {
+        if let Ok(resp) = client
+            .get(&health_url)
+            .timeout(Duration::from_secs(2))
+            .send()
+            .await
+        {
+            if resp.status().is_success() {
+                let _ = synthesize_raw_bytes(client, base_url, "", "Xin chào.", voice, false).await;
+                break;
+            }
+        }
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+}
+
 /// Starts the local VieNeu-TTS OpenAI-compatible speech server (`uv run python -m apps.openai_speech`)
-/// in the background if not already listening (Desktop only).
+/// in the background, storing the Child handle so it shuts down cleanly when the desktop app closes.
 #[cfg(not(mobile))]
-pub fn start_local_server(repo_path: &str, base_url: &str) -> Result<String, String> {
-    if check_port_open(base_url) {
+pub fn start_managed_server(
+    repo_path: &str,
+    base_url: &str,
+    child_slot: &Mutex<Option<Child>>,
+) -> Result<String, String> {
+    if is_port_open(base_url) {
         return Ok("VieNeu-TTS Server đang chạy sẵn sàng!".to_string());
     }
 
-    let repo = Path::new(repo_path.trim());
-    if !repo.exists() {
-        return Err(format!(
-            "Không tìm thấy thư mục VieNeu-TTS tại '{}'. Hãy kiểm tra lại đường dẫn trong Cài đặt.",
-            repo.display()
-        ));
+    if let Ok(mut guard) = child_slot.lock() {
+        if let Some(ref mut ch) = *guard {
+            if matches!(ch.try_wait(), Ok(None)) {
+                return Ok("VieNeu-TTS Server đang được nạp trong nền...".to_string());
+            }
+            *guard = None;
+        }
     }
+
+    let repo = resolve_vieneu_repo_path(repo_path).ok_or_else(|| {
+        format!(
+            "Không tìm thấy thư mục VieNeu-TTS tại '{}' hoặc D:\\VieNeu-TTS. Hãy kiểm tra lại đường dẫn trong Cài đặt.",
+            repo_path.trim()
+        )
+    })?;
 
     let mut cmd = Command::new("uv");
     cmd.arg("run")
         .arg("python")
         .arg("-m")
         .arg("apps.openai_speech")
-        .current_dir(repo)
+        .current_dir(&repo)
         .env("VIENEU_BACKEND", "onnx")
         .stdout(Stdio::null())
         .stderr(Stdio::null());
@@ -294,10 +360,35 @@ pub fn start_local_server(repo_path: &str, base_url: &str) -> Result<String, Str
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
 
-    cmd.spawn()
+    let child = cmd
+        .spawn()
         .map_err(|e| format!("Không khởi chạy được `uv run` cho VieNeu-TTS: {}", e))?;
 
-    Ok("Đang khởi động VieNeu-TTS Server ở chế độ nền (mất ~5–15 giây lần đầu để nạp model 48kHz). Hãy bấm 'Kiểm tra kết nối TTS' sau vài giây!".to_string())
+    if let Ok(mut guard) = child_slot.lock() {
+        *guard = Some(child);
+    }
+
+    Ok("Đang khởi động VieNeu-TTS Server ở chế độ nền (tự động nạp sẵn model 48kHz và tự tắt khi đóng app).".to_string())
+}
+
+#[cfg(not(mobile))]
+pub fn shutdown_managed_server(child_slot: &Mutex<Option<Child>>) {
+    if let Ok(mut guard) = child_slot.lock() {
+        if let Some(mut child) = guard.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+#[cfg(not(mobile))]
+pub fn start_local_server(repo_path: &str, base_url: &str) -> Result<String, String> {
+    let slot = Mutex::new(None);
+    let res = start_managed_server(repo_path, base_url, &slot);
+    if let Ok(mut guard) = slot.lock() {
+        let _ = guard.take();
+    }
+    res
 }
 
 #[cfg(mobile)]

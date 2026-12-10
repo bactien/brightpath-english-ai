@@ -7,14 +7,18 @@
 - **Website giới thiệu & tải phần mềm (Vercel):** https://brightpath-english-ai.vercel.app
 - **Phiên bản Mobile Web / PWA (chạy & cài đặt trên iPhone / Android):** https://brightpath-english-ai.vercel.app/app/
 - **Mã nguồn GitHub:** https://github.com/bactien/brightpath-english-ai
-- **Trang tải bản phát hành (GitHub Releases v1.5.1):** https://github.com/bactien/brightpath-english-ai/releases/tag/v1.5.1
-  - Bộ cài đặt Windows (NSIS): `BrightPath-English-AI-1.5.1-Windows-Setup.exe`
-  - Bản Portable không cần cài: `BrightPath-English-AI-1.5.1-Windows-Portable.zip`
+- **Trang tải bản phát hành (GitHub Releases v1.6.0):** https://github.com/bactien/brightpath-english-ai/releases/tag/v1.6.0
+  - Bộ cài đặt Windows (NSIS): `BrightPath-English-AI-1.6.0-Windows-Setup.exe`
+  - Bản Portable không cần cài: `BrightPath-English-AI-1.6.0-Windows-Portable.zip`
   - Kiểm tra toàn vẹn: `SHA256SUMS.txt`
 
 ## Tính năng chính
 
-1. **Gia sư Tiếng Anh Giọng nói 1-kèm-1 Dẫn dắt theo Lộ trình (`GuidedTutorView` — nâng cấp Song ngữ `v1.5.1`):**
+1. **Động cơ Giọng đọc Kép Siêu nhanh (`Dual-Engine TTS` & `2-Layer Cache` — mới ở `v1.6.0`):**
+   - **Bộ Giọng Tiếng Anh Bản Xứ Neural (12+ giọng Mỹ / Anh / Úc, 0đ API Key):** Tích hợp trực tiếp Microsoft Edge Read Aloud Neural TTS (`en-US-AnaNeural`, `Aria`, `AvaMultilingual`, `AndrewMultilingual`, `en-GB-MaisieNeural`, `Sonia`, `Ryan`, `en-AU-NatashaNeural`...) tự động chọn thông minh theo giọng & cấp lớp.
+   - **Quản lý Vòng đời VieNeu-TTS 48kHz Tự động:** Tự phát hiện thư mục `VieNeu-TTS`, tự khởi chạy nền (`CREATE_NO_WINDOW`) & nạp sẵn model ONNX khi mở app và tự động tắt tiến trình sạch sẽ khi thoát ứng dụng.
+   - **Tăng tốc TTS Toàn diện (0ms chuyển `0.75x`):** Bộ nhớ đệm 2 lớp **RAM LRU + Disk Cache (`AppData/tts_cache/`, giới hạn 150 MB)** kết hợp **Lookahead Prefetch Song ngữ** ở `audio.ts` (vừa phát câu tiếng Việt vừa tải trước câu tiếng Anh) và giữ cao độ tự nhiên (`preservesPitch = true`).
+2. **Gia sư Tiếng Anh Giọng nói 1-kèm-1 Dẫn dắt theo Lộ trình (`GuidedTutorView`):**
    - **2 Chế độ Giọng Hướng dẫn (Voice Instruction Mode):** Tùy chọn tức thì **100% Tiếng Anh** hoặc **Song ngữ Thông minh Anh–Việt** (tự tách đoạn: phần hướng dẫn tiếng Việt đọc bằng giọng Tiếng Việt qua `VieNeu-TTS` / `vi-VN`, phần câu/từ tiếng Anh tự chuyển sang giọng Tiếng Anh chuẩn; tự lọc ký hiệu IPA và hỗ trợ ngắt lời Barge-in tức thì).
    - **Tự chia Lộ trình 4 Chặng Vi mô (Micro-Roadmap):** Khởi động & Câu mẫu → Nói theo từng từ → Hội thoại dẫn dắt → Nâng cấp Bản xứ & Tổng kết (có sẵn **15 lộ trình mẫu** cho Cấp 1–2–3, nút **Tự chọn theo điểm yếu**, và tạo **Chủ đề tự chọn** có kiểm duyệt an toàn K-12).
    - **Nghe từng câu từng chữ & Vòng lặp "Sửa như Người Bản Xứ":** Hỗ trợ Push-to-Talk (`Space`), chế độ Rảnh tay VAD, ngắt lời Barge-in, Gemini Multimodal Audio / Whisper STT / bộ phân tích ngữ âm Offline; trả về **Thẻ Phản hồi 4 Tầng** (chấm màu từng từ + IPA, mẹo chỉnh âm cuối, sửa ngữ pháp `correctedEn`, nâng cấp bản xứ `nativeUpgradeEn` + giải thích vì sao người bản xứ nói vậy, cùng nút **Nghe chậm 0.75x**, **Nói lại câu này ngay** và **Lưu Sổ tay Lỗi & SRS**).
@@ -90,7 +94,7 @@ Sau khi build xong:
 - File chạy trực tiếp (kèm `WebView2Loader.dll` cùng thư mục):
   `src-tauri\target\release\brightpath-english-ai.exe`
 - Bộ cài đặt Windows (NSIS Setup):
-  `src-tauri\target\release\bundle\nsis\BrightPath English AI_1.5.1_x64-setup.exe`
+  `src-tauri\target\release\bundle\nsis\BrightPath English AI_1.6.0_x64-setup.exe`
 
 ### Build phiên bản Mobile PWA & Hướng dẫn build Android APK (Tauri v2)
 ```powershell

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyAudioPlaybackRate,
   computeRmsLevel,
   downsampleBuffer,
   encodeWav16kMono,
@@ -160,5 +161,39 @@ describe("Bilingual TTS text preparation", () => {
     expect(spoken).toEqual(["vi:Chào con!"]);
     expect(res.cancelled).toBe(true);
     expect(res.playedCount).toBe(0);
+  });
+
+  it("prefetches segment i+1 while segment i plays and preserves pitch across speeds", async () => {
+    const timeline: string[] = [];
+    const res = await speakBilingualSequence(
+      [
+        { text: "Con nghe cô đọc mẫu:", lang: "vi" },
+        { text: "My name is Minh.", lang: "en" },
+      ],
+      { rate: 0.75 },
+      async (seg) => {
+        timeline.push(`speak:${seg.text}`);
+      },
+      async (seg) => {
+        timeline.push(`prefetch:${seg.text}`);
+        return null;
+      }
+    );
+    expect(res.cancelled).toBe(false);
+    expect(res.playedCount).toBe(2);
+    // Segment 2 is prefetched right before/while segment 1 speaks
+    const prefetchSecondIdx = timeline.indexOf("prefetch:My name is Minh.");
+    const speakSecondIdx = timeline.indexOf("speak:My name is Minh.");
+    expect(prefetchSecondIdx).toBeGreaterThan(-1);
+    expect(prefetchSecondIdx).toBeLessThan(speakSecondIdx);
+
+    const mockAudio = { playbackRate: 1 } as HTMLAudioElement & {
+      preservesPitch?: boolean;
+      webkitPreservesPitch?: boolean;
+    };
+    applyAudioPlaybackRate(mockAudio, 0.75);
+    expect(mockAudio.playbackRate).toBe(0.75);
+    expect(mockAudio.preservesPitch).toBe(true);
+    expect(mockAudio.webkitPreservesPitch).toBe(true);
   });
 });

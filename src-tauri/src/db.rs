@@ -590,6 +590,27 @@ impl Database {
         if let Some(ref repo) = input.vieneu_repo_path {
             current.vieneu_repo_path = repo.trim().to_string();
         }
+        if let Some(ref tp_en) = input.tts_provider_en {
+            let clean = tp_en.trim();
+            if !clean.is_empty() {
+                current.tts_provider_en = clean.to_string();
+            }
+        }
+        if let Some(ref tp_vi) = input.tts_provider_vi {
+            let clean = tp_vi.trim();
+            if !clean.is_empty() {
+                current.tts_provider_vi = clean.to_string();
+            }
+        }
+        if let Some(ref nv_en) = input.native_voice_en {
+            let clean = nv_en.trim();
+            if !clean.is_empty() {
+                current.native_voice_en = clean.to_string();
+            }
+        }
+        if let Some(auto_start) = input.auto_start_vieneu {
+            current.auto_start_vieneu = auto_start;
+        }
         if input.clear_parent_pin.unwrap_or(false) {
             current.parent_pin.clear();
         } else if let Some(ref pin) = input.parent_pin {
@@ -2618,6 +2639,10 @@ mod tests {
                 vieneu_voice_en: Some("Binh".into()),
                 vieneu_voice_vi: Some("NgocHuyen".into()),
                 vieneu_repo_path: Some("D:\\VieNeu-TTS".into()),
+                tts_provider_en: Some("edge_native".into()),
+                tts_provider_vi: Some("vieneu_local".into()),
+                native_voice_en: Some("en-US-AnaNeural".into()),
+                auto_start_vieneu: Some(true),
             })
             .unwrap();
 
@@ -2654,6 +2679,10 @@ mod tests {
                 vieneu_voice_en: None,
                 vieneu_voice_vi: None,
                 vieneu_repo_path: None,
+                tts_provider_en: None,
+                tts_provider_vi: None,
+                native_voice_en: None,
+                auto_start_vieneu: None,
             })
             .unwrap();
         assert_eq!(preserved.gemini_api_key, "AIzaSySecretKey123456");

@@ -30,6 +30,7 @@ import type {
   LessonRecord,
   MascotProfileConfig,
   MistakeNoteRecord,
+  NativeVoiceInfo,
   PlacementQuestion,
   ProfileExportBundle,
   ProgressOverview,
@@ -46,6 +47,7 @@ import type {
   StudentProfile,
   SubmitAssessmentInput,
   TtsAudioResponse,
+  TtsEngineStatus,
   TtsProviderKind,
   UpdateAiSettingsInput,
   VieneuVoiceInfo,
@@ -73,6 +75,10 @@ interface StoredAiSettings {
   vieneuVoiceEn: string;
   vieneuVoiceVi: string;
   vieneuRepoPath: string;
+  ttsProviderEn: TtsProviderKind;
+  ttsProviderVi: TtsProviderKind;
+  nativeVoiceEn: string;
+  autoStartVieneu: boolean;
 }
 
 const SEED = rawSeed as unknown as {
@@ -81,6 +87,7 @@ const SEED = rawSeed as unknown as {
   benchmarkAssessments: BenchmarkAssessment[];
   starterVocab: Record<SchoolLevel, AddVocabInput[]>;
   vieneuVoices: VieneuVoiceInfo[];
+  nativeEnglishVoices?: NativeVoiceInfo[];
   guidedTutorTracks?: GuidedTutorTrack[];
 };
 
@@ -172,6 +179,10 @@ function defaultStoredSettings(): StoredAiSettings {
     vieneuVoiceEn: "Mai Anh",
     vieneuVoiceVi: "Ngọc Huyền",
     vieneuRepoPath: "D:\\VieNeu-TTS",
+    ttsProviderEn: "edge_native",
+    ttsProviderVi: "vieneu_local",
+    nativeVoiceEn: "auto",
+    autoStartVieneu: true,
   };
 }
 
@@ -197,6 +208,10 @@ function toPublicSettings(s: StoredAiSettings): AiSettingsPublic {
     vieneuVoiceEn: s.vieneuVoiceEn,
     vieneuVoiceVi: s.vieneuVoiceVi,
     vieneuRepoPath: s.vieneuRepoPath,
+    ttsProviderEn: s.ttsProviderEn,
+    ttsProviderVi: s.ttsProviderVi,
+    nativeVoiceEn: s.nativeVoiceEn,
+    autoStartVieneu: s.autoStartVieneu,
   };
 }
 
@@ -598,6 +613,10 @@ export const webStorageAdapter = {
     if (input.vieneuVoiceEn?.trim()) cur.vieneuVoiceEn = input.vieneuVoiceEn.trim();
     if (input.vieneuVoiceVi?.trim()) cur.vieneuVoiceVi = input.vieneuVoiceVi.trim();
     if (input.vieneuRepoPath !== undefined) cur.vieneuRepoPath = input.vieneuRepoPath.trim();
+    if (input.ttsProviderEn) cur.ttsProviderEn = input.ttsProviderEn;
+    if (input.ttsProviderVi) cur.ttsProviderVi = input.ttsProviderVi;
+    if (input.nativeVoiceEn?.trim()) cur.nativeVoiceEn = input.nativeVoiceEn.trim();
+    if (input.autoStartVieneu !== undefined) cur.autoStartVieneu = input.autoStartVieneu;
     if (input.clearParentPin) cur.parentPin = "";
     else if (input.parentPin?.trim()) cur.parentPin = input.parentPin.trim();
 
@@ -640,6 +659,28 @@ export const webStorageAdapter = {
   },
 
   listVieneuVoices: async (): Promise<VieneuVoiceInfo[]> => SEED.vieneuVoices,
+
+  listNativeEnglishVoices: async (): Promise<NativeVoiceInfo[]> =>
+    SEED.nativeEnglishVoices ?? [],
+
+  getTtsEngineStatus: async (): Promise<TtsEngineStatus> => {
+    const cur = {
+      ...defaultStoredSettings(),
+      ...readJson<Partial<StoredAiSettings>>(KEYS.settings, {}),
+    };
+    return {
+      vieneuRunning: false,
+      vieneuReady: false,
+      vieneuRepoFound: false,
+      nativeEnReady: false,
+      activeEnProvider: cur.ttsProviderEn,
+      activeViProvider: cur.ttsProviderVi,
+      cacheEntries: 0,
+      cacheSizeMb: 0,
+    };
+  },
+
+  clearTtsCache: async (): Promise<number> => 0,
 
   startVieneuServer: async (): Promise<string> => {
     throw new Error(
