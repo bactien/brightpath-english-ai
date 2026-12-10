@@ -362,6 +362,30 @@ pub fn generate_offline_roleplay_turn(
                 ],
             ),
         },
+        "c1-roleplay-9" => match user_turns {
+            0 => (
+                "Thank you for sharing your feelings honestly! Remember, even small steps count—would you like to practice one cheerful sentence together before class?",
+                "Cảm ơn bạn đã chia sẻ cảm xúc thật lòng! Nhớ nhé, từng bước nhỏ đều quý giá — mình cùng tập đọc trước một câu vui vẻ trước giờ học nha?",
+                vec![
+                    hint("Yes, please! Let's read one sentence slowly together.", "Có chứ! Mình cùng đọc chậm một câu nha."),
+                    hint("I feel calmer now—what makes you smile at school, Ben?", "Giờ mình thấy bình tĩnh hơn rồi — ở trường điều gì làm Ben vui vậy?"),
+                ],
+            ),
+            1 => (
+                "Reading stories together with friends always makes me smile! Look—you already spoke English clearly twice in a row. Ready to high-five?",
+                "Đọc truyện cùng bạn bè luôn làm mình mỉm cười! Kìa — bạn vừa nói tiếng Anh rõ ràng hai lần liên tiếp rồi đấy. Đập tay nào!",
+                vec![
+                    hint("High-five, Ben! Let's go play outside at break time!", "Đập tay nào Ben! Giờ ra chơi tụi mình ra sân chơi nhé!"),
+                ],
+            ),
+            _ => (
+                "Awesome teamwork! Whenever you feel shy or nervous, just take a deep breath and remember Bibo and your friends are cheering for you!",
+                "Tinh thần đồng đội tuyệt vời! Bất cứ khi nào thấy ngại hay hồi hộp, cứ hít sâu và nhớ rằng Bibo cùng bạn bè luôn cổ vũ cho bạn nhé!",
+                vec![
+                    hint("Thank you for being a kind friend, Ben!", "Cảm ơn Ben đã là người bạn thật tốt!"),
+                ],
+            ),
+        },
         "c2-roleplay-1" => match user_turns {
             0 => {
                 if lower.contains("solar") {
@@ -572,6 +596,30 @@ pub fn generate_offline_roleplay_turn(
                 ],
             ),
         },
+        "c2-roleplay-9" => match user_turns {
+            0 => (
+                "A solar-powered rainwater filter sounds really practical! How did your team test whether the filtered water became noticeably clearer?",
+                "Bộ lọc nước mưa năng lượng mặt trời nghe thiết thực đấy! Nhóm em kiểm tra độ trong của nước sau khi lọc bằng cách nào?",
+                vec![
+                    hint("We measured water turbidity across three trials and saw turbidity drop by eighty percent after two layers.", "Nhóm em đo độ đục qua ba lần thử nghiệm và thấy độ đục giảm 80% sau hai lớp lọc ạ."),
+                    hint("We compared the filtered sample with tap water under natural light.", "Tụi em đối chiếu mẫu nước sau lọc với nước máy dưới ánh sáng tự nhiên ạ."),
+                ],
+            ),
+            1 => (
+                "Impressive testing! If your team had one more month to upgrade this prototype for school gardens, what feature would you add next?",
+                "Thử nghiệm ấn tượng đấy! Nếu có thêm một tháng nâng cấp mô hình này cho vườn trường, em muốn thêm tính năng gì nữa?",
+                vec![
+                    hint("We would add a simple moisture sensor to water school plants automatically only when the soil is dry.", "Tụi em sẽ gắn thêm cảm biến độ ẩm để chỉ tự động tưới khi đất khô thôi ạ."),
+                ],
+            ),
+            _ => (
+                "Thoughtful engineering mindset and confident presentation! Best of luck in the Science Fair finals!",
+                "Tư duy kỹ thuật sâu sắc và phần thuyết trình rất tự tin! Chúc nhóm em đạt giải cao vòng chung kết Hội chợ Khoa học nhé!",
+                vec![
+                    hint("Thank you so much for your encouraging feedback, Ms. Thu!", "Em cảm ơn cô Thu rất nhiều vì những góp ý khích lệ ạ!"),
+                ],
+            ),
+        },
         "c3-roleplay-1" => match user_turns {
             0 => (
                 "I appreciate how you handled that challenge! Why did you choose this university major, and how does it align with your long-term goals?",
@@ -766,6 +814,30 @@ pub fn generate_offline_roleplay_turn(
                 "Phần thuyết trình của bạn cân bằng giữa sự thấu cảm, tính khả thi kỹ thuật và tác động đo lường được. Cảm ơn bạn đã truyền cảm hứng cho Diễn đàn!",
                 vec![
                     hint("Thank you very much, Dr. Elena!", "Em cảm ơn TS. Elena rất nhiều ạ!"),
+                ],
+            ),
+        },
+        "c3-roleplay-9" => match user_turns {
+            0 => (
+                "A vital critique—study logs alone miss offline reading and family context. If schools do adopt assistive learning analytics, what concrete privacy rule must protect minors?",
+                "Một phản biện rất sắc bén — nhật ký trực tuyến bỏ qua việc đọc offline và hoàn cảnh gia đình. Nếu trường học có dùng công cụ phân tích hỗ trợ học tập, quy tắc bảo mật nào phải bảo vệ học sinh?",
+                vec![
+                    hint("Student logs should stay stored locally or encrypted with parent consent, and never be sold or shared with external advertisers.", "Nhật ký học tập phải lưu cục bộ hoặc mã hóa khi có đồng ý của phụ huynh, tuyệt đối không chia sẻ cho bên quảng cáo."),
+                    hint("Transparency dashboards must let students inspect and delete personal history anytime.", "Bảng minh bạch cần cho phép học sinh xem và xóa lịch sử cá nhân bất cứ lúc nào."),
+                ],
+            ),
+            1 => (
+                "Well argued! Lastly, how should schools balance AI diagnostic insights with teachers' final pedagogical judgment?",
+                "Lập luận rất chặt chẽ! Cuối cùng, nhà trường nên cân bằng giữa gợi ý chẩn đoán của AI và đánh giá sư phạm cuối cùng của giáo viên ra sao?",
+                vec![
+                    hint("Use AI as a human-in-the-loop assistant that flags weak skills early, while empathetic teachers retain full authority and context.", "Dùng AI như trợ lý có con người giám sát để phát hiện sớm kỹ năng yếu, còn giáo viên giữ toàn quyền quyết định sư phạm."),
+                ],
+            ),
+            _ => (
+                "Clear ethical clarity and practical policy balance—thank you for contributing to our Student Tech Ethics Panel!",
+                "Quan điểm đạo đức rõ ràng và cân bằng thực tế — cảm ơn bạn đã đóng góp xuất sắc tại Tọa đàm Đạo đức Công nghệ!",
+                vec![
+                    hint("Thank you, Professor Minh—it was an honor to participate!", "Em cảm ơn Giáo sư Minh — rất vinh dự được tham gia tọa đàm ạ!"),
                 ],
             ),
         },
@@ -1030,14 +1102,17 @@ mod tests {
             ("c1-roleplay-6", "cap1", "Yes, please sit here! My name is An."),
             ("c1-roleplay-7", "cap1", "May I play with the race car?"),
             ("c1-roleplay-8", "cap1", "I want to visit red Mars, Captain Star!"),
+            ("c1-roleplay-9", "cap1", "I feel a bit nervous about my reading today, Ben."),
             ("c2-roleplay-5", "cap2", "We can showcase Banh Mi and silk lanterns."),
             ("c2-roleplay-6", "cap2", "I enjoy interviewing teachers about clubs."),
             ("c2-roleplay-7", "cap2", "My eyes feel tired after screens."),
             ("c2-roleplay-8", "cap2", "You should try crispy banh mi without chili!"),
+            ("c2-roleplay-9", "cap2", "Our solar filter lowers turbidity by eighty percent."),
             ("c3-roleplay-5", "cap3", "Digitizing Quan Ho folk songs with subtitles preserves heritage."),
             ("c3-roleplay-6", "cap3", "I led our school bilingual STEM demo."),
             ("c3-roleplay-7", "cap3", "Let us pair slides with a recorded backup demo."),
             ("c3-roleplay-8", "cap3", "Our offline-first app tracks competency locally."),
+            ("c3-roleplay-9", "cap3", "Opaque black-box algorithms risk bias unless humans stay in the loop."),
         ] {
             let resp = generate_offline_roleplay_turn(
                 &RoleplayTurnInput {

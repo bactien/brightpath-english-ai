@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeLearningPath } from "./learningPath";
+import { buildUnitCheckpointQuestions, computeLearningPath } from "./learningPath";
 import { buildParentReportHtml } from "./reportExport";
 import type { CompetencyReport, LessonRecord } from "../types";
 
@@ -50,6 +50,37 @@ describe("learningPath", () => {
 
     const free = computeLearningPath("cap1", lessons, [], true);
     expect(free.every((u) => u.unlocked)).toBe(true);
+  });
+
+  it("generates unit checkpoint questions from listening/reading or speaking lessons", () => {
+    const richLessons: LessonRecord[] = [
+      {
+        ...mockLesson("c1-listen-1", "listening"),
+        content: {
+          questions: [
+            {
+              question: "What color is the bag?",
+              options: ["Red", "Blue", "Green", "Yellow"],
+              correctIndex: 1,
+              explanationVi: "Màu xanh dương.",
+            },
+          ],
+        },
+      },
+      {
+        ...mockLesson("c1-speak-1", "speaking"),
+        content: {
+          sentences: [
+            { text: "Hello friend!", meaningVi: "Chào bạn!" },
+            { text: "Good morning!", meaningVi: "Chào buổi sáng!" },
+            { text: "Thank you!", meaningVi: "Cảm ơn bạn!" },
+          ],
+        },
+      },
+    ];
+    const qs = buildUnitCheckpointQuestions(richLessons);
+    expect(qs.length).toBeGreaterThanOrEqual(2);
+    expect(qs[0].correctIndex).toBe(1);
   });
 });
 

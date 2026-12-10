@@ -1,9 +1,10 @@
 use crate::models::{
-    AchievementBadge, ActivityLog, AddVocabInput, AiSettings, AssessmentAttemptRecord,
-    ChatMessageRecord, CompetencyReport, CreateProfileInput, DailyActivityPoint, DailyQuestItem,
-    LessonProgressItem, LessonRecord, PlacementQuestion, ProfileExportBundle, ProgressOverview,
-    RecordActivityInput, RoleplayHint, SkillDiagnosticItem, SkillStat, StudentProfile,
-    SubmitAssessmentInput, UpdateAiSettingsInput, VocabCard, WritingFeedback,
+    AchievementBadge, ActivityLog, AddMistakeNoteInput, AddVocabInput, AiSettings,
+    AssessmentAttemptRecord, ChatMessageRecord, CompetencyReport, CompetencySnapshot,
+    CreateProfileInput, DailyActivityPoint, DailyQuestItem, LessonProgressItem, LessonRecord,
+    MascotProfileConfig, MistakeNoteRecord, PlacementQuestion, ProfileExportBundle,
+    ProgressOverview, RecordActivityInput, RoleplayHint, SkillDiagnosticItem, SkillStat,
+    StudentProfile, SubmitAssessmentInput, UpdateAiSettingsInput, VocabCard, WritingFeedback,
     WritingSubmissionRecord,
 };
 use crate::seed::{default_lessons, default_placement_questions, starter_vocab_for_level};
@@ -159,6 +160,40 @@ impl Database {
                 weak_skills_json TEXT NOT NULL,
                 summary_vi TEXT NOT NULL,
                 created_at TEXT NOT NULL,
+                FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS mistake_notes (
+                id TEXT PRIMARY KEY,
+                profile_id TEXT NOT NULL,
+                source_skill TEXT NOT NULL,
+                item_text TEXT NOT NULL,
+                correction_text TEXT NOT NULL,
+                note_vi TEXT NOT NULL,
+                resolved INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS competency_snapshots (
+                id TEXT PRIMARY KEY,
+                profile_id TEXT NOT NULL,
+                overall_score INTEGER NOT NULL,
+                listening_score INTEGER NOT NULL,
+                speaking_score INTEGER NOT NULL,
+                reading_score INTEGER NOT NULL,
+                writing_score INTEGER NOT NULL,
+                roleplay_score INTEGER NOT NULL,
+                vocab_score INTEGER NOT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS mascot_cosmetics (
+                profile_id TEXT PRIMARY KEY,
+                equipped_accessory TEXT NOT NULL DEFAULT 'none',
+                unlocked_json TEXT NOT NULL DEFAULT '["none"]',
+                theme_accent TEXT NOT NULL DEFAULT 'default',
                 FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
             );
             "#,
@@ -854,6 +889,18 @@ impl Database {
             )
             .map_err(|e| e.to_string())?;
 
+        let has_today_snap: i32 = self
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM competency_snapshots WHERE profile_id = ?1 AND substr(created_at, 1, 10) = ?2",
+                params![input.profile_id, today],
+                |r| r.get(0),
+            )
+            .unwrap_or(0);
+        if has_today_snap == 0 {
+            let _ = self.record_competency_snapshot(&input.profile_id);
+        }
+
         self.get_profile(&input.profile_id)
     }
 
@@ -1267,15 +1314,19 @@ impl Database {
             .map_err(|e| e.to_string())?;
 
         let assessment_attempts = self.list_assessment_attempts(profile_id)?;
+        let mistake_notes = self.list_mistake_notes(profile_id, true)?;
+        let competency_snapshots = self.list_competency_snapshots(profile_id)?;
 
         Ok(ProfileExportBundle {
-            version: "1.3.0".to_string(),
+            version: "1.4.0".to_string(),
             exported_at: Utc::now().to_rfc3339(),
             profile,
             vocab_cards,
             activity_logs,
             writing_submissions,
             assessment_attempts,
+            mistake_notes,
+            competency_snapshots,
         })
     }
 
@@ -1450,7 +1501,316 @@ impl Database {
                 .map_err(|e| e.to_string())?;
         }
 
+        for m in &bundle.mistake_notes {
+            self.conn
+                .execute(
+                    "INSERT OR IGNORE INTO mistake_notes (id, profile_id, source_skill, item_text, correction_text, note_vi, resolved, created_at)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                    params![
+                        m.id,
+                        target_id,
+                        m.source_skill,
+                        m.item_text,
+                        m.correction_text,
+                        m.note_vi,
+                        if m.resolved { 1 } else { 0 },
+                        m.created_at
+                    ],
+                )
+                .map_err(|e| e.to_string())?;
+        }
+
+        for snap in &bundle.competency_snapshots {
+            self.conn
+                .execute(
+                    "INSERT OR IGNORE INTO competency_snapshots (id, profile_id, overall_score, listening_score, speaking_score, reading_score, writing_score, roleplay_score, vocab_score, created_at)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                    params![
+                        snap.id,
+                        target_id,
+                        snap.overall_score,
+                        snap.listening_score,
+                        snap.speaking_score,
+                        snap.reading_score,
+                        snap.writing_score,
+                        snap.roleplay_score,
+                        snap.vocab_score,
+                        snap.created_at
+                    ],
+                )
+                .map_err(|e| e.to_string())?;
+        }
+
         self.get_profile(&target_id)
+    }
+
+    pub fn add_mistake_note(
+        &self,
+        input: &AddMistakeNoteInput,
+    ) -> Result<MistakeNoteRecord, String> {
+        let item_trimmed = input.item_text.trim().to_string();
+        if item_trimmed.is_empty() {
+            return Err("Nội dung cần lưu không được để trống.".to_string());
+        }
+        let existing: Option<MistakeNoteRecord> = self
+            .conn
+            .query_row(
+                "SELECT id, profile_id, source_skill, item_text, correction_text, note_vi, resolved, created_at
+                 FROM mistake_notes
+                 WHERE profile_id = ?1 AND LOWER(item_text) = LOWER(?2) AND resolved = 0
+                 LIMIT 1",
+                params![input.profile_id, item_trimmed],
+                |r| {
+                    let res_int: i32 = r.get(6)?;
+                    Ok(MistakeNoteRecord {
+                        id: r.get(0)?,
+                        profile_id: r.get(1)?,
+                        source_skill: r.get(2)?,
+                        item_text: r.get(3)?,
+                        correction_text: r.get(4)?,
+                        note_vi: r.get(5)?,
+                        resolved: res_int != 0,
+                        created_at: r.get(7)?,
+                    })
+                },
+            )
+            .optional()
+            .map_err(|e| e.to_string())?;
+
+        if let Some(found) = existing {
+            return Ok(found);
+        }
+
+        let id = format!("mst-{}", Uuid::new_v4());
+        let now = Utc::now().to_rfc3339();
+        self.conn
+            .execute(
+                "INSERT INTO mistake_notes (id, profile_id, source_skill, item_text, correction_text, note_vi, resolved, created_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0, ?7)",
+                params![
+                    id,
+                    input.profile_id,
+                    input.source_skill,
+                    item_trimmed,
+                    input.correction_text.trim(),
+                    input.note_vi.trim(),
+                    now
+                ],
+            )
+            .map_err(|e| e.to_string())?;
+
+        Ok(MistakeNoteRecord {
+            id,
+            profile_id: input.profile_id.clone(),
+            source_skill: input.source_skill.clone(),
+            item_text: item_trimmed,
+            correction_text: input.correction_text.trim().to_string(),
+            note_vi: input.note_vi.trim().to_string(),
+            resolved: false,
+            created_at: now,
+        })
+    }
+
+    pub fn list_mistake_notes(
+        &self,
+        profile_id: &str,
+        include_resolved: bool,
+    ) -> Result<Vec<MistakeNoteRecord>, String> {
+        let sql = if include_resolved {
+            "SELECT id, profile_id, source_skill, item_text, correction_text, note_vi, resolved, created_at
+             FROM mistake_notes WHERE profile_id = ?1 ORDER BY resolved ASC, created_at DESC LIMIT 40"
+        } else {
+            "SELECT id, profile_id, source_skill, item_text, correction_text, note_vi, resolved, created_at
+             FROM mistake_notes WHERE profile_id = ?1 AND resolved = 0 ORDER BY created_at DESC LIMIT 20"
+        };
+        let mut stmt = self.conn.prepare(sql).map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map(params![profile_id], |r| {
+                let res_int: i32 = r.get(6)?;
+                Ok(MistakeNoteRecord {
+                    id: r.get(0)?,
+                    profile_id: r.get(1)?,
+                    source_skill: r.get(2)?,
+                    item_text: r.get(3)?,
+                    correction_text: r.get(4)?,
+                    note_vi: r.get(5)?,
+                    resolved: res_int != 0,
+                    created_at: r.get(7)?,
+                })
+            })
+            .map_err(|e| e.to_string())?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
+    }
+
+    pub fn resolve_mistake_note(&self, note_id: &str) -> Result<(), String> {
+        self.conn
+            .execute(
+                "UPDATE mistake_notes SET resolved = 1 WHERE id = ?1",
+                params![note_id],
+            )
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    pub fn record_competency_snapshot(&self, profile_id: &str) -> Result<CompetencySnapshot, String> {
+        let overview = self.get_progress_overview(profile_id)?;
+        let score_of = |sk: &str| -> i32 {
+            overview
+                .skill_stats
+                .iter()
+                .find(|s| s.skill == sk)
+                .map(|s| s.average_score.round() as i32)
+                .unwrap_or(0)
+        };
+        let listening_score = score_of("listening");
+        let speaking_score = score_of("speaking");
+        let reading_score = score_of("reading");
+        let writing_score = score_of("writing");
+        let roleplay_score = score_of("roleplay");
+        let vocab_score = if overview.total_vocab > 0 {
+            ((overview.mastered_vocab as f64 / overview.total_vocab as f64) * 100.0)
+                .round()
+                .clamp(20.0, 100.0) as i32
+        } else {
+            0
+        };
+        let vals = [
+            listening_score,
+            speaking_score,
+            reading_score,
+            writing_score,
+            roleplay_score,
+            vocab_score,
+        ];
+        let nonzero: Vec<i32> = vals.into_iter().filter(|&v| v > 0).collect();
+        let overall_score = if nonzero.is_empty() {
+            0
+        } else {
+            (nonzero.iter().sum::<i32>() as f64 / nonzero.len() as f64).round() as i32
+        };
+
+        let id = format!("snp-{}", Uuid::new_v4());
+        let now = Utc::now().to_rfc3339();
+        self.conn
+            .execute(
+                "INSERT INTO competency_snapshots (id, profile_id, overall_score, listening_score, speaking_score, reading_score, writing_score, roleplay_score, vocab_score, created_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                params![
+                    id,
+                    profile_id,
+                    overall_score,
+                    listening_score,
+                    speaking_score,
+                    reading_score,
+                    writing_score,
+                    roleplay_score,
+                    vocab_score,
+                    now
+                ],
+            )
+            .map_err(|e| e.to_string())?;
+
+        Ok(CompetencySnapshot {
+            id,
+            profile_id: profile_id.to_string(),
+            overall_score,
+            listening_score,
+            speaking_score,
+            reading_score,
+            writing_score,
+            roleplay_score,
+            vocab_score,
+            created_at: now,
+        })
+    }
+
+    pub fn list_competency_snapshots(
+        &self,
+        profile_id: &str,
+    ) -> Result<Vec<CompetencySnapshot>, String> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT id, profile_id, overall_score, listening_score, speaking_score, reading_score, writing_score, roleplay_score, vocab_score, created_at
+                 FROM competency_snapshots
+                 WHERE profile_id = ?1
+                 ORDER BY created_at DESC LIMIT 12",
+            )
+            .map_err(|e| e.to_string())?;
+        let mut items = stmt
+            .query_map(params![profile_id], |r| {
+                Ok(CompetencySnapshot {
+                    id: r.get(0)?,
+                    profile_id: r.get(1)?,
+                    overall_score: r.get(2)?,
+                    listening_score: r.get(3)?,
+                    speaking_score: r.get(4)?,
+                    reading_score: r.get(5)?,
+                    writing_score: r.get(6)?,
+                    roleplay_score: r.get(7)?,
+                    vocab_score: r.get(8)?,
+                    created_at: r.get(9)?,
+                })
+            })
+            .map_err(|e| e.to_string())?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| e.to_string())?;
+        items.reverse();
+        Ok(items)
+    }
+
+    pub fn get_mascot_config(&self, profile_id: &str) -> Result<MascotProfileConfig, String> {
+        let row: Option<(String, String, String)> = self
+            .conn
+            .query_row(
+                "SELECT equipped_accessory, unlocked_json, theme_accent FROM mascot_cosmetics WHERE profile_id = ?1",
+                params![profile_id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .optional()
+            .map_err(|e| e.to_string())?;
+
+        if let Some((equipped, unlocked_raw, theme_accent)) = row {
+            let unlocked: Vec<String> = serde_json::from_str(&unlocked_raw).unwrap_or_else(|_| vec!["none".into()]);
+            Ok(MascotProfileConfig {
+                profile_id: profile_id.to_string(),
+                equipped_accessory: equipped,
+                unlocked_accessories: unlocked,
+                theme_accent,
+            })
+        } else {
+            Ok(MascotProfileConfig {
+                profile_id: profile_id.to_string(),
+                equipped_accessory: "none".to_string(),
+                unlocked_accessories: vec!["none".to_string()],
+                theme_accent: "default".to_string(),
+            })
+        }
+    }
+
+    pub fn save_mascot_config(
+        &self,
+        cfg: &MascotProfileConfig,
+    ) -> Result<MascotProfileConfig, String> {
+        let unlocked_json =
+            serde_json::to_string(&cfg.unlocked_accessories).map_err(|e| e.to_string())?;
+        self.conn
+            .execute(
+                "INSERT INTO mascot_cosmetics (profile_id, equipped_accessory, unlocked_json, theme_accent)
+                 VALUES (?1, ?2, ?3, ?4)
+                 ON CONFLICT(profile_id) DO UPDATE SET
+                   equipped_accessory = excluded.equipped_accessory,
+                   unlocked_json = excluded.unlocked_json,
+                   theme_accent = excluded.theme_accent",
+                params![
+                    cfg.profile_id,
+                    cfg.equipped_accessory,
+                    unlocked_json,
+                    cfg.theme_accent
+                ],
+            )
+            .map_err(|e| e.to_string())?;
+        self.get_mascot_config(&cfg.profile_id)
     }
 
     pub fn submit_assessment(
@@ -1493,6 +1853,7 @@ impl Database {
             xp_earned: xp,
             duration_seconds: input.duration_seconds.unwrap_or(300),
         });
+        let _ = self.record_competency_snapshot(&input.profile_id);
 
         Ok(AssessmentAttemptRecord {
             id,
@@ -1924,6 +2285,47 @@ impl Database {
             overview.total_vocab
         );
 
+        let snapshots = self.list_competency_snapshots(profile_id)?;
+        let recent_mistakes = self.list_mistake_notes(profile_id, false)?;
+
+        let speak_mistakes = recent_mistakes.iter().filter(|m| m.source_skill == "speaking").count();
+        let write_mistakes = recent_mistakes.iter().filter(|m| m.source_skill == "writing").count();
+        let chat_mistakes = recent_mistakes.iter().filter(|m| m.source_skill == "roleplay").count();
+
+        let mut vietnamese_error_summary = Vec::new();
+        if speak_mistakes > 0 {
+            vietnamese_error_summary.push(format!(
+                "Phát âm / âm cuối cần lưu ý: {} từ/cụm câu đang chờ luyện lại trong Sổ tay Lỗi.",
+                speak_mistakes
+            ));
+        } else {
+            vietnamese_error_summary.push("Phát âm âm cuối (/s/, /t/, -ed): Chưa ghi nhận lỗi tồn đọng — duy trì nghe Shadowing 0.75x.".into());
+        }
+        if write_mistakes + chat_mistakes > 0 {
+            vietnamese_error_summary.push(format!(
+                "Ngữ pháp & trật tự câu (Viết/Giao tiếp): {} mẫu câu sửa cần ôn lại và đưa vào SRS.",
+                write_mistakes + chat_mistakes
+            ));
+        }
+        if overview.due_vocab > 0 {
+            vietnamese_error_summary.push(format!(
+                "Trí nhớ từ vựng SRS: Hiện có {} thẻ đến hạn — nên ôn chế độ Trắc nghiệm hoặc Gõ từ ngay.",
+                overview.due_vocab
+            ));
+        }
+
+        let weakest_label = radar_axes
+            .iter()
+            .min_by_key(|a| a.score)
+            .map(|a| a.label_vi.clone())
+            .unwrap_or_else(|| "Nghe hiểu".to_string());
+
+        let seven_day_plan_vi = vec![
+            format!("Ngày 1–2: Tập trung 15 phút/ngày vào kỹ năng ưu tiên '{}' và ôn Sổ tay Lỗi.", weakest_label),
+            "Ngày 3–4: Chơi Mini-Games (Xếp câu & Ghép từ) 10 phút + ôn 5 thẻ từ vựng SRS mỗi tối.".into(),
+            "Ngày 5–7: Luyện 1 kịch bản Giao tiếp AI Rảnh tay và làm lại Đề Kiểm tra Tổng hợp để xem biểu đồ tăng trưởng.".into(),
+        ];
+
         Ok(CompetencyReport {
             profile,
             overall_score,
@@ -1937,6 +2339,10 @@ impl Database {
             daily_quests,
             achievements,
             parent_summary_vi,
+            snapshots,
+            recent_mistakes,
+            vietnamese_error_summary,
+            seven_day_plan_vi,
         })
     }
 }
@@ -1954,15 +2360,15 @@ mod tests {
         let cap1_lessons = db.list_lessons(Some("cap1"), None).unwrap();
         let cap2_lessons = db.list_lessons(Some("cap2"), None).unwrap();
         let cap3_lessons = db.list_lessons(Some("cap3"), None).unwrap();
-        assert_eq!(cap1_lessons.len(), 40);
-        assert_eq!(cap2_lessons.len(), 40);
-        assert_eq!(cap3_lessons.len(), 40);
+        assert_eq!(cap1_lessons.len(), 48);
+        assert_eq!(cap2_lessons.len(), 48);
+        assert_eq!(cap3_lessons.len(), 48);
 
         let pt = db.list_placement_questions().unwrap();
         assert_eq!(pt.len(), 15);
 
         let starter = &profiles[0];
-        assert!(db.list_vocab_cards(&starter.id, false).unwrap().len() >= 18);
+        assert!(db.list_vocab_cards(&starter.id, false).unwrap().len() >= 24);
     }
 
     #[test]
@@ -2100,11 +2506,11 @@ mod tests {
     fn seeds_full_expanded_curriculum_counts_per_level_and_skill() {
         let db = Database::open_in_memory().unwrap();
         for lv in ["cap1", "cap2", "cap3"] {
-            assert!(db.list_lessons(Some(lv), Some("listening")).unwrap().len() >= 8);
-            assert!(db.list_lessons(Some(lv), Some("speaking")).unwrap().len() >= 8);
-            assert!(db.list_lessons(Some(lv), Some("reading")).unwrap().len() >= 8);
-            assert!(db.list_lessons(Some(lv), Some("writing")).unwrap().len() >= 8);
-            assert!(db.list_lessons(Some(lv), Some("roleplay")).unwrap().len() >= 8);
+            assert!(db.list_lessons(Some(lv), Some("listening")).unwrap().len() >= 10);
+            assert!(db.list_lessons(Some(lv), Some("speaking")).unwrap().len() >= 10);
+            assert!(db.list_lessons(Some(lv), Some("reading")).unwrap().len() >= 10);
+            assert!(db.list_lessons(Some(lv), Some("writing")).unwrap().len() >= 9);
+            assert!(db.list_lessons(Some(lv), Some("roleplay")).unwrap().len() >= 9);
         }
     }
 
@@ -2209,6 +2615,62 @@ mod tests {
         let db2 = Database::open_in_memory().unwrap();
         let imported = db2.import_profile_bundle(&bundle).unwrap();
         assert_eq!(db2.list_assessment_attempts(&imported.id).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn mistake_notes_snapshots_mascot_and_v140_bundle_roundtrip() {
+        let db = Database::open_in_memory().unwrap();
+        let p = &db.list_profiles().unwrap()[0];
+
+        let m1 = db
+            .add_mistake_note(&AddMistakeNoteInput {
+                profile_id: p.id.clone(),
+                source_skill: "speaking".into(),
+                item_text: "books".into(),
+                correction_text: "/bʊks/".into(),
+                note_vi: "Thiếu âm gió cuối /s/".into(),
+            })
+            .unwrap();
+        // Deduplicates same unresolved item_text case-insensitively
+        let m1_dup = db
+            .add_mistake_note(&AddMistakeNoteInput {
+                profile_id: p.id.clone(),
+                source_skill: "speaking".into(),
+                item_text: "BOOKS".into(),
+                correction_text: "/bʊks/".into(),
+                note_vi: "Thiếu âm gió cuối /s/".into(),
+            })
+            .unwrap();
+        assert_eq!(m1.id, m1_dup.id);
+
+        let cfg = db
+            .save_mascot_config(&MascotProfileConfig {
+                profile_id: p.id.clone(),
+                equipped_accessory: "grad_cap".into(),
+                unlocked_accessories: vec!["none".into(), "grad_cap".into()],
+                theme_accent: "amber".into(),
+            })
+            .unwrap();
+        assert_eq!(cfg.equipped_accessory, "grad_cap");
+
+        let _ = db.record_competency_snapshot(&p.id).unwrap();
+        let report = db.get_competency_report(&p.id).unwrap();
+        assert!(!report.snapshots.is_empty());
+        assert_eq!(report.recent_mistakes.len(), 1);
+        assert_eq!(report.seven_day_plan_vi.len(), 3);
+
+        let bundle = db.export_profile_bundle(&p.id).unwrap();
+        assert_eq!(bundle.version, "1.4.0");
+        assert_eq!(bundle.mistake_notes.len(), 1);
+        assert!(!bundle.competency_snapshots.is_empty());
+
+        let db2 = Database::open_in_memory().unwrap();
+        let imported = db2.import_profile_bundle(&bundle).unwrap();
+        assert_eq!(db2.list_mistake_notes(&imported.id, true).unwrap().len(), 1);
+        assert!(!db2.list_competency_snapshots(&imported.id).unwrap().is_empty());
+
+        db.resolve_mistake_note(&m1.id).unwrap();
+        assert_eq!(db.list_mistake_notes(&p.id, false).unwrap().len(), 0);
     }
 }
 

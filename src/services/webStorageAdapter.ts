@@ -2,18 +2,22 @@ import rawSeed from "./webSeedData.json";
 import type {
   AchievementBadge,
   ActivityLog,
+  AddMistakeNoteInput,
   AddVocabInput,
   AiSettingsPublic,
   AssessmentAttemptRecord,
   BenchmarkAssessment,
   ChatMessageRecord,
   CompetencyReport,
+  CompetencySnapshot,
   CreateCustomRoleplayInput,
   CreateProfileInput,
   DailyActivityPoint,
   DailyQuestItem,
   LessonProgressItem,
   LessonRecord,
+  MascotProfileConfig,
+  MistakeNoteRecord,
   PlacementQuestion,
   ProfileExportBundle,
   ProgressOverview,
@@ -75,6 +79,9 @@ const KEYS = {
   chat: "bp_pwa_chat_v1",
   writing: "bp_pwa_writing_v1",
   assessments: "bp_pwa_assessments_v1",
+  mistakes: "bp_pwa_mistakes_v1",
+  snapshots: "bp_pwa_snapshots_v1",
+  mascot: "bp_pwa_mascot_v1",
 };
 
 const UNSAFE_WORDS = [
@@ -512,6 +519,10 @@ export const webStorageAdapter = {
         lastStudyDate: today,
       };
       writeJson(KEYS.profiles, profiles);
+      const snaps = readJson<CompetencySnapshot[]>(KEYS.snapshots, []);
+      if (!snaps.some((s) => s.profileId === input.profileId && s.createdAt.startsWith(today))) {
+        await webStorageAdapter.recordCompetencySnapshot(input.profileId);
+      }
       return profiles[idx];
     }
     return profiles[0];
@@ -1196,14 +1207,22 @@ export const webStorageAdapter = {
     const assessmentAttempts = readJson<AssessmentAttemptRecord[]>(KEYS.assessments, []).filter(
       (a) => a.profileId === profile.id
     );
+    const mistakeNotes = readJson<MistakeNoteRecord[]>(KEYS.mistakes, []).filter(
+      (m) => m.profileId === profile.id
+    );
+    const competencySnapshots = readJson<CompetencySnapshot[]>(KEYS.snapshots, []).filter(
+      (s) => s.profileId === profile.id
+    );
     return {
-      version: "1.3.0",
+      version: "1.4.0",
       exportedAt: new Date().toISOString(),
       profile,
       vocabCards,
       activityLogs,
       writingSubmissions,
       assessmentAttempts,
+      mistakeNotes,
+      competencySnapshots,
     };
   },
 
@@ -1275,6 +1294,26 @@ export const webStorageAdapter = {
     }
     writeJson(KEYS.assessments, attempts);
 
+    const mistakes = readJson<MistakeNoteRecord[]>(KEYS.mistakes, []);
+    const mistakeIds = new Set(mistakes.map((m) => m.id));
+    for (const m of bundle.mistakeNotes ?? []) {
+      if (!mistakeIds.has(m.id)) {
+        mistakes.push({ ...m, profileId: targetId });
+        mistakeIds.add(m.id);
+      }
+    }
+    writeJson(KEYS.mistakes, mistakes);
+
+    const snaps = readJson<CompetencySnapshot[]>(KEYS.snapshots, []);
+    const snapIds = new Set(snaps.map((s) => s.id));
+    for (const s of bundle.competencySnapshots ?? []) {
+      if (!snapIds.has(s.id)) {
+        snaps.push({ ...s, profileId: targetId });
+        snapIds.add(s.id);
+      }
+    }
+    writeJson(KEYS.snapshots, snaps);
+
     return mergedProfile;
   },
 
@@ -1317,7 +1356,115 @@ export const webStorageAdapter = {
       xpEarned,
       durationSeconds: input.durationSeconds ?? 300,
     });
+    await webStorageAdapter.recordCompetencySnapshot(input.profileId);
     return record;
+  },
+
+  addMistakeNote: async (input: AddMistakeNoteInput): Promise<MistakeNoteRecord> => {
+    const itemTrimmed = input.itemText.trim();
+    if (!itemTrimmed) throw new Error("Nội dung cần lưu không được để trống.");
+    const all = readJson<MistakeNoteRecord[]>(KEYS.mistakes, []);
+    const dup = all.find(
+      (m) =>
+        m.profileId === input.profileId &&
+        !m.resolved &&
+        m.itemText.toLowerCase() === itemTrimmed.toLowerCase()
+    );
+    if (dup) return dup;
+    const rec: MistakeNoteRecord = {
+      id: makeId("mst"),
+      profileId: input.profileId,
+      sourceSkill: input.sourceSkill,
+      itemText: itemTrimmed,
+      correctionText: input.correctionText.trim(),
+      noteVi: input.noteVi.trim(),
+      resolved: false,
+      createdAt: new Date().toISOString(),
+    };
+    all.unshift(rec);
+    writeJson(KEYS.mistakes, all);
+    return rec;
+  },
+
+  listMistakeNotes: async (
+    profileId: string,
+    includeResolved = false
+  ): Promise<MistakeNoteRecord[]> => {
+    const all = readJson<MistakeNoteRecord[]>(KEYS.mistakes, []).filter(
+      (m) => m.profileId === profileId && (includeResolved || !m.resolved)
+    );
+    return all.slice(0, includeResolved ? 40 : 20);
+  },
+
+  resolveMistakeNote: async (noteId: string): Promise<void> => {
+    const all = readJson<MistakeNoteRecord[]>(KEYS.mistakes, []);
+    const next = all.map((m) => (m.id === noteId ? { ...m, resolved: true } : m));
+    writeJson(KEYS.mistakes, next);
+  },
+
+  recordCompetencySnapshot: async (profileId: string): Promise<CompetencySnapshot> => {
+    const overview = await webStorageAdapter.getProgressOverview(profileId);
+    const scoreOf = (sk: string) =>
+      Math.round(overview.skillStats.find((s) => s.skill === sk)?.averageScore ?? 0);
+    const listeningScore = scoreOf("listening");
+    const speakingScore = scoreOf("speaking");
+    const readingScore = scoreOf("reading");
+    const writingScore = scoreOf("writing");
+    const roleplayScore = scoreOf("roleplay");
+    const vocabScore =
+      overview.totalVocab > 0
+        ? Math.min(100, Math.max(20, Math.round((overview.masteredVocab / overview.totalVocab) * 100)))
+        : 0;
+    const nonzero = [
+      listeningScore,
+      speakingScore,
+      readingScore,
+      writingScore,
+      roleplayScore,
+      vocabScore,
+    ].filter((v) => v > 0);
+    const overallScore =
+      nonzero.length > 0
+        ? Math.round(nonzero.reduce((a, b) => a + b, 0) / nonzero.length)
+        : 0;
+
+    const snap: CompetencySnapshot = {
+      id: makeId("snp"),
+      profileId,
+      overallScore,
+      listeningScore,
+      speakingScore,
+      readingScore,
+      writingScore,
+      roleplayScore,
+      vocabScore,
+      createdAt: new Date().toISOString(),
+    };
+    const all = readJson<CompetencySnapshot[]>(KEYS.snapshots, []);
+    all.push(snap);
+    writeJson(KEYS.snapshots, all);
+    return snap;
+  },
+
+  getMascotConfig: async (profileId: string): Promise<MascotProfileConfig> => {
+    const all = readJson<MascotProfileConfig[]>(KEYS.mascot, []);
+    return (
+      all.find((c) => c.profileId === profileId) ?? {
+        profileId,
+        equippedAccessory: "none",
+        unlockedAccessories: ["none"],
+        themeAccent: "default",
+      }
+    );
+  },
+
+  saveMascotConfig: async (config: MascotProfileConfig): Promise<MascotProfileConfig> => {
+    const all = readJson<MascotProfileConfig[]>(KEYS.mascot, []);
+    const idx = all.findIndex((c) => c.profileId === config.profileId);
+    if (idx >= 0) all[idx] = config;
+    else all.push(config);
+    writeJson(KEYS.mascot, all);
+    return config;
   },
 
   getCompetencyReport: async (profileId: string): Promise<CompetencyReport> => {
@@ -1496,6 +1643,38 @@ export const webStorageAdapter = {
 
     const parentSummaryVi = `Học sinh ${profile.name} (Lớp ${profile.grade}, cấp ${profile.schoolLevel.toUpperCase()}, trình độ ước tính ${estimatedCefr}) đã hoàn thành ${completedTotal} bài luyện tập với ${weeklyMinutes} phút học trong 7 ngày gần nhất, điểm năng lực trung bình ${overallScore}/100 và ${overview.masteredVocab}/${overview.totalVocab} từ vựng SRS đã nhớ bền.`;
 
+    const snapshots = readJson<CompetencySnapshot[]>(KEYS.snapshots, [])
+      .filter((s) => s.profileId === profile.id)
+      .slice(-12);
+    const recentMistakes = await webStorageAdapter.listMistakeNotes(profile.id, false);
+    const speakMistakes = recentMistakes.filter((m) => m.sourceSkill === "speaking").length;
+    const writeChatMistakes = recentMistakes.filter(
+      (m) => m.sourceSkill === "writing" || m.sourceSkill === "roleplay"
+    ).length;
+
+    const vietnameseErrorSummary: string[] = [
+      speakMistakes > 0
+        ? `Phát âm / âm cuối cần lưu ý: ${speakMistakes} từ/cụm câu đang chờ luyện lại trong Sổ tay Lỗi.`
+        : "Phát âm âm cuối (/s/, /t/, -ed): Chưa ghi nhận lỗi tồn đọng — duy trì nghe Shadowing 0.75x.",
+    ];
+    if (writeChatMistakes > 0) {
+      vietnameseErrorSummary.push(
+        `Ngữ pháp & trật tự câu (Viết/Giao tiếp): ${writeChatMistakes} mẫu câu sửa cần ôn lại và đưa vào SRS.`
+      );
+    }
+    if (overview.dueVocab > 0) {
+      vietnameseErrorSummary.push(
+        `Trí nhớ từ vựng SRS: Hiện có ${overview.dueVocab} thẻ đến hạn — nên ôn chế độ Trắc nghiệm hoặc Gõ từ ngay.`
+      );
+    }
+
+    const weakestLabel = [...radarAxes].sort((a, b) => a.score - b.score)[0]?.labelVi ?? "Nghe hiểu";
+    const sevenDayPlanVi = [
+      `Ngày 1–2: Tập trung 15 phút/ngày vào kỹ năng ưu tiên '${weakestLabel}' và ôn Sổ tay Lỗi.`,
+      "Ngày 3–4: Chơi Mini-Games (Xếp câu & Ghép từ) 10 phút + ôn 5 thẻ từ vựng SRS mỗi tối.",
+      "Ngày 5–7: Luyện 1 kịch bản Giao tiếp AI Rảnh tay và làm lại Đề Kiểm tra Tổng hợp để xem biểu đồ tăng trưởng.",
+    ];
+
     return {
       profile,
       overallScore,
@@ -1509,6 +1688,10 @@ export const webStorageAdapter = {
       dailyQuests,
       achievements,
       parentSummaryVi,
+      snapshots,
+      recentMistakes,
+      vietnameseErrorSummary,
+      sevenDayPlanVi,
     };
   },
 };

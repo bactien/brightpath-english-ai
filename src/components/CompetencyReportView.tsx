@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Award,
+  BookmarkPlus,
   CheckCircle2,
   ClipboardCheck,
   Download,
   Radar,
   RotateCcw,
   Sparkles,
+  TrendingUp,
   Volume2,
   XCircle,
 } from "lucide-react";
@@ -19,6 +21,8 @@ import type {
   AssessmentAttemptRecord,
   BenchmarkAssessment,
   CompetencyReport,
+  CompetencySnapshot,
+  MistakeNoteRecord,
   SkillKind,
   SkillStat,
   StudentProfile,
@@ -107,6 +111,63 @@ function SkillRadarSvg({
         const pt = pointAt(i, Math.max(0.08, Math.min(1, ax.score / 100)));
         return <circle key={ax.labelVi} cx={pt.x} cy={pt.y} r="4" fill="#1d4ed8" />;
       })}
+    </svg>
+  );
+}
+
+function LongitudinalTrendSvg({ snapshots }: { snapshots: CompetencySnapshot[] }) {
+  const w = 360;
+  const h = 135;
+  const padX = 28;
+  const padY = 18;
+  const innerW = w - padX * 2;
+  const innerH = h - padY * 2;
+
+  const pts = snapshots.map((s, idx) => {
+    const x =
+      snapshots.length <= 1
+        ? w / 2
+        : padX + (idx / (snapshots.length - 1)) * innerW;
+    const y = padY + innerH - (Math.max(0, Math.min(100, s.overallScore)) / 100) * innerH;
+    return { x, y, s };
+  });
+
+  const polyline = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className="w-full" aria-label="Biểu đồ xu hướng tiến bộ">
+      {[25, 50, 75, 100].map((v) => {
+        const y = padY + innerH - (v / 100) * innerH;
+        return (
+          <g key={v}>
+            <line x1={padX} y1={y} x2={w - padX} y2={y} stroke="#e2e8f0" strokeDasharray="3 3" />
+            <text x="4" y={y + 3} className="fill-slate-400 text-[9px] font-semibold">
+              {v}
+            </text>
+          </g>
+        );
+      })}
+      {pts.length >= 2 && (
+        <polyline
+          fill="none"
+          stroke="#10b981"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          points={polyline}
+        />
+      )}
+      {pts.map((p) => (
+        <g key={p.s.id}>
+          <circle cx={p.x} cy={p.y} r="4.5" fill="#059669" />
+          <text x={p.x} y={p.y - 8} textAnchor="middle" className="fill-emerald-800 text-[9px] font-bold">
+            {p.s.overallScore}%
+          </text>
+          <text x={p.x} y={h - 2} textAnchor="middle" className="fill-slate-400 text-[8px]">
+            {p.s.createdAt.slice(5, 10)}
+          </text>
+        </g>
+      ))}
     </svg>
   );
 }
@@ -262,11 +323,10 @@ export function CompetencyReportView({
                 playClickPop();
                 setSubTab("report");
               }}
-              className={`min-h-[40px] rounded-xl px-4 py-2 text-xs font-bold cursor-pointer ${
-                subTab === "report"
+              className={`min-h-[40px] rounded-xl px-4 py-2 text-xs font-bold cursor-pointer ${subTab === "report"
                   ? `${theme.accentBg} text-white`
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-              }`}
+                }`}
             >
               📊 Phân tích Năng lực
             </button>
@@ -276,11 +336,10 @@ export function CompetencyReportView({
                 playClickPop();
                 setSubTab("benchmark");
               }}
-              className={`min-h-[40px] rounded-xl px-4 py-2 text-xs font-bold cursor-pointer ${
-                subTab === "benchmark"
+              className={`min-h-[40px] rounded-xl px-4 py-2 text-xs font-bold cursor-pointer ${subTab === "benchmark"
                   ? "bg-violet-600 text-white"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-              }`}
+                }`}
             >
               📝 Đề Kiểm tra Tổng hợp
             </button>
@@ -371,13 +430,12 @@ export function CompetencyReportView({
                           {axis.labelVi}
                         </span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                            axis.status === "strong"
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${axis.status === "strong"
                               ? "bg-emerald-100 text-emerald-800"
                               : axis.status === "steady"
                                 ? "bg-sky-100 text-sky-800"
                                 : "bg-amber-100 text-amber-800"
-                          }`}
+                            }`}
                         >
                           {axis.status === "strong"
                             ? "Vững vàng"
@@ -393,13 +451,12 @@ export function CompetencyReportView({
 
                     <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
                       <div
-                        className={`h-full transition-all ${
-                          axis.status === "strong"
+                        className={`h-full transition-all ${axis.status === "strong"
                             ? "bg-emerald-500"
                             : axis.status === "steady"
                               ? "bg-sky-500"
                               : "bg-amber-500"
-                        }`}
+                          }`}
                         style={{ width: `${Math.min(100, Math.max(4, axis.score))}%` }}
                       />
                     </div>
@@ -427,7 +484,116 @@ export function CompetencyReportView({
             </div>
           </div>
 
-          {/* Recent Assessment Attempts */}
+          {/* Recent Assessment Attempts + Longitudinal Trend + Error-to-SRS + 7-Day Plan */}
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            {/* Longitudinal Trend */}
+            <div className={`lg:col-span-6 border border-slate-200 bg-white p-5 shadow-sm space-y-3 ${theme.cardRadius}`}>
+              <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                <TrendingUp className="h-5 w-5 text-emerald-600" />
+                Xu hướng Tiến bộ Theo Thời gian ({report.snapshots?.length ?? 0} mốc)
+              </h3>
+              {report.snapshots && report.snapshots.length > 0 ? (
+                <LongitudinalTrendSvg snapshots={report.snapshots} />
+              ) : (
+                <p className="text-xs text-slate-500">
+                  Mỗi ngày học hoặc sau mỗi bài kiểm tra tổng hợp, hệ thống tự động ghi 1 mốc xu hướng tại đây!
+                </p>
+              )}
+
+              <div className="border-t border-slate-100 pt-3 space-y-2 text-xs">
+                <div className="font-bold text-slate-800">
+                  Phân tích Lỗi đặc thù Học sinh Việt Nam:
+                </div>
+                <ul className="list-disc pl-4 space-y-1 text-slate-600">
+                  {(report.vietnameseErrorSummary ?? []).map((e) => (
+                    <li key={e}>{e}</li>
+                  ))}
+                </ul>
+                <div className="pt-1 font-bold text-indigo-800">
+                  Lộ trình 7 ngày tới cho Phụ huynh & Học sinh:
+                </div>
+                <ul className="list-disc pl-4 space-y-1 text-slate-700">
+                  {(report.sevenDayPlanVi ?? []).map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            {/* Mistake-to-SRS Notebook */}
+            <div className={`lg:col-span-6 border border-slate-200 bg-white p-5 shadow-sm space-y-3 ${theme.cardRadius}`}>
+              <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                <BookmarkPlus className="h-5 w-5 text-rose-500" />
+                Sổ tay Lỗi cần lưu ý ({report.recentMistakes?.length ?? 0})
+              </h3>
+              <p className="text-xs text-slate-500">
+                Tự động thu thập từ Phát âm, Sửa bài Viết & Giao tiếp AI. Chạm <strong>+ Đưa vào SRS</strong> để ôn lặp lại ngắt quãng!
+              </p>
+              {report.recentMistakes && report.recentMistakes.length > 0 ? (
+                <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
+                  {report.recentMistakes.map((m: MistakeNoteRecord) => (
+                    <div
+                      key={m.id}
+                      className="rounded-xl border border-rose-200 bg-rose-50/50 p-3 text-xs space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-rose-800">
+                          {m.sourceSkill}
+                        </span>
+                        <div className="flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              playClickPop();
+                              await api.addVocabCard({
+                                profileId: profile.id,
+                                word: m.itemText,
+                                phonetic: m.correctionText || "",
+                                meaningVi: m.noteVi,
+                                partOfSpeech: "review",
+                                exampleEn: m.correctionText || m.itemText,
+                                exampleVi: m.noteVi,
+                                schoolLevel: profile.schoolLevel,
+                              });
+                              await api.resolveMistakeNote(m.id);
+                              void loadData();
+                            }}
+                            className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 cursor-pointer"
+                          >
+                            + Đưa vào SRS
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await api.resolveMistakeNote(m.id);
+                              void loadData();
+                            }}
+                            className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                          >
+                            Đã sửa
+                          </button>
+                        </div>
+                      </div>
+                      <div className="font-bold text-slate-900">
+                        {m.itemText}
+                        {m.correctionText && (
+                          <span className="ml-2 font-mono text-emerald-700">
+                            → {m.correctionText}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-slate-600">{m.noteVi}</div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">
+                  Tuyệt vời! Chưa có lỗi tồn đọng nào cần ôn bù. Khi bạn luyện Nói, Viết hoặc Giao tiếp, các điểm cần chú ý sẽ hiện ở đây.
+                </p>
+              )}
+            </div>
+          </div>
+
           <div className={`border border-slate-200 bg-white p-5 shadow-sm ${theme.cardRadius}`}>
             <div className="flex items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
@@ -498,11 +664,10 @@ export function CompetencyReportView({
                       setAnswers({});
                       setSubmittedAttempt(null);
                     }}
-                    className={`rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer ${
-                      b.id === activeBenchmark.id
+                    className={`rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer ${b.id === activeBenchmark.id
                         ? "bg-violet-600 text-white"
                         : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                    }`}
+                      }`}
                   >
                     Đề {b.schoolLevel.toUpperCase()}
                   </button>
@@ -618,9 +783,8 @@ export function CompetencyReportView({
 
                   {submittedAttempt && (
                     <div
-                      className={`flex items-start gap-2 rounded-xl p-3 text-xs ${
-                        isRight ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-900"
-                      }`}
+                      className={`flex items-start gap-2 rounded-xl p-3 text-xs ${isRight ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-900"
+                        }`}
                     >
                       {isRight ? (
                         <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />

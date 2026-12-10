@@ -53,34 +53,34 @@ const LEVEL_UNIT_BLUEPRINTS: Record<SchoolLevel, LearningUnitBlueprint[]> = {
     {
       unitNumber: 2,
       id: "c1-unit-2",
-      titleVi: "Chặng 2: Gia đình, Bữa ăn & Tết sum vầy",
-      subtitleVi: "Thói quen lành mạnh, món ăn yêu thích & chúc Tết ông bà",
+      titleVi: "Chặng 2: Gia đình, Trung Thu & Tết sum vầy",
+      subtitleVi: "Thói quen lành mạnh, món ăn, đêm Trung Thu & chúc Tết ông bà",
       badgeEmoji: "🏮",
-      lessonIds: ["c1-speak-2", "c1-listen-4", "c1-read-2", "c1-read-4", "c1-write-2", "c1-roleplay-4", "c1-roleplay-5"],
+      lessonIds: ["c1-speak-2", "c1-listen-4", "c1-listen-9", "c1-read-2", "c1-read-4", "c1-write-2", "c1-write-9", "c1-roleplay-4", "c1-roleplay-5"],
     },
     {
       unitNumber: 3,
       id: "c1-unit-3",
-      titleVi: "Chặng 3: Thế giới Động vật & Bốn mùa Thiên nhiên",
-      subtitleVi: "Thú cưng, sở thú, dự báo thời tiết & trang phục mưa nắng",
-      badgeEmoji: "🦒",
-      lessonIds: ["c1-speak-3", "c1-listen-2", "c1-listen-3", "c1-read-3", "c1-read-7", "c1-write-3", "c1-roleplay-2"],
+      titleVi: "Chặng 3: Thế giới Động vật, Đại dương & Bốn mùa",
+      subtitleVi: "Thú cưng, sở thú, bảo vệ rùa biển, cá heo & thời tiết",
+      badgeEmoji: "🐬",
+      lessonIds: ["c1-speak-3", "c1-listen-2", "c1-listen-3", "c1-listen-10", "c1-read-3", "c1-read-7", "c1-read-10", "c1-write-3", "c1-roleplay-2"],
     },
     {
       unitNumber: 4,
       id: "c1-unit-4",
-      titleVi: "Chặng 4: Sinh nhật, Việc nhà & Chia sẻ cùng bạn",
-      subtitleVi: "Cụm phụ âm đầu/cuối, môn học ở trường & thói quen giúp bố mẹ",
+      titleVi: "Chặng 4: Sinh nhật, Cảm xúc & Chia sẻ cùng bạn",
+      subtitleVi: "Bài vè Phonics, cụm phụ âm & thói quen giúp bố mẹ",
       badgeEmoji: "🎂",
-      lessonIds: ["c1-speak-4", "c1-speak-5", "c1-speak-6", "c1-listen-5", "c1-listen-6", "c1-read-5", "c1-write-4", "c1-write-5", "c1-write-6", "c1-roleplay-3", "c1-roleplay-7"],
+      lessonIds: ["c1-speak-4", "c1-speak-5", "c1-speak-6", "c1-speak-9", "c1-speak-10", "c1-listen-5", "c1-listen-6", "c1-read-5", "c1-write-4", "c1-write-5", "c1-write-6", "c1-roleplay-3", "c1-roleplay-7", "c1-roleplay-9"],
     },
     {
       unitNumber: 5,
       id: "c1-unit-5",
-      titleVi: "Chặng 5: Phương tiện Giao thông & Truyện Rừng Xanh",
-      subtitleVi: "Đi xe đạp an toàn, tàu điện & truyện tương tác chú thỏ Pip",
+      titleVi: "Chặng 5: Phương tiện Giao thông & Truyện Phiêu lưu",
+      subtitleVi: "Đi xe đạp an toàn, tàu điện, chú thỏ Pip & Nhà Cây Phép thuật",
       badgeEmoji: "🚲",
-      lessonIds: ["c1-listen-7", "c1-read-6", "c1-read-8", "c1-write-8"],
+      lessonIds: ["c1-listen-7", "c1-read-6", "c1-read-8", "c1-read-9", "c1-write-8"],
     },
     {
       unitNumber: 6,
@@ -119,26 +119,26 @@ const LEVEL_UNIT_BLUEPRINTS: Record<SchoolLevel, LearningUnitBlueprint[]> = {
     {
       unitNumber: 4,
       id: "c2-unit-4",
-      titleVi: "Chặng 4: Khoa học Vũ trụ & Kỹ năng Sống học đường",
-      subtitleVi: "Kính thiên văn, chống bắt nạt tích cực & phỏng vấn CLB Báo chí",
+      titleVi: "Chặng 4: Khoa học STEM, Sơ cứu & Kỹ năng Sống",
+      subtitleVi: "Kính thiên văn, sơ cứu trường học, nối âm & thuyết trình STEM",
       badgeEmoji: "🔭",
-      lessonIds: ["c2-speak-5", "c2-speak-6", "c2-listen-5", "c2-listen-7", "c2-read-6", "c2-read-7", "c2-write-4", "c2-write-5", "c2-write-6", "c2-roleplay-6"],
+      lessonIds: ["c2-speak-5", "c2-speak-6", "c2-speak-9", "c2-speak-10", "c2-listen-5", "c2-listen-7", "c2-listen-9", "c2-read-6", "c2-read-7", "c2-write-4", "c2-write-5", "c2-write-6", "c2-roleplay-6", "c2-roleplay-9"],
     },
     {
       unitNumber: 5,
       id: "c2-unit-5",
-      titleVi: "Chặng 5: An toàn Mạng & Phát minh Khoa học",
-      subtitleVi: "Cân bằng số Pomodoro, quy tắc bảo mật & review phim/nhạc",
+      titleVi: "Chặng 5: An toàn Mạng, Đọc Sách & Phát minh Khoa học",
+      subtitleVi: "Cân bằng số Pomodoro, sách giấy vs e-book & review phim/nhạc",
       badgeEmoji: "🛡️",
-      lessonIds: ["c2-speak-7", "c2-listen-8", "c2-write-7", "c2-write-8"],
+      lessonIds: ["c2-speak-7", "c2-listen-8", "c2-read-9", "c2-write-7", "c2-write-8"],
     },
     {
       unitNumber: 6,
       id: "c2-unit-6",
-      titleVi: "Chặng 6: Tinh thần Thể thao & Ẩm thực Đường phố Việt",
-      subtitleVi: "Phở, bánh mì giòn & dẫn bạn quốc tế khám phá ẩm thực Việt",
+      titleVi: "Chặng 6: Tình nguyện Cộng đồng & Ẩm thực Đường phố Việt",
+      subtitleVi: "Quyên góp sách, vườn thảo mộc tái chế, phở & bánh mì giòn",
       badgeEmoji: "🍜",
-      lessonIds: ["c2-speak-8", "c2-read-8", "c2-roleplay-8"],
+      lessonIds: ["c2-speak-8", "c2-listen-10", "c2-read-8", "c2-read-10", "c2-write-9", "c2-roleplay-8"],
     },
   ],
   cap3: [
@@ -153,10 +153,10 @@ const LEVEL_UNIT_BLUEPRINTS: Record<SchoolLevel, LearningUnitBlueprint[]> = {
     {
       unitNumber: 2,
       id: "c3-unit-2",
-      titleVi: "Chặng 2: Đô thị Bền vững & Kinh tế Tuần hoàn",
-      subtitleVi: "Năng lượng sạch, thiết kế mô-đun & gọi vốn dự án xanh",
+      titleVi: "Chặng 2: Đô thị Bền vững, Dữ liệu Năng lượng & Kinh tế Tuần hoàn",
+      subtitleVi: "Năng lượng sạch, pin lưu trữ lưới điện & gọi vốn dự án xanh",
       badgeEmoji: "🌍",
-      lessonIds: ["c3-speak-2", "c3-speak-5", "c3-listen-2", "c3-listen-5", "c3-read-2", "c3-read-5", "c3-write-2", "c3-roleplay-3"],
+      lessonIds: ["c3-speak-2", "c3-speak-5", "c3-listen-2", "c3-listen-5", "c3-listen-9", "c3-read-2", "c3-read-5", "c3-write-2", "c3-write-9", "c3-roleplay-3"],
     },
     {
       unitNumber: 3,
@@ -177,18 +177,18 @@ const LEVEL_UNIT_BLUEPRINTS: Record<SchoolLevel, LearningUnitBlueprint[]> = {
     {
       unitNumber: 5,
       id: "c3-unit-5",
-      titleVi: "Chặng 5: Tâm lý Học & Tư duy Báo chí Chiều sâu",
-      subtitleVi: "Bài giảng Behavioral Nudge, đọc hiểu suy luận & Paraphrasing B2",
+      titleVi: "Chặng 5: Đạo đức Công nghệ, Tâm lý Học & Tư duy Liên ngành",
+      subtitleVi: "Đạo đức AI, Behavioral Nudge, minh bạch thuật toán & Paraphrasing B2",
       badgeEmoji: "📰",
-      lessonIds: ["c3-speak-7", "c3-listen-8", "c3-read-8", "c3-write-7"],
+      lessonIds: ["c3-speak-7", "c3-speak-9", "c3-listen-8", "c3-listen-10", "c3-read-8", "c3-read-9", "c3-read-10", "c3-write-7", "c3-roleplay-9"],
     },
     {
       unitNumber: 6,
       id: "c3-unit-6",
-      titleVi: "Chặng 6: Sáng kiến Thanh niên Toàn cầu & Viết luận B2+",
-      subtitleVi: "Speaking Part 3, bài luận Problem-Solution & Diễn đàn Châu Á",
+      titleVi: "Chặng 6: Bảo vệ Nghiên cứu, Sáng kiến Thanh niên & Viết luận B2+",
+      subtitleVi: "Speaking Part 3, bảo vệ phương pháp nghiên cứu & Diễn đàn Châu Á",
       badgeEmoji: "🎓",
-      lessonIds: ["c3-speak-8", "c3-write-8", "c3-roleplay-8"],
+      lessonIds: ["c3-speak-8", "c3-speak-10", "c3-write-8", "c3-roleplay-8"],
     },
   ],
 };
@@ -314,5 +314,72 @@ export function computeLearningPath(
 
 export function getFreeExploreKey(profileId: string): string {
   return `bp_free_explore_${profileId}`;
+}
+
+export interface UnitCheckpointQuestion {
+  id: string;
+  sourceLessonTitle: string;
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  explanationVi: string;
+}
+
+/** Builds up to 5 review questions directly from a Unit's listening, reading, and speaking lessons. */
+export function buildUnitCheckpointQuestions(unitLessons: LessonRecord[]): UnitCheckpointQuestion[] {
+  const out: UnitCheckpointQuestion[] = [];
+
+  for (const lesson of unitLessons) {
+    if (out.length >= 5) break;
+    const content = lesson.content as Record<string, unknown>;
+    if ((lesson.skill === "listening" || lesson.skill === "reading") && Array.isArray(content.questions)) {
+      const qs = content.questions as Array<{
+        question?: string;
+        options?: string[];
+        correctIndex?: number;
+        explanationVi?: string;
+      }>;
+      const first = qs[0];
+      if (first?.question && Array.isArray(first.options) && first.options.length >= 2) {
+        out.push({
+          id: `chk-${lesson.id}`,
+          sourceLessonTitle: lesson.titleVi,
+          prompt: first.question,
+          options: first.options,
+          correctIndex: first.correctIndex ?? 0,
+          explanationVi: first.explanationVi ?? `Câu ôn tập từ bài "${lesson.titleVi}".`,
+        });
+      }
+    }
+  }
+
+  // Fallback from speaking sentences if fewer than 3 MCQs found
+  if (out.length < 4) {
+    const speakingLessons = unitLessons.filter((l) => l.skill === "speaking");
+    const meaningsPool = speakingLessons.flatMap((l) => {
+      const sents = ((l.content as { sentences?: Array<{ text: string; meaningVi: string }> }).sentences ?? []);
+      return sents.map((s) => ({ titleVi: l.titleVi, ...s }));
+    });
+    for (let i = 0; i < meaningsPool.length && out.length < 4; i++) {
+      const target = meaningsPool[i];
+      const distractors = meaningsPool
+        .filter((m) => m.meaningVi !== target.meaningVi)
+        .slice(0, 3)
+        .map((m) => m.meaningVi);
+      if (distractors.length >= 2) {
+        const opts = [target.meaningVi, ...distractors];
+        out.push({
+          id: `chk-spk-${i}`,
+          sourceLessonTitle: target.titleVi,
+          prompt: `Chọn nghĩa tiếng Việt đúng của câu: "${target.text}"`,
+          options: opts,
+          correctIndex: 0,
+          explanationVi: `"${target.text}" có nghĩa là "${target.meaningVi}".`,
+        });
+      }
+    }
+  }
+
+  return out;
 }
 

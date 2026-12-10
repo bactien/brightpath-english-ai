@@ -1258,8 +1258,266 @@ pub fn default_lessons() -> Vec<LessonRecord> {
                 ]
             }),
         },
+        LessonRecord {
+            id: "c1-listen-9".into(),
+            school_level: "cap1".into(),
+            skill: "listening".into(),
+            title: "Mid-Autumn Lantern Night & Mooncakes".into(),
+            title_vi: "Đêm Hội Trăng Rằm & Rước Đèn Ông Sao".into(),
+            cefr: "A1".into(),
+            topic: "Mid-Autumn Festival".into(),
+            duration_minutes: 5,
+            is_custom: false,
+            content: json!({
+                "script": "Tonight is the bright Mid-Autumn Festival! Children walk proudly around the yard carrying five-point star lanterns and paper carp lanterns. Under the round full moon, Grandma cuts sweet mooncakes filled with lotus seeds while everyone cheers for the joyful lion dance!",
+                "translationVi": "Tối nay là đêm Tết Trung Thu rực rỡ! Các bạn nhỏ hãnh diện đi quanh sân rước đèn ông sao năm cánh và đèn cá chép giấy. Dưới ánh trăng tròn, Bà cắt những chiếc bánh trung thu nhân hạt sen ngọt lịm trong tiếng reo hò đón múa lân tưng bừng!",
+                "recommendedSpeed": 0.85,
+                "questions": [
+                    {
+                        "type": "mcq",
+                        "question": "What lanterns do the children carry around the yard?",
+                        "options": ["Snowmen", "Five-point star and paper carp lanterns", "Plastic rockets", "Wooden clocks"],
+                        "correctIndex": 1,
+                        "explanationVi": "Bài nghe nhắc đến 'five-point star lanterns and paper carp lanterns'."
+                    },
+                    {
+                        "type": "mcq",
+                        "question": "Who cuts the sweet mooncakes under the full moon?",
+                        "options": ["Grandma", "The teacher", "Captain Star", "Little puppy"],
+                        "correctIndex": 0,
+                        "explanationVi": "Đoạn nghe nêu rõ: 'Grandma cuts sweet mooncakes filled with lotus seeds'."
+                    }
+                ],
+                "fillBlank": {
+                    "sentence": "Everyone cheers for the joyful ______ dance under the full moon!",
+                    "answer": "lion",
+                    "hintVi": "Con sư tử (múa lân)"
+                },
+                "dictation": "Tonight is the bright Mid-Autumn Festival."
+            }),
+        },
+        LessonRecord {
+            id: "c1-listen-10".into(),
+            school_level: "cap1".into(),
+            skill: "listening".into(),
+            title: "Save the Blue Ocean & Happy Sea Turtles".into(),
+            title_vi: "Bảo vệ Đại dương Xanh & Bạn Rùa Biển".into(),
+            cefr: "A1".into(),
+            topic: "Ocean & Nature".into(),
+            duration_minutes: 5,
+            is_custom: false,
+            content: json!({
+                "script": "Welcome to Blue Sea Beach! Friendly green sea turtles love swimming in clear, sparkling ocean water. Let's pick up plastic bottles from the warm sand and place them in the blue recycling bin so sea animals stay healthy and free!",
+                "translationVi": "Chào mừng đến Bãi Biển Xanh! Những chú rùa biển hiền lành thích bơi lội trong làn nước đại dương trong vắt lấp lánh. Hãy nhặt chai nhựa trên bãi cát ấm và bỏ vào thùng tái chế xanh dương để các bạn sinh vật biển luôn khỏe mạnh tự do nhé!",
+                "recommendedSpeed": 0.85,
+                "questions": [
+                    {
+                        "type": "mcq",
+                        "question": "What should we pick up from the warm sand?",
+                        "options": ["Sea turtles", "Plastic bottles", "Red starfish", "Bright shells"],
+                        "correctIndex": 1,
+                        "explanationVi": "Bài nghe khuyên: 'pick up plastic bottles from the warm sand'."
+                    },
+                    {
+                        "type": "mcq",
+                        "question": "Where should the plastic bottles go?",
+                        "options": ["Into the ocean", "Into the blue recycling bin", "Under a rock", "Inside our school bag"],
+                        "correctIndex": 1,
+                        "explanationVi": "Các bạn nhỏ bỏ chai nhựa vào 'the blue recycling bin'."
+                    }
+                ],
+                "fillBlank": {
+                    "sentence": "Friendly green sea ______ love swimming in clear ocean water.",
+                    "answer": "turtles",
+                    "hintVi": "Những chú rùa biển"
+                },
+                "dictation": "Sea turtles love swimming in clear ocean water."
+            }),
+        },
+        LessonRecord {
+            id: "c1-speak-9".into(),
+            school_level: "cap1".into(),
+            skill: "speaking".into(),
+            title: "Phonics Chants & Rhymes: Rhythm Practice".into(),
+            title_vi: "Bài vè & Nhịp điệu Phonics (Cat–Hat, Boat–Coat)".into(),
+            cefr: "Pre-A1 / A1".into(),
+            topic: "Phonics Chants".into(),
+            duration_minutes: 5,
+            is_custom: false,
+            content: json!({
+                "sentences": [
+                    {
+                        "text": "One fat cat in a tall red hat sat on a cozy mat!",
+                        "ipa": "/wʌn fæt kæt ɪn ə tɔːl red hæt sæt ɒn ə ˈkoʊzi mæt/",
+                        "meaningVi": "Một chú mèo mũm mĩm đội mũ đỏ cao ngồi trên tấm thảm ấm áp!",
+                        "focusTipVi": "Bật rõ âm /t/ ở cuối chuỗi từ vần '-at': fat, cat, hat, sat, mat!"
+                    },
+                    {
+                        "text": "Row a little blue boat, wear a warm yellow coat!",
+                        "ipa": "/roʊ ə ˈlɪtəl bluː boʊt weər ə wɔːrm ˈjeloʊ koʊt/",
+                        "meaningVi": "Chèo con thuyền nhỏ màu xanh, mặc chiếc áo khoác vàng ấm áp!",
+                        "focusTipVi": "Ngân đều nguyên âm đôi /oʊ/ trong 'row, boat, coat' và bật nhẹ âm /t/."
+                    },
+                    {
+                        "text": "Clap, clap, snap! Happy kids tap feet to the beat!",
+                        "ipa": "/klæp klæp snæp ˈhæpi kɪdz tæp fiːt tuː ðə biːt/",
+                        "meaningVi": "Vỗ tay, búng tay nào! Các bạn nhỏ vui vẻ gõ chân theo nhịp!",
+                        "focusTipVi": "Đọc giữ nhịp điệu vui tươi và bật âm cuối /p/ ở 'clap, snap, tap'."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c1-speak-10".into(),
+            school_level: "cap1".into(),
+            skill: "speaking".into(),
+            title: "Daily Feelings & Kind Words".into(),
+            title_vi: "Nói về Cảm xúc Hàng ngày & Lời nói Tử tế".into(),
+            cefr: "A1".into(),
+            topic: "Feelings & Kindness".into(),
+            duration_minutes: 6,
+            is_custom: false,
+            content: json!({
+                "sentences": [
+                    {
+                        "text": "Today I feel excited because we learn fun new words together.",
+                        "ipa": "/təˈdeɪ aɪ fiːl ɪkˈsaɪtɪd bɪˈkɒz wi lɜːrn fʌn njuː wɜːrdz təˈɡeðər/",
+                        "meaningVi": "Hôm nay mình thấy hào hứng vì chúng mình cùng học các từ mới vui nhộn.",
+                        "focusTipVi": "Nhấn trọng âm chữ 'ex-CI-ted' và nối nhẹ 'learn fun new words'."
+                    },
+                    {
+                        "text": "Don't worry if it feels tricky—take a deep breath and try again!",
+                        "ipa": "/doʊnt ˈwɜːri ɪf ɪt fiːlz ˈtrɪki teɪk ə diːp breθ ænd traɪ əˈɡen/",
+                        "meaningVi": "Đừng lo nếu câu hơi khó — hít một hơi thật sâu và thử lại nhé!",
+                        "focusTipVi": "Chú ý đặt nhẹ đầu lưỡi giữa hai răng ở âm /θ/ cuối chữ 'breath'."
+                    },
+                    {
+                        "text": "Thank you for helping me—you are a wonderful friend!",
+                        "ipa": "/θæŋk juː fɔːr ˈhelpɪŋ miː juː ɑːr ə ˈwʌndərfəl frend/",
+                        "meaningVi": "Cảm ơn bạn đã giúp mình — bạn thật là một người bạn tuyệt vời!",
+                        "focusTipVi": "Bật rõ âm cuối /nd/ trong 'friend'."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c1-read-9".into(),
+            school_level: "cap1".into(),
+            skill: "reading".into(),
+            title: "Story Choice: The Magic Treehouse Treasure Map".into(),
+            title_vi: "Truyện phiêu lưu: Bản đồ Kho báu Nhà Cây Phép thuật".into(),
+            cefr: "A1".into(),
+            topic: "Adventure Story".into(),
+            duration_minutes: 7,
+            is_custom: false,
+            content: json!({
+                "passage": "Mina and Leo climbed into their wooden treehouse and discovered a rolled parchment map! Two paths led forward: Path A crossed a giggling brook by stepping stones toward a rainbow cave, while Path B followed glowing fireflies to a crystal library. Choosing teamwork, Mina checked her compass and picked Path B first. Inside the crystal library waited golden storybooks and shiny star stickers for clever readers!",
+                "translationVi": "Mina và Leo trèo lên ngôi nhà gỗ trên cây và phát hiện một tấm bản đồ cuộn bằng giấy da! Có hai lối đi phía trước: Lối A băng qua con suối róc rách trên những phiến đá bước tới hang cầu vồng, còn Lối B đi theo đom đóm phát sáng tới thư viện pha lê. Chọn tinh thần đồng đội, Mina xem la bàn và đi Lối B trước. Bên trong thư viện pha lê có những quyển sách truyện vàng óng và sticker ngôi sao lấp lánh dành tặng bạn đọc thông minh!",
+                "glossary": {
+                    "discover": { "phonetic": "/dɪˈskʌvər/", "partOfSpeech": "verb", "meaningVi": "khám phá, phát hiện ra", "explanationVi": "Tìm thấy điều mới mẻ hoặc bí mật thú vị.", "exampleEn": "They discover a secret map inside the box.", "exampleVi": "Các bạn ấy phát hiện một tấm bản đồ bí mật trong hộp." },
+                    "brook": { "phonetic": "/brʊk/", "partOfSpeech": "noun", "meaningVi": "con suối nhỏ", "explanationVi": "Dòng nước chảy nhỏ và trong vắt trong rừng.", "exampleEn": "Clear water flows in the forest brook.", "exampleVi": "Nước trong vắt chảy qua con suối nhỏ trong rừng." },
+                    "firefly": { "phonetic": "/ˈfaɪərflaɪ/", "partOfSpeech": "noun", "meaningVi": "con đom đóm", "explanationVi": "Loài bọ nhỏ có thể phát ánh sáng xanh vàng vào ban đêm.", "exampleEn": "Fireflies glow softly beside the treehouse.", "exampleVi": "Đom đóm phát sáng dịu nhẹ cạnh ngôi nhà trên cây." },
+                    "compass": { "phonetic": "/ˈkʌmpəs/", "partOfSpeech": "noun", "meaningVi": "chiếc la bàn", "explanationVi": "Dụng cụ có kim từ chỉ hướng Bắc–Nam–Đông–Tây.", "exampleEn": "Mina checks her compass before walking.", "exampleVi": "Mina kiểm tra la bàn trước khi bước đi." },
+                    "treasure": { "phonetic": "/ˈtreʒər/", "partOfSpeech": "noun", "meaningVi": "kho báu", "explanationVi": "Những món đồ quý giá được cất giữ cẩn thận.", "exampleEn": "Good books are the best treasure!", "exampleVi": "Những quyển sách hay chính là kho báu tuyệt nhất!" }
+                },
+                "questions": [
+                    {
+                        "question": "Which creature lights the way along Path B?",
+                        "options": ["Sleepy frogs", "Glowing fireflies", "Fast sharks", "Tall giraffes"],
+                        "correctIndex": 1,
+                        "explanationVi": "Truyện viết: 'Path B followed glowing fireflies to a crystal library'."
+                    },
+                    {
+                        "question": "What waited inside the crystal library?",
+                        "options": ["Muddy boots", "Golden storybooks and shiny star stickers", "Sour lemons", "Raincoats"],
+                        "correctIndex": 1,
+                        "explanationVi": "Câu cuối kể bên trong có 'golden storybooks and shiny star stickers'."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c1-read-10".into(),
+            school_level: "cap1".into(),
+            skill: "reading".into(),
+            title: "Ocean Friends: Dolphins & Clean Beaches".into(),
+            title_vi: "Bạn Cá Heo Thông Minh & Bãi Biển Sạch Đẹp".into(),
+            cefr: "A1".into(),
+            topic: "Ocean & Wildlife".into(),
+            duration_minutes: 6,
+            is_custom: false,
+            content: json!({
+                "passage": "Dolphins are joyful ocean swimmers that talk with clicks and whistles! They leap smoothly above silver waves and love swimming in family pods. Sadly, floating plastic bags look just like tasty jellyfish to sea turtles. When kids bring reusable cloth bags and clean beaches with parents, our ocean stays bright, safe, and full of happy dolphins!",
+                "translationVi": "Cá heo là những vận động viên bơi lội vui vẻ dưới đại dương, giao tiếp bằng tiếng lách tách và tiếng huýt sáo! Chúng nhảy vút lên khỏi những con sóng bạc và thích bơi theo đàn gia đình. Tiếc là túi ni-lông trôi nổi trông giống hệt sứa biển ngon lành trong mắt rùa biển. Khi các bạn nhỏ mang túi vải tái sử dụng và dọn sạch bãi biển cùng bố mẹ, đại dương luôn tươi sáng, an toàn và đầy ắp cá heo vui vẻ!",
+                "glossary": {
+                    "dolphin": { "phonetic": "/ˈdɒlfɪn/", "partOfSpeech": "noun", "meaningVi": "cá heo", "explanationVi": "Loài thú biển rất thông minh, hiền lành và thân thiện với con người.", "exampleEn": "A friendly dolphin leaps above the waves.", "exampleVi": "Một chú cá heo thân thiện nhảy lên khỏi mặt sóng." },
+                    "whistle": { "phonetic": "/ˈwɪsəl/", "partOfSpeech": "noun", "meaningVi": "tiếng huýt sáo", "explanationVi": "Âm thanh cao và vang cá heo dùng gọi nhau dưới nước.", "exampleEn": "Dolphins communicate with cheerful whistles.", "exampleVi": "Cá heo giao tiếp bằng những tiếng huýt vui tai." },
+                    "pod": { "phonetic": "/pɒd/", "partOfSpeech": "noun", "meaningVi": "đàn (cá heo/cá voi)", "explanationVi": "Nhóm gia đình cá heo bơi cùng nhau ngoài biển.", "exampleEn": "The dolphin pod swims together safely.", "exampleVi": "Đàn cá heo cùng bơi an toàn bên nhau." },
+                    "reusable": { "phonetic": "/ˌriːˈjuːzəbəl/", "partOfSpeech": "adjective", "meaningVi": "có thể tái sử dụng nhiều lần", "explanationVi": "Đồ dùng bền đẹp dùng lại được thay vì vứt đi sau 1 lần.", "exampleEn": "We carry a reusable bottle to school.", "exampleVi": "Mình mang bình nước tái sử dụng đến trường." }
+                },
+                "questions": [
+                    {
+                        "question": "How do dolphins communicate underwater?",
+                        "options": ["With clicks and whistles", "By drawing maps", "With ringing bells", "By waving hats"],
+                        "correctIndex": 0,
+                        "explanationVi": "Bài đọc nêu: 'talk with clicks and whistles'."
+                    },
+                    {
+                        "question": "What everyday item helps keep beaches safe for sea turtles?",
+                        "options": ["Floating plastic bags", "Reusable cloth bags", "Broken toys", "Paper confetti"],
+                        "correctIndex": 1,
+                        "explanationVi": "Mang túi vải tái sử dụng ('reusable cloth bags') giúp giảm rác túi ni-lông."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c1-write-9".into(),
+            school_level: "cap1".into(),
+            skill: "writing".into(),
+            title: "My Joyful Mid-Autumn Lantern Night".into(),
+            title_vi: "Viết 4–5 câu về Đêm Hội Trăng Rằm & Chiếc Đèn Lồng".into(),
+            cefr: "A1".into(),
+            topic: "Festivals".into(),
+            duration_minutes: 8,
+            is_custom: false,
+            content: json!({
+                "promptEn": "Write 4 to 5 sentences about your Mid-Autumn evening! Describe your lantern shape/color, delicious mooncakes, and who walks with you under the bright moon.",
+                "promptVi": "Con hãy viết 4–5 câu kể về đêm Trung Thu vui nhộn: đèn lồng hình gì, màu nào, ăn bánh trung thu cùng ai dưới ánh trăng nhé.",
+                "wordBank": ["lantern", "mooncake", "full moon", "bright", "star", "lion dance", "family", "joyful"],
+                "starterTemplate": "On Mid-Autumn night, the round full moon shines brightly in the sky. I carry a colorful star lantern and walk happily with my sister. Afterwards, our family shares sweet mooncakes together!",
+                "minWords": 18,
+                "maxWords": 80
+            }),
+        },
+        LessonRecord {
+            id: "c1-roleplay-9".into(),
+            school_level: "cap1".into(),
+            skill: "roleplay".into(),
+            title: "Sharing Feelings & Helping a Shy Friend Smile".into(),
+            title_vi: "Chia sẻ Cảm xúc & Động viên Bạn Nhút Nhát".into(),
+            cefr: "A1".into(),
+            topic: "Feelings & Empathy".into(),
+            duration_minutes: 6,
+            is_custom: false,
+            content: json!({
+                "persona": "Kind Classmate (Ben)",
+                "voiceRole": "kid_friendly",
+                "openingEn": "Hi friend! You look a little thoughtful today. How are you feeling—excited, sleepy, or nervous about anything at school?",
+                "openingVi": "Chào bạn! Hôm nay trông bạn hơi đăm chiêu một chút. Bạn đang cảm thấy thế nào — hào hứng, buồn ngủ hay hơi hồi hộp chuyện gì ở lớp vậy?",
+                "goals": [
+                    "Nói rõ cảm xúc của bản thân hôm nay bằng tiếng Anh",
+                    "Chia sẻ một lý do ngắn gọn hoặc điều giúp bạn thấy vui hơn",
+                    "Hỏi thăm lại cảm xúc của Ben và mời chơi cùng"
+                ],
+                "starterHints": [
+                    { "en": "Hi Ben! I feel a bit nervous about my English reading today.", "vi": "Chào Ben! Hôm nay mình hơi hồi hộp một chút vì giờ đọc tiếng Anh." },
+                    { "en": "I feel super happy today! How are you feeling, Ben?", "vi": "Hôm nay mình thấy cực kỳ vui! Còn bạn thấy sao, Ben?" }
+                ]
+            }),
+        },
 
-        // ======================== CAP 2 (THCS, LOP 6-9) ========================"#,Target:
+        // ======================== CAP 2 (THCS, LOP 6-9) ========================"#,Target:"#,Target:
         LessonRecord {
             id: "c2-listen-1".into(),
             school_level: "cap2".into(),
@@ -2505,8 +2763,265 @@ pub fn default_lessons() -> Vec<LessonRecord> {
                 ]
             }),
         },
+        LessonRecord {
+            id: "c2-listen-9".into(),
+            school_level: "cap2".into(),
+            skill: "listening".into(),
+            title: "First Aid Basics & School Safety Drills".into(),
+            title_vi: "Kỹ năng Sơ cứu Cơ bản & An toàn Trường học".into(),
+            cefr: "A2 / B1".into(),
+            topic: "Safety & Life Skills".into(),
+            duration_minutes: 8,
+            is_custom: false,
+            content: json!({
+                "script": "Knowing simple first aid helps middle-schoolers stay calm during minor sports accidents. If a classmate scrapes their knee on the courtyard, first rinse the cut gently with clean running water before applying a sterile bandage. For a sudden nosebleed, sit upright and lean slightly forward rather than tilting your head backward, and always alert the school nurse right away.",
+                "translationVi": "Biết sơ cứu đơn giản giúp học sinh THCS bình tĩnh khi gặp tai nạn thể thao nhẹ. Nếu bạn cùng lớp bị trầy đầu gối ngoài sân, đầu tiên hãy rửa nhẹ vết xước dưới vòi nước sạch trước khi dán băng vô trùng. Nếu bị chảy máu cam đột ngột, hãy ngồi thẳng và hơi cúi người về phía trước thay vì ngửa cổ ra sau, đồng thời báo ngay cho cô y tế trường.",
+                "recommendedSpeed": 0.95,
+                "questions": [
+                    {
+                        "type": "mcq",
+                        "question": "What is the FIRST step for a scraped knee?",
+                        "options": ["Put ice directly on the cut", "Rinse gently with clean running water", "Run back to class", "Cover with dusty tape"],
+                        "correctIndex": 1,
+                        "explanationVi": "Bài nghe dặn rõ: 'first rinse the cut gently with clean running water'."
+                    },
+                    {
+                        "type": "mcq",
+                        "question": "During a nosebleed, how should a student sit?",
+                        "options": ["Tilt the head far backward", "Sit upright and lean slightly forward", "Lie flat on the floor", "Jump quickly"],
+                        "correctIndex": 1,
+                        "explanationVi": "Hướng dẫn nêu: 'sit upright and lean slightly forward'."
+                    }
+                ],
+                "fillBlank": {
+                    "sentence": "First rinse the cut gently with clean running ______ before bandaging.",
+                    "answer": "water",
+                    "hintVi": "Nước sạch"
+                },
+                "dictation": "Knowing simple first aid helps students stay calm."
+            }),
+        },
+        LessonRecord {
+            id: "c2-listen-10".into(),
+            school_level: "cap2".into(),
+            skill: "listening".into(),
+            title: "Weekend Community Volunteering & Book Drives".into(),
+            title_vi: "Hoạt động Tình nguyện Cộng đồng & Quyên góp Sách cuối tuần".into(),
+            cefr: "B1".into(),
+            topic: "Community Volunteering".into(),
+            duration_minutes: 8,
+            is_custom: false,
+            content: json!({
+                "script": "Last Saturday morning, thirty eighth-graders organized a neighborhood book drive at Youth Park. Within three hours, local families donated over four hundred storybooks and science encyclopedias for rural primary schools. Each volunteer sorted boxes by reading level and wrote warm encouraging sticky notes inside the front covers so young readers feel excited opening every book.",
+                "translationVi": "Sáng thứ Bảy vừa rồi, ba mươi học sinh lớp 8 đã tổ chức ngày hội quyên góp sách cộng đồng tại Công viên Tuổi Trẻ. Chỉ trong ba tiếng, các gia đình khu phố đã tặng hơn bốn trăm cuốn truyện và bách khoa khoa học cho trường tiểu học vùng xa. Mỗi tình nguyện viên phân loại thùng sách theo trình độ đọc và viết những mẩu giấy nhắn động viên ấm áp ở bìa trong để các em nhỏ háo hức khi mở sách.",
+                "recommendedSpeed": 1.0,
+                "questions": [
+                    {
+                        "type": "mcq",
+                        "question": "How many books did local families donate in three hours?",
+                        "options": ["About 30", "Over 400", "Exactly 100", "Nearly 50"],
+                        "correctIndex": 1,
+                        "explanationVi": "Đoạn nghe nêu rõ: 'donated over four hundred storybooks and science encyclopedias'."
+                    },
+                    {
+                        "type": "mcq",
+                        "question": "Why did volunteers stick warm notes inside the front covers?",
+                        "options": ["To hide torn pages", "To help young readers feel excited", "To list book prices", "To mark their own names"],
+                        "correctIndex": 1,
+                        "explanationVi": "Tình nguyện viên viết lời nhắn 'so young readers feel excited opening every book'."
+                    }
+                ],
+                "fillBlank": {
+                    "sentence": "Volunteers sorted boxes by reading ______ for rural schools.",
+                    "answer": "level",
+                    "hintVi": "Trình độ"
+                },
+                "dictation": "Each volunteer sorted boxes by reading level."
+            }),
+        },
+        LessonRecord {
+            id: "c2-speak-9".into(),
+            school_level: "cap2".into(),
+            skill: "speaking".into(),
+            title: "STEM Showcase: Presenting a Science Fair Poster".into(),
+            title_vi: "Thuyết trình Poster Khoa học STEM bằng tiếng Anh".into(),
+            cefr: "A2 / B1".into(),
+            topic: "STEM Presentation".into(),
+            duration_minutes: 7,
+            is_custom: false,
+            content: json!({
+                "sentences": [
+                    {
+                        "text": "Good morning judges! Our STEM poster explores solar-powered classroom rainwater filters.",
+                        "ipa": "/ɡʊd ˈmɔːrnɪŋ dʒʌdʒɪz aʊər stem ˈpoʊstər ɪkˈsplɔːrz ˈsoʊlərˈpaʊərd ˈklɑːsruːm ˈreɪnwɔːtər ˈfɪltərz/",
+                        "meaningVi": "Chào buổi sáng ban giám khảo! Poster STEM của nhóm em khám phá bộ lọc nước mưa chạy năng lượng mặt trời cho lớp học.",
+                        "focusTipVi": "Bật rõ đuôi số nhiều /ɪz/ ở 'judges' và /z/ ở 'explores, filters'."
+                    },
+                    {
+                        "text": "As illustrated in Chart Two, turbidity dropped by eighty percent after two filtration layers.",
+                        "ipa": "/æz ˈɪləstreɪtɪd ɪn tʃɑːrt tuː tɜːrˈbɪdəti drɒpt baɪ ˈeɪti pərˈsent ˈɑːftər tuː fɪlˈtreɪʃən ˈleɪərz/",
+                        "meaningVi": "Như minh họa ở Biểu đồ 2, độ đục đã giảm 80% sau hai lớp lọc.",
+                        "focusTipVi": "Đuôi '-ed' sau /t/ ('illustrated') đọc thành /ɪd/, còn sau /p/ ('dropped') đọc nhẹ /t/."
+                    },
+                    {
+                        "text": "Thank you for listening—we warmly welcome your questions and feedback!",
+                        "ipa": "/θæŋk juː fɔːr ˈlɪsənɪŋ wi ˈwɔːrmli ˈwelkəm jʊər ˈkwestʃənz ænd ˈfiːdbæk/",
+                        "meaningVi": "Cảm ơn thầy cô đã lắng nghe — nhóm em rất mong nhận câu hỏi và góp ý ạ!",
+                        "focusTipVi": "Đọc dứt khoát từ 'questions' (/ˈkwestʃənz/) với âm /z/ cuối."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c2-speak-10".into(),
+            school_level: "cap2".into(),
+            skill: "speaking".into(),
+            title: "Connected Speech: Natural Linking & Rhythm".into(),
+            title_vi: "Giao tiếp tự nhiên: Luyện Nối âm & Nhịp điệu Câu".into(),
+            cefr: "B1".into(),
+            topic: "Fluency & Linking".into(),
+            duration_minutes: 7,
+            is_custom: false,
+            content: json!({
+                "sentences": [
+                    {
+                        "text": "Check_it_out! Let's_organize a clean_up_event at_our neighborhood park.",
+                        "ipa": "/tʃek ɪt aʊt lets ˈɔːrɡənaɪz ə ˈkliːnʌp ɪˈvent æt ˈaʊər ˈneɪbərhʊd pɑːrk/",
+                        "meaningVi": "Xem thử nè! Hãy cùng tổ chức một buổi dọn sạch công viên khu phố tụi mình nhé.",
+                        "focusTipVi": "Luyện nói liền mượt cụm 'check it out' (/tʃekɪtaʊt/) và 'clean-up event'."
+                    },
+                    {
+                        "text": "Could_you pick_up extra paper_on your way_in?",
+                        "ipa": "/kʊdʒuː pɪk ʌp ˈekstrə ˈpeɪpər ɒn jʊər weɪ ɪn/",
+                        "meaningVi": "Bạn tiện đường vào cầm giúp mình thêm giấy được không?",
+                        "focusTipVi": "Cụm 'Could you' tự nhiên nối êm gần âm /kʊdʒuː/, còn 'pick up' nối âm /k/ sang /ʌ/."
+                    },
+                    {
+                        "text": "Put_on a kind smile and_encourage everyone_around you!",
+                        "ipa": "/pʊt ɒn ə kaɪnd smaɪl ænd ɪnˈkʌrɪdʒ ˈevriwʌn əˈraʊnd juː/",
+                        "meaningVi": "Hãy nở nụ cười thân thiện và khích lệ mọi người xung quanh bạn nhé!",
+                        "focusTipVi": "Nối phụ âm sang nguyên âm ở 'put on' và 'everyone around'."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c2-read-9".into(),
+            school_level: "cap2".into(),
+            skill: "reading".into(),
+            title: "Paper Books vs. E-Books: How Teen Readers Choose".into(),
+            title_vi: "Sách giấy hay Sách điện tử: Học sinh THCS chọn thế nào?".into(),
+            cefr: "A2 / B1".into(),
+            topic: "Reading Habits".into(),
+            duration_minutes: 8,
+            is_custom: false,
+            content: json!({
+                "passage": "Ask any eighth-grade book club whether paper books or e-books are better, and you will spark a lively discussion! Supporters of printed novels love turning crisp pages, highlighting favorite quotes with colored pens, and giving their eyes a break from glowing screens before sleep. Meanwhile, e-book fans praise lightweight tablets that store hundreds of dictionaries and adjust font sizes instantly during bus commutes. Ultimately, the smartest habit isn't picking one format forever—it's choosing whichever format helps you focus deeply every day.",
+                "translationVi": "Hãy thử hỏi bất kỳ câu lạc bộ đọc sách lớp 8 nào xem sách giấy hay sách điện tử tốt hơn, bạn sẽ châm ngòi cho một cuộc thảo luận sôi nổi! Người ủng hộ sách in thích cảm giác lật từng trang giấy thơm, tô đậm câu trích dẫn bằng bút màu và cho mắt nghỉ ngơi khỏi màn hình trước giờ ngủ. Trong khi đó, người mê e-book khen máy đọc nhẹ tênh chứa hàng trăm từ điển và chỉnh cỡ chữ tức thì khi đi xe buýt. Cuối cùng, thói quen khôn ngoan không phải chọn cố định một định dạng mãi mãi — mà là chọn định dạng giúp bạn tập trung đọc sâu mỗi ngày.",
+                "glossary": {
+                    "spark": { "phonetic": "/spɑːrk/", "partOfSpeech": "verb", "meaningVi": "khơi nguồn, châm ngòi", "explanationVi": "Làm bùng lên một cuộc thảo luận hoặc ý tưởng mới.", "exampleEn": "That question sparked a thoughtful debate.", "exampleVi": "Câu hỏi đó đã khơi nguồn một cuộc tranh luận sâu sắc." },
+                    "crisp": { "phonetic": "/krɪsp/", "partOfSpeech": "adjective", "meaningVi": "mới cứng, sắc nét", "explanationVi": "Trang giấy phẳng phiu mới mở hoặc cảm giác rõ nét.", "exampleEn": "Readers enjoy the feel of crisp paper pages.", "exampleVi": "Độc giả thích cảm giác những trang giấy mới sắc nét." },
+                    "lightweight": { "phonetic": "/ˈlaɪtweɪt/", "partOfSpeech": "adjective", "meaningVi": "nhẹ tênh, gọn nhẹ", "explanationVi": "Có trọng lượng rất nhẹ, dễ mang theo trong balo.", "exampleEn": "An e-reader is lightweight for long trips.", "exampleVi": "Máy đọc sách rất gọn nhẹ cho các chuyến đi dài." },
+                    "ultimately": { "phonetic": "/ˈʌltɪmətli/", "partOfSpeech": "adverb", "meaningVi": "cuối cùng thì, xét cho cùng", "explanationVi": "Tổng kết điều cốt lõi nhất sau khi cân nhắc các mặt.", "exampleEn": "Ultimately, reading daily matters most.", "exampleVi": "Xét cho cùng, việc đọc mỗi ngày là quan trọng nhất." }
+                },
+                "questions": [
+                    {
+                        "question": "What benefit of printed books is mentioned before bedtime?",
+                        "options": ["Built-in audio playback", "Giving eyes a break from glowing screens", "Storing 500 books in one pocket", "Automatic font resizing"],
+                        "correctIndex": 1,
+                        "explanationVi": "Bài đọc nêu rõ: 'giving their eyes a break from glowing screens before sleep'."
+                    },
+                    {
+                        "question": "According to the author, what is the smartest reading habit?",
+                        "options": ["Banning all tablets", "Picking whichever format helps you focus deeply daily", "Reading only during bus rides", "Never highlighting quotes"],
+                        "correctIndex": 1,
+                        "explanationVi": "Câu cuối khẳng định hãy chọn bất kỳ định dạng nào giúp bạn tập trung đọc sâu mỗi ngày."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c2-read-10".into(),
+            school_level: "cap2".into(),
+            skill: "reading".into(),
+            title: "Youth Eco-Volunteers Turning Plastic into Planters".into(),
+            title_vi: "Dự án Học sinh Biến Rác Nhựa Thành Chậu Cây Sân Trường".into(),
+            cefr: "B1".into(),
+            topic: "Volunteering & Eco Projects".into(),
+            duration_minutes: 8,
+            is_custom: false,
+            content: json!({
+                "passage": "In Da Nang, a volunteer squad of middle-schoolers turned an empty rooftop corner into a thriving herb garden without buying expensive pots. Collecting washed milk cartons and sturdy plastic jugs from the school canteen, students painted cheerful animal faces on each container and planted basil, mint, and cherry tomatoes. Teachers now hold biology observations right on the rooftop, proving that small creative actions inspire whole communities.",
+                "translationVi": "Tại Đà Nẵng, một đội tình nguyện học sinh THCS đã biến góc sân thượng trống thành vườn thảo mộc xanh tốt mà không cần mua chậu đắt tiền. Thu gom hộp sữa đã rửa sạch và can nhựa chắc chắn từ căng-tin trường, các bạn vẽ những khuôn mặt thú vui nhộn lên từng chậu rồi trồng húng quế, bạc hà và cà chua bi. Thầy cô nay tổ chức tiết quan sát sinh học ngay trên sân thượng, chứng minh những hành động sáng tạo nhỏ có thể truyền cảm hứng cho cả cộng đồng.",
+                "glossary": {
+                    "squad": { "phonetic": "/skwɒd/", "partOfSpeech": "noun", "meaningVi": "đội, nhóm nòng cốt", "explanationVi": "Nhóm bạn phối hợp cùng nhau thực hiện một mục tiêu chung.", "exampleEn": "Our eco squad waters plants every Tuesday.", "exampleVi": "Đội xanh của tụi mình tưới cây vào mỗi thứ Ba." },
+                    "thriving": { "phonetic": "/ˈθraɪvɪŋ/", "partOfSpeech": "adjective", "meaningVi": "phát triển xanh tốt, hưng thịnh", "explanationVi": "Sinh trưởng khỏe mạnh và tràn đầy sức sống.", "exampleEn": "The school built a thriving herb garden.", "exampleVi": "Nhà trường đã xây dựng vườn thảo mộc xanh tốt." },
+                    "sturdy": { "phonetic": "/ˈstɜːrdi/", "partOfSpeech": "adjective", "meaningVi": "chắc chắn, bền bỉ", "explanationVi": "Cứng cáp, chịu lực tốt và không dễ hỏng.", "exampleEn": "Sturdy plastic jugs hold soil well.", "exampleVi": "Can nhựa chắc chắn giữ đất trồng rất tốt." },
+                    "observation": { "phonetic": "/ˌɒbzərˈveɪʃən/", "partOfSpeech": "noun", "meaningVi": "buổi quan sát thực tế", "explanationVi": "Việc theo dõi và ghi chép trực tiếp quá trình sinh trưởng.", "exampleEn": "Biology observations make science vivid.", "exampleVi": "Các tiết quan sát sinh học giúp môn khoa học sinh động." }
+                },
+                "questions": [
+                    {
+                        "question": "Where did the students collect containers for planting herbs?",
+                        "options": ["From an online furniture store", "From the school canteen (milk cartons & plastic jugs)", "From the city museum", "From airport luggage"],
+                        "correctIndex": 1,
+                        "explanationVi": "Đoạn văn viết các bạn thu gom từ 'the school canteen'."
+                    },
+                    {
+                        "question": "How do teachers use the rooftop garden today?",
+                        "options": ["As a parking lot", "For biology observation lessons", "To sell sports shoes", "To store old chairs"],
+                        "correctIndex": 1,
+                        "explanationVi": "Câu cuối nêu: 'Teachers now hold biology observations right on the rooftop'."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c2-write-9".into(),
+            school_level: "cap2".into(),
+            skill: "writing".into(),
+            title: "Action Plan: A Weekend School Volunteering Day".into(),
+            title_vi: "Viết Kế hoạch Hoạt động Tình nguyện Cuối tuần ở Trường".into(),
+            cefr: "B1".into(),
+            topic: "Community Action Plan".into(),
+            duration_minutes: 10,
+            is_custom: false,
+            content: json!({
+                "promptEn": "Write a structured plan paragraph (80–120 words) proposing a Saturday volunteer activity at your school (book drive, green garden, or digital help for seniors). State the goal, needed supplies, and how tasks are divided.",
+                "promptVi": "Viết đoạn 80–120 từ lập kế hoạch cho một ngày tình nguyện thứ Bảy ở trường (quyên góp sách, vườn cây xanh hoặc hỗ trợ kỹ năng số cho người cao tuổi): nêu mục tiêu, vật dụng cần và cách phân công.",
+                "wordBank": ["volunteer", "goal", "organize", "supplies", "divide", "collaborate", "meaningful", "community"],
+                "starterTemplate": "This Saturday morning, our class plans to organize a Green Library & Book Drive to collect 200 storybooks for rural students. We will divide into three small teams: collecting donations at the gate, sorting books by age level, and decorating cheerful bookmarks.",
+                "minWords": 50,
+                "maxWords": 145
+            }),
+        },
+        LessonRecord {
+            id: "c2-roleplay-9".into(),
+            school_level: "cap2".into(),
+            skill: "roleplay".into(),
+            title: "Science Fair Judge Interview: Explaining Your Eco Project".into(),
+            title_vi: "Thuyết trình Dự án Khoa học STEM trước Giám khảo".into(),
+            cefr: "A2 / B1".into(),
+            topic: "STEM Fair".into(),
+            duration_minutes: 8,
+            is_custom: false,
+            content: json!({
+                "persona": "Encouraging Science Fair Judge (Ms. Thu)",
+                "voiceRole": "teacher",
+                "openingEn": "Hello young scientist! Your recycled school project poster looks super neat. In thirty seconds, can you tell me what problem your invention solves and how it works?",
+                "openingVi": "Chào nhà khoa học trẻ! Poster dự án tái chế của em trình bày gọn gàng quá. Trong 30 giây, em giới thiệu giúp cô sáng kiến này giải quyết vấn đề gì và hoạt động thế nào nhé?",
+                "goals": [
+                    "Giới thiệu tên dự án và vấn đề thực tế nó giải quyết",
+                    "Giải thích ngắn gọn vật liệu hoặc cách thử nghiệm kết quả",
+                    "Trả lời câu hỏi cải tiến tương lai và cảm ơn giám khảo"
+                ],
+                "starterHints": [
+                    { "en": "Good morning! We built a solar rainwater filter using sand and charcoal to help water school plants cleanly.", "vi": "Em chào cô ạ! Nhóm em làm bộ lọc nước mưa năng lượng mặt trời dùng cát và than hoạt tính để tưới cây sạch." },
+                    { "en": "Our test showed water turbidity dropped by eighty percent after two filtration stages.", "vi": "Thử nghiệm cho thấy độ đục của nước giảm 80% sau hai tầng lọc ạ." }
+                ]
+            }),
+        },
 
-        // ======================== CAP 3 (THPT, LOP 10-12) ========================"#,Target:
+        // ======================== CAP 3 (THPT, LOP 10-12) ========================"#,Target:"#,Target:
         LessonRecord {
             id: "c3-listen-1".into(),
             school_level: "cap3".into(),
@@ -3746,6 +4261,257 @@ pub fn default_lessons() -> Vec<LessonRecord> {
                 ]
             }),
         },
+        LessonRecord {
+            id: "c3-listen-9".into(),
+            school_level: "cap3".into(),
+            skill: "listening".into(),
+            title: "Data Commentary: Renewable Grid & Storage Trends".into(),
+            title_vi: "Nghe Phân tích Dữ liệu: Xu hướng Năng lượng Tái tạo & Pin Lưu trữ".into(),
+            cefr: "B2".into(),
+            topic: "Data & Energy".into(),
+            duration_minutes: 9,
+            is_custom: false,
+            content: json!({
+                "script": "According to recent clean-grid data, utility-scale battery costs plunged by nearly forty percent over five years, dramatically improving how cities handle intermittent solar generation. In 2020, midday excess solar power frequently went unused; by 2025, smart storage hubs captured surplus megawatts and discharged clean electricity smoothly throughout peak evening demand between 6 PM and 9 PM.",
+                "translationVi": "Theo số liệu lưới điện sạch gần đây, chi phí pin lưu trữ quy mô lớn đã giảm gần 40% trong năm năm, cải thiện mạnh mẽ cách các đô thị xử lý nguồn điện mặt trời gián đoạn. Năm 2020, điện mặt trời dư thừa buổi trưa thường bị bỏ phí; đến năm 2025, các trạm lưu trữ thông minh tích trữ lượng megawatt dư và xả điện sạch ổn định suốt khung giờ cao điểm tối từ 18h đến 21h.",
+                "recommendedSpeed": 1.0,
+                "questions": [
+                    {
+                        "type": "mcq",
+                        "question": "By roughly what percentage did utility-scale battery costs fall over five years?",
+                        "options": ["Ten percent", "Nearly forty percent", "Five percent", "Over ninety percent"],
+                        "correctIndex": 1,
+                        "explanationVi": "Số liệu trong bài nghe nêu rõ chi phí giảm gần 40% ('nearly forty percent')."
+                    },
+                    {
+                        "type": "mcq",
+                        "question": "During which hours do smart storage hubs supply clean power to meet peak demand?",
+                        "options": ["6 AM to 9 AM", "6 PM to 9 PM", "Midnight to 3 AM", "11 AM to 1 PM"],
+                        "correctIndex": 1,
+                        "explanationVi": "Bài nghe nhắc rõ khung giờ cao điểm tối: 'between 6 PM and 9 PM'."
+                    }
+                ],
+                "fillBlank": {
+                    "sentence": "Smart storage hubs ______ clean electricity smoothly throughout peak evening demand.",
+                    "answer": "discharged",
+                    "hintVi": "Xả điện / phát điện ra (quá khứ)"
+                },
+                "dictation": "Smart storage hubs captured surplus megawatts cleanly."
+            }),
+        },
+        LessonRecord {
+            id: "c3-listen-10".into(),
+            school_level: "cap3".into(),
+            skill: "listening".into(),
+            title: "University Seminar: Ethics of Generative AI & Attribution".into(),
+            title_vi: "Hội thảo Đại học: Đạo đức AI Tạo sinh & Ghi nhận Tác quyền".into(),
+            cefr: "B2+".into(),
+            topic: "Technology Ethics".into(),
+            duration_minutes: 9,
+            is_custom: false,
+            content: json!({
+                "script": "During this afternoon's seminar, panelists agreed that generative tools expand creative access for students, yet transparent attribution remains essential. Whenever learners co-design illustrations or code prototypes with AI assistance, disclosing which prompts were guided by humans and citing original human datasets preserves trust across artistic and scientific communities.",
+                "translationVi": "Trong buổi hội thảo chiều nay, các diễn giả thống nhất rằng công cụ AI tạo sinh mở rộng cơ hội sáng tạo cho sinh viên, nhưng ghi nhận nguồn minh bạch vẫn cực kỳ thiết yếu. Bất cứ khi nào người học đồng thiết kế minh họa hay nguyên mẫu phần mềm với sự hỗ trợ AI, việc nêu rõ phần gợi ý do con người dẫn dắt và trích dẫn bộ dữ liệu gốc của tác giả sẽ giữ vững niềm tin trong cộng đồng nghệ thuật và khoa học.",
+                "recommendedSpeed": 1.0,
+                "questions": [
+                    {
+                        "type": "mcq",
+                        "question": "What safeguard did the seminar panelists agree remains essential alongside AI creativity?",
+                        "options": ["Deleting all student drafts", "Transparent attribution and citing original sources", "Charging higher art fees", "Banning digital sketches"],
+                        "correctIndex": 1,
+                        "explanationVi": "Diễn giả nhấn mạnh 'transparent attribution' và 'citing original human datasets'."
+                    },
+                    {
+                        "type": "mcq",
+                        "question": "What positive effect of generative tools is mentioned first?",
+                        "options": ["Expanding creative access for students", "Replacing university seminars", "Eliminating science labs", "Ending museum visits"],
+                        "correctIndex": 0,
+                        "explanationVi": "Mệnh đề đầu nói rõ: 'generative tools expand creative access for students'."
+                    }
+                ],
+                "fillBlank": {
+                    "sentence": "Transparent ______ preserves trust across artistic and scientific communities.",
+                    "answer": "attribution",
+                    "hintVi": "Sự ghi nhận nguồn gốc / tác quyền"
+                },
+                "dictation": "Transparent attribution preserves trust across scientific communities."
+            }),
+        },
+        LessonRecord {
+            id: "c3-speak-9".into(),
+            school_level: "cap3".into(),
+            skill: "speaking".into(),
+            title: "Academic Collocations & Idioms in Context".into(),
+            title_vi: "Luyện Nói B2+: Cụm từ Học thuật (Collocations) & Thành ngữ Chuẩn".into(),
+            cefr: "B2".into(),
+            topic: "Academic Vocabulary".into(),
+            duration_minutes: 8,
+            is_custom: false,
+            content: json!({
+                "sentences": [
+                    {
+                        "text": "Striking a delicate balance between screen innovation and face-to-face dialogue pays off.",
+                        "ipa": "/ˈstraɪkɪŋ ə ˈdelɪkət ˈbæləns bɪˈtwiːn skriːn ˌɪnəˈveɪʃən ænd feɪs tuː feɪs ˈdaɪəlɒɡ peɪz ɒf/",
+                        "meaningVi": "Giữ được sự cân bằng tinh tế giữa đổi mới công nghệ và đối thoại trực tiếp luôn mang lại trái ngọt.",
+                        "focusTipVi": "Cụm từ đắt giá 'strike a delicate balance' và 'pay off' đọc trôi chảy liền mạch."
+                    },
+                    {
+                        "text": "Empirical evidence sheds light on why peer mentoring dramatically curbs dropout rates.",
+                        "ipa": "/ɪmˈpɪrɪkəl ˈevɪdəns ʃedz laɪt ɒn waɪ pɪər ˈmentɔːrɪŋ drəˈmætɪkli kɜːrbz ˈdrɒpaʊt reɪts/",
+                        "meaningVi": "Bằng chứng thực nghiệm làm sáng tỏ lý do cố vấn đồng đẳng giảm mạnh tỷ lệ bỏ học.",
+                        "focusTipVi": "Nhấn trọng âm 'em-PI-ri-cal' và bật rõ âm /z/ trong 'sheds, curbs'."
+                    },
+                    {
+                        "text": "Addressing root causes rather than merely tackling symptoms yields lasting community impact.",
+                        "ipa": "/əˈdresɪŋ ruːt ˈkɔːzɪz ˈrɑːðər ðæn ˈmɪərli ˈtæklɪŋ ˈsɪmptəmz jiːldz ˈlɑːstɪŋ kəˈmjuːnəti ˈɪmpækt/",
+                        "meaningVi": "Giải quyết nguyên nhân gốc rễ thay vì chỉ xử lý triệu chứng bề nổi mang lại tác động bền vững.",
+                        "focusTipVi": "Chú ý cặp collocation 'address root causes' và 'yield lasting impact'."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c3-speak-10".into(),
+            school_level: "cap3".into(),
+            skill: "speaking".into(),
+            title: "Oral Defense: Explaining Methodology & Limitations".into(),
+            title_vi: "Bảo vệ Dự án Nghiên cứu: Phương pháp & Giới hạn Đề tài".into(),
+            cefr: "B2+".into(),
+            topic: "Research Presentation".into(),
+            duration_minutes: 8,
+            is_custom: false,
+            content: json!({
+                "sentences": [
+                    {
+                        "text": "We combined mixed-method surveys with acoustic recordings to evaluate high school pronunciation gains.",
+                        "ipa": "/wi kəmˈbaɪnd mɪkst ˈmeθəd ˈsɜːrveɪz wɪð əˈkuːstɪk rɪˈkɔːrdɪŋz tuː ɪˈvæljueɪt haɪ skuːl prəˌnʌnsiˈeɪʃən ɡeɪnz/",
+                        "meaningVi": "Nhóm em kết hợp khảo sát đa phương pháp với bản thu âm học thuật để đánh giá mức tiến bộ phát âm bậc THPT.",
+                        "focusTipVi": "Đọc chính xác trọng âm từ 'me-tho-DO-logy / ME-thod', 'a-COUS-tic' và 'pro-nun-ci-A-tion'."
+                    },
+                    {
+                        "text": "One acknowledged limitation is sample size; therefore, next semester we will expand to three provinces.",
+                        "ipa": "/wʌn əkˈnɒlɪdʒd ˌlɪmɪˈteɪʃən ɪz ˈsæmpəl saɪz ˈðeərfɔːr nekst sɪˈmestər wi wɪl ɪkˈspænd tuː θriː ˈprɒvɪnsɪz/",
+                        "meaningVi": "Một hạn chế được nhìn nhận là cỡ mẫu; vì vậy học kỳ tới chúng em sẽ mở rộng ra ba tỉnh.",
+                        "focusTipVi": "Dừng nhẹ ở dấu chấm phẩy trước khi nhấn từ nối 'THERE-fore'."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c3-read-9".into(),
+            school_level: "cap3".into(),
+            skill: "reading".into(),
+            title: "Tech Ethics: Algorithmic Fairness & Human Oversight".into(),
+            title_vi: "Đạo đức Công nghệ: Công bằng Thuật toán & Giám sát của Con người".into(),
+            cefr: "B2+".into(),
+            topic: "Tech Ethics".into(),
+            duration_minutes: 10,
+            is_custom: false,
+            content: json!({
+                "passage": "Automated screening systems promise rapid decisions across university admissions and healthcare triage, yet efficiency cannot justify opaque black-box rules. When training datasets mirror historical inequalities, algorithms inadvertently amplify subtle biases unless engineers conduct rigorous fairness audits. Consequently, leading ethics frameworks champion 'human-in-the-loop' governance: software surfaces structured insights, while accountable human reviewers retain final authority to override questionable edge cases and explain decisions respectfully.",
+                "translationVi": "Hệ thống sàng lọc tự động hứa hẹn quyết định nhanh trong tuyển sinh đại học và phân loại y tế, nhưng hiệu suất không thể biện minh cho quy tắc hộp đen thiếu minh bạch. Khi bộ dữ liệu huấn luyện phản ánh bất bình đẳng lịch sử, thuật toán vô tình khuếch đại thiên kiến tinh vi nếu kỹ sư không kiểm định công bằng nghiêm ngặt. Vì vậy, các khung đạo đức tiên tiến đề cao quản trị 'có con người giám sát': phần mềm tổng hợp phân tích có cấu trúc, còn người đánh giá chịu trách nhiệm giữ quyền quyết định cuối cùng với các trường hợp ngoại lệ và giải thích minh bạch.",
+                "glossary": {
+                    "opaque": { "phonetic": "/oʊˈpeɪk/", "partOfSpeech": "adjective", "meaningVi": "mờ đục, thiếu minh bạch", "explanationVi": "Khó hiểu hoặc bị che khuất cơ chế bên trong (ngược với transparent).", "exampleEn": "Students distrust opaque grading algorithms.", "exampleVi": "Học sinh không tin tưởng các thuật toán chấm điểm thiếu minh bạch." },
+                    "inadvertently": { "phonetic": "/ˌɪnədˈvɜːrtəntli/", "partOfSpeech": "adverb", "meaningVi": "vô tình, không chủ ý", "explanationVi": "Xảy ra ngoài ý muốn do thiếu kiểm tra kỹ.", "exampleEn": "Skewed samples can inadvertently introduce bias.", "exampleVi": "Mẫu dữ liệu lệch có thể vô tình gây ra thiên kiến." },
+                    "rigorous": { "phonetic": "/ˈrɪɡərəs/", "partOfSpeech": "adjective", "meaningVi": "nghiêm ngặt, chặt chẽ", "explanationVi": "Được kiểm tra kỹ lưỡng theo chuẩn khoa học cao.", "exampleEn": "Every educational AI model needs rigorous testing.", "exampleVi": "Mọi mô hình AI giáo dục đều cần kiểm thử nghiêm ngặt." },
+                    "accountable": { "phonetic": "/əˈkaʊntəbəl/", "partOfSpeech": "adjective", "meaningVi": "chịu trách nhiệm giải trình", "explanationVi": "Sẵn sàng giải thích và nhận trách nhiệm cho quyết định đưa ra.", "exampleEn": "Human reviewers remain accountable for final verdicts.", "exampleVi": "Người kiểm duyệt luôn chịu trách nhiệm cho kết luận cuối." }
+                },
+                "questions": [
+                    {
+                        "question": "Why might an algorithm amplify unfair biases even without programmer malice?",
+                        "options": ["Hardware chips run too slowly", "Training datasets may mirror historical inequalities", "Users type in uppercase", "Screens display dark colors"],
+                        "correctIndex": 1,
+                        "explanationVi": "Bài đọc giải thích khi bộ dữ liệu huấn luyện phản ánh bất bình đẳng quá khứ, thuật toán vô tình khuếch đại chúng."
+                    },
+                    {
+                        "question": "What does 'human-in-the-loop' governance require?",
+                        "options": ["Banning all structured insights", "Accountable human reviewers retaining final override authority", "Removing all audits", "Replacing educators with robots"],
+                        "correctIndex": 1,
+                        "explanationVi": "Người đánh giá chịu trách nhiệm giữ quyền xem xét và phủ quyết trường hợp ngoại lệ."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c3-read-10".into(),
+            school_level: "cap3".into(),
+            skill: "reading".into(),
+            title: "Cross-Disciplinary Learning in a Rapidly Shifting Economy".into(),
+            title_vi: "Tư duy Liên ngành & Học tập Suốt đời trong Nền Kinh tế Biến đổi Nhanh".into(),
+            cefr: "B2+".into(),
+            topic: "Lifelong Learning".into(),
+            duration_minutes: 10,
+            is_custom: false,
+            content: json!({
+                "passage": "For decades, higher education sorted teenagers neatly into narrow silos labeled 'purely technical' or 'purely humanities.' However, real breakthroughs—from accessible medical wearables to bilingual education software—rarely respect departmental walls. A software architect who understands cognitive psychology and cultural nuance designs tools learners genuinely embrace. Cultivating T-shaped mastery—combining deep expertise in one domain with empathetic curiosity across adjacent fields—equips high school graduates to thrive through unforeseen career shifts.",
+                "translationVi": "Suốt nhiều thập kỷ, giáo dục từng phân chia thanh thiếu niên gọn vào những ngăn hẹp mang nhãn 'thuần kỹ thuật' hoặc 'thuần nhân văn'. Tuy nhiên, các bước đột phá thực sự — từ thiết bị y tế đeo tay dễ tiếp cận đến phần mềm giáo dục song ngữ — hiếm khi dừng lại ở ranh giới khoa ban. Một kiến trúc sư phần mềm am hiểu tâm lý học nhận thức và sắc thái văn hóa sẽ thiết kế nên công cụ được người học đón nhận thực lòng. Nuôi dưỡng năng lực chữ T — kết hợp chuyên môn sâu ở một lĩnh vực với sự tò mò thấu cảm ở các ngành lân cận — trang bị cho học sinh tốt nghiệp THPT bản lĩnh tỏa sáng qua mọi biến động nghề nghiệp.",
+                "glossary": {
+                    "silo": { "phonetic": "/ˈsaɪloʊ/", "partOfSpeech": "noun", "meaningVi": "ngăn tách biệt khép kín", "explanationVi": "Hệ thống hoặc nhóm chuyên môn hoạt động biệt lập, ít giao lưu chéo.", "exampleEn": "Modern research breaks down rigid academic silos.", "exampleVi": "Nghiên cứu hiện đại phá vỡ các ngăn học thuật khép kín." },
+                    "nuance": { "phonetic": "/ˈnjuːɑːns/", "partOfSpeech": "noun", "meaningVi": "sắc thái tinh tế", "explanationVi": "Sự khác biệt nhỏ nhưng sâu sắc về ý nghĩa hoặc cảm xúc.", "exampleEn": "Good translators notice cultural nuance.", "exampleVi": "Biên dịch viên giỏi nhận ra sắc thái văn hóa tinh tế." },
+                    "adjacent": { "phonetic": "/əˈdʒeɪsənt/", "partOfSpeech": "adjective", "meaningVi": "liền kề, lân cận", "explanationVi": "Nằm cạnh hoặc liên quan mật thiết tới lĩnh vực đang xét.", "exampleEn": "Explore adjacent fields like psychology and design.", "exampleVi": "Hãy khám phá các ngành lân cận như tâm lý học và thiết kế." },
+                    "unforeseen": { "phonetic": "/ˌʌnfɔːrˈsiːn/", "partOfSpeech": "adjective", "meaningVi": "không lường trước được", "explanationVi": "Bất ngờ xảy ra ngoài dự đoán ban đầu.", "exampleEn": "Adaptability helps us navigate unforeseen changes.", "exampleVi": "Khả năng thích ứng giúp ta vượt qua biến động bất ngờ." }
+                },
+                "questions": [
+                    {
+                        "question": "What does 'T-shaped mastery' represent in the passage?",
+                        "options": ["Studying only typing skills", "Deep expertise in one area paired with curiosity across adjacent fields", "Dropping technical majors completely", "Working alone without feedback"],
+                        "correctIndex": 1,
+                        "explanationVi": "Bài đọc định nghĩa: 'combining deep expertise in one domain with empathetic curiosity across adjacent fields'."
+                    },
+                    {
+                        "question": "Why does cross-disciplinary thinking strengthen educational software?",
+                        "options": ["It lowers electricity use", "Combining engineering with psychology and cultural nuance serves learners better", "It removes all graphics", "It shortens battery life"],
+                        "correctIndex": 1,
+                        "explanationVi": "Hiểu tâm lý nhận thức và sắc thái văn hóa giúp kiến trúc sư phần mềm thiết kế sản phẩm được người học yêu thích."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c3-write-9".into(),
+            school_level: "cap3".into(),
+            skill: "writing".into(),
+            title: "Formal Letter: Recommending Green Campus Upgrades".into(),
+            title_vi: "Viết Thư Đề xuất Trang trọng gửi Ban Giám hiệu (Formal Letter / Email)".into(),
+            cefr: "B2".into(),
+            topic: "Formal Correspondence".into(),
+            duration_minutes: 12,
+            is_custom: false,
+            content: json!({
+                "promptEn": "Write a concise formal email (120–170 words) to your School Principal proposing two cost-effective upgrades (water bottle refill stations and shaded reading benches). Maintain respectful tone, clear structure, and realistic benefits.",
+                "promptVi": "Viết một bức thư điện tử trang trọng (120–170 từ) gửi Hiệu trưởng đề xuất 2 cải tiến tiết kiệm chi phí cho trường (trạm tiếp nước bình cá nhân & ghế đọc sách có bóng mát).",
+                "wordBank": ["Principal", "propose", "cost-effective", "single-use", "well-being", "respectfully", "implement", "sincerely"],
+                "starterTemplate": "Dear Principal Tran, I am writing on behalf of Class 11A to respectfully propose two practical improvements for our campus sustainability. Installing filtered water refill stations near the sports court could substantially reduce single-use plastic bottles while promoting student hydration.",
+                "minWords": 80,
+                "maxWords": 200
+            }),
+        },
+        LessonRecord {
+            id: "c3-roleplay-9".into(),
+            school_level: "cap3".into(),
+            skill: "roleplay".into(),
+            title: "Tech Ethics Panel: AI Fairness & Student Privacy".into(),
+            title_vi: "Tọa đàm Đạo đức Công nghệ: Công bằng AI & Quyền riêng tư Học sinh".into(),
+            cefr: "B2+".into(),
+            topic: "Tech Ethics Debate".into(),
+            duration_minutes: 10,
+            is_custom: false,
+            content: json!({
+                "persona": "Tech Ethics Panel Chair (Prof. Minh)",
+                "voiceRole": "academic",
+                "openingEn": "Thank you for joining our Student Tech Ethics Panel! Some districts want automated AI software to predict student exam scores from study logs alone. What ethical risk should we raise first?",
+                "openingVi": "Cảm ơn bạn đã tham gia Tọa đàm Đạo đức Công nghệ Học sinh! Một số nơi muốn dùng AI tự động dự đoán điểm thi chỉ từ nhật ký học trực tuyến. Theo bạn, rủi ro đạo đức nào cần cảnh báo trước tiên?",
+                "goals": [
+                    "Chỉ ra rủi ro về thiên kiến dữ liệu (bias) hoặc thiếu minh bạch hộp đen",
+                    "Đề xuất nguyên tắc bảo vệ quyền riêng tư hoặc cơ chế con người giám sát",
+                    "Kết luận cân bằng giữa lợi ích hỗ trợ học tập và trách nhiệm giải trình"
+                ],
+                "starterHints": [
+                    { "en": "Thank you, Professor! My primary concern is opaque black-box bias—study logs alone ignore offline effort and personal circumstances.", "vi": "Cảm ơn Giáo sư! Mối lo đầu tiên của em là thiên kiến hộp đen — nhật ký online bỏ qua nỗ lực học offline và hoàn cảnh riêng." },
+                    { "en": "AI analytics should serve as early support alerts for caring teachers, with accountable human oversight rather than rigid automated verdicts.", "vi": "Phân tích AI chỉ nên đóng vai trò gợi ý hỗ trợ sớm cho thầy cô có tâm, luôn có con người giám sát thay vì phán quyết cứng nhắc." }
+                ]
+            }),
+        },
     ]
 }
 
@@ -3970,6 +4736,12 @@ pub fn starter_vocab_for_level(profile_id: &str, school_level: &str) -> Vec<AddV
             v(profile_id, "chore", "/tʃɔːr/", "việc nhà", "noun", "Watering flowers is a fun chore.", "Tưới hoa là một việc nhà thú vị.", "cap1"),
             v(profile_id, "neatly", "/ˈniːtli/", "gọn gàng, ngăn nắp", "adverb", "Fold your blanket neatly.", "Hãy gấp chăn thật gọn gàng nhé.", "cap1"),
             v(profile_id, "season", "/ˈsiːzən/", "mùa trong năm", "noun", "Spring is a colorful season.", "Mùa xuân là một mùa rực rỡ sắc màu.", "cap1"),
+            v(profile_id, "mooncake", "/ˈmuːnkeɪk/", "bánh trung thu", "noun", "Grandma cuts sweet mooncakes.", "Bà cắt những chiếc bánh trung thu ngọt ngào.", "cap1"),
+            v(profile_id, "dolphin", "/ˈdɒlfɪn/", "cá heo", "noun", "Dolphins leap above ocean waves.", "Cá heo nhảy lên khỏi những con sóng biển.", "cap1"),
+            v(profile_id, "turtle", "/ˈtɜːrtəl/", "con rùa", "noun", "Sea turtles love clean water.", "Rùa biển thích làn nước sạch trong.", "cap1"),
+            v(profile_id, "discover", "/dɪˈskʌvər/", "khám phá, phát hiện", "verb", "We discover a treasure map!", "Tụi mình phát hiện một tấm bản đồ kho báu!", "cap1"),
+            v(profile_id, "compass", "/ˈkʌmpəs/", "chiếc la bàn", "noun", "Check the compass before walking.", "Xem la bàn trước khi đi bộ nhé.", "cap1"),
+            v(profile_id, "reusable", "/ˌriːˈjuːzəbəl/", "dùng lại nhiều lần", "adjective", "Bring a reusable bottle to school.", "Mang bình nước dùng lại đến trường nhé.", "cap1"),
         ],
         "cap2" => vec![
             v(profile_id, "recycle", "/ˌriːˈsaɪkəl/", "tái chế", "verb", "We recycle paper at school.", "Chúng mình tái chế giấy ở trường.", "cap2"),
@@ -3990,6 +4762,12 @@ pub fn starter_vocab_for_level(profile_id: &str, school_level: &str) -> Vec<AddV
             v(profile_id, "curiosity", "/ˌkjʊəriˈɒsəti/", "sự ham học hỏi", "noun", "Curiosity sparks scientific ideas.", "Trí tò mò khơi nguồn ý tưởng khoa học.", "cap2"),
             v(profile_id, "autonomous", "/ɔːˈtɒnəməs/", "tự hành, tự chủ", "adjective", "Mars rovers use autonomous driving.", "Xe Sao Hỏa dùng công nghệ tự hành.", "cap2"),
             v(profile_id, "counselor", "/ˈkaʊnsələr/", "cố vấn học đường", "noun", "A school counselor helps plan careers.", "Cố vấn trường giúp định hướng nghề nghiệp.", "cap2"),
+            v(profile_id, "bandage", "/ˈbændɪdʒ/", "băng y tế", "noun", "Rinse the knee before using a bandage.", "Rửa sạch đầu gối trước khi dán băng y tế.", "cap2"),
+            v(profile_id, "volunteer", "/ˌvɒlənˈtɪər/", "tình nguyện viên", "noun", "Volunteers sorted four hundred books.", "Các tình nguyện viên phân loại bốn trăm quyển sách.", "cap2"),
+            v(profile_id, "turbidity", "/tɜːrˈbɪdəti/", "độ đục của nước", "noun", "Our filter lowered water turbidity.", "Bộ lọc của nhóm em đã giảm độ đục của nước.", "cap2"),
+            v(profile_id, "lightweight", "/ˈlaɪtweɪt/", "gọn nhẹ", "adjective", "An e-reader is lightweight for trips.", "Máy đọc sách rất gọn nhẹ cho các chuyến đi.", "cap2"),
+            v(profile_id, "sturdy", "/ˈstɜːrdi/", "chắc chắn, bền", "adjective", "Sturdy plastic jugs hold herbs well.", "Can nhựa chắc chắn giữ cây thảo mộc rất tốt.", "cap2"),
+            v(profile_id, "spark", "/spɑːrk/", "khơi nguồn", "verb", "Curiosity sparks lively discussions.", "Sự tò mò khơi nguồn các thảo luận sôi nổi.", "cap2"),
         ],
         _ => vec![
             v(profile_id, "irreplaceable", "/ˌɪrɪˈpleɪsəbəl/", "không thể thay thế", "adjective", "Human empathy is irreplaceable.", "Sự thấu cảm của con người là không thể thay thế.", "cap3"),
@@ -4010,6 +4788,12 @@ pub fn starter_vocab_for_level(profile_id: &str, school_level: &str) -> Vec<AddV
             v(profile_id, "intermittent", "/ˌɪntərˈmɪtənt/", "gián đoạn", "adjective", "Smart grids stabilize intermittent wind.", "Lưới thông minh ổn định nguồn gió gián đoạn.", "cap3"),
             v(profile_id, "assimilation", "/əˌsɪməˈleɪʃən/", "sự đồng hóa", "noun", "Dialogue prevents cultural assimilation.", "Đối thoại giúp tránh đồng hóa văn hóa.", "cap3"),
             v(profile_id, "merit", "/ˈmerɪt/", "thực lực, năng lực", "noun", "Fair hiring evaluates candidates by merit.", "Tuyển dụng công bằng đánh giá theo thực lực.", "cap3"),
+            v(profile_id, "attribution", "/ˌætrɪˈbjuːʃən/", "sự ghi nhận nguồn", "noun", "Transparent attribution preserves scientific trust.", "Ghi nhận nguồn minh bạch giữ gìn niềm tin khoa học.", "cap3"),
+            v(profile_id, "opaque", "/oʊˈpeɪk/", "mờ đục, thiếu minh bạch", "adjective", "Avoid opaque black-box scoring rules.", "Tránh các quy tắc chấm điểm hộp đen thiếu minh bạch.", "cap3"),
+            v(profile_id, "rigorous", "/ˈrɪɡərəs/", "nghiêm ngặt, kỹ lưỡng", "adjective", "Fairness audits require rigorous testing.", "Kiểm định công bằng đòi hỏi kiểm thử nghiêm ngặt.", "cap3"),
+            v(profile_id, "accountable", "/əˈkaʊntəbəl/", "chịu trách nhiệm giải trình", "adjective", "Human reviewers stay accountable for outcomes.", "Người kiểm duyệt luôn chịu trách nhiệm cho kết quả.", "cap3"),
+            v(profile_id, "nuance", "/ˈnjuːɑːns/", "sắc thái tinh tế", "noun", "Designers should respect cultural nuance.", "Nhà thiết kế cần tôn trọng sắc thái văn hóa.", "cap3"),
+            v(profile_id, "empirical", "/ɪmˈpɪrɪkəl/", "dựa trên thực nghiệm", "adjective", "Empirical evidence supports peer mentoring.", "Bằng chứng thực nghiệm ủng hộ cố vấn đồng đẳng.", "cap3"),
         ],
     }
 }
@@ -4047,7 +4831,7 @@ pub fn default_benchmark_assessments() -> Vec<BenchmarkAssessment> {
             title: "K-12 Explorer Check: Primary Starters → Movers".into(),
             title_vi: "Kiểm tra Năng lực Tổng hợp Cấp 1 (Chuẩn Cambridge Starters–Movers)".into(),
             cefr_target: "Pre-A1 → A1".into(),
-            description_vi: "Gồm 8 câu đa kỹ năng: Nghe phát âm/hội thoại ngắn, Từ vựng chủ đề quen thuộc, Ngữ pháp cơ bản, Đọc hiểu & Sắp xếp câu.".into(),
+            description_vi: "Gồm 10 câu đa kỹ năng: Nghe phát âm/hội thoại ngắn, Từ vựng chủ đề quen thuộc, Ngữ pháp cơ bản, Đọc hiểu & Sắp xếp câu.".into(),
             duration_minutes: 8,
             questions: vec![
                 bq(
@@ -4148,6 +4932,28 @@ pub fn default_benchmark_assessments() -> Vec<BenchmarkAssessment> {
                     1,
                     "'May I ..., please?' là mẫu câu hỏi mượn cực kỳ lịch sự và chuẩn xác.",
                 ),
+                bq(
+                    "b1-q9",
+                    "reading",
+                    "On Mid-Autumn night, why were children excited after Grandma cut mooncakes?",
+                    "Đọc ngắn và trả lời: Sau khi bà cắt bánh trung thu, các bạn nhỏ reo hò đón tiết mục nào?",
+                    None,
+                    Some("Under the full moon, kids carried five-point star lanterns. Grandma cut sweet lotus-seed mooncakes while everyone cheered loudly for the joyful lion dance!"),
+                    ["Snowball fight", "The joyful lion dance", "Rocket launch", "Football match"],
+                    1,
+                    "Các bạn nhỏ reo hò đón 'the joyful lion dance' (múa lân vui nhộn).",
+                ),
+                bq(
+                    "b1-q10",
+                    "vocabulary",
+                    "Instead of single-use plastic bags, kids carry ______ cloth bags to protect sea turtles.",
+                    "Chọn tính từ nghĩa 'có thể tái sử dụng nhiều lần' để bảo vệ rùa biển:",
+                    None,
+                    None,
+                    ["reusable", "broken", "rusty", "heavy"],
+                    0,
+                    "'reusable cloth bags' nghĩa là túi vải dùng lại nhiều lần.",
+                ),
             ],
         },
         BenchmarkAssessment {
@@ -4156,7 +4962,7 @@ pub fn default_benchmark_assessments() -> Vec<BenchmarkAssessment> {
             title: "Junior Achiever Assessment: Cambridge KET → PET Ready".into(),
             title_vi: "Kiểm tra Năng lực Tổng hợp Cấp 2 (Định hướng A2–B1 THCS)".into(),
             cefr_target: "A2 → B1".into(),
-            description_vi: "8 câu đánh giá cân bằng Nghe hiểu, Từ vựng đời sống/môi trường, Ngữ pháp (Thì, Điều kiện, Bị động), Đọc hiểu & Diễn đạt tự nhiên.".into(),
+            description_vi: "10 câu đánh giá cân bằng Nghe hiểu, Từ vựng đời sống/môi trường, Ngữ pháp (Thì, Điều kiện, Bị động), Đọc hiểu & Diễn đạt tự nhiên.".into(),
             duration_minutes: 10,
             questions: vec![
                 bq(
@@ -4267,6 +5073,33 @@ pub fn default_benchmark_assessments() -> Vec<BenchmarkAssessment> {
                     1,
                     "Cụm 'I'd love to contribute...' tự nhiên, lịch sự và đúng chuẩn A2–B1.",
                 ),
+                bq(
+                    "b2-q9",
+                    "listening",
+                    "Listen: During a sudden nosebleed, what posture is safest?",
+                    "Nghe hướng dẫn sơ cứu: Khi bị chảy máu cam nên ngồi tư thế nào?",
+                    Some("For a sudden nosebleed, sit upright and lean slightly forward rather than tilting your head backward, then inform the school nurse."),
+                    None,
+                    [
+                        "Tilt head far backward",
+                        "Sit upright and lean slightly forward",
+                        "Run fast around the yard",
+                        "Lie flat without help",
+                    ],
+                    1,
+                    "Hướng dẫn y tế học đường khuyên ngồi thẳng và hơi cúi về trước.",
+                ),
+                bq(
+                    "b2-q10",
+                    "vocabulary",
+                    "Middle-school volunteers planted herbs in ______ plastic jugs that last for months.",
+                    "Chọn tính từ mang nghĩa 'chắc chắn, bền bỉ':",
+                    None,
+                    None,
+                    ["sturdy", "fragile", "silent", "pickled"],
+                    0,
+                    "'sturdy' nghĩa là cứng cáp, chắc chắn và bền lâu.",
+                ),
             ],
         },
         BenchmarkAssessment {
@@ -4275,7 +5108,7 @@ pub fn default_benchmark_assessments() -> Vec<BenchmarkAssessment> {
             title: "Senior Academic Mastery: THPT QG & IELTS Foundation (B1–B2+)".into(),
             title_vi: "Kiểm tra Năng lực Học thuật Cấp 3 (Chuẩn B1–B2+)".into(),
             cefr_target: "B1 → B2+".into(),
-            description_vi: "8 câu đánh giá năng lực nghe bài giảng, từ vựng học thuật, ngữ pháp phức hợp, đọc suy luận & viết Paraphrasing.".into(),
+            description_vi: "10 câu đánh giá năng lực nghe bài giảng, từ vựng học thuật, ngữ pháp phức hợp, đọc suy luận & viết Paraphrasing.".into(),
             duration_minutes: 12,
             questions: vec![
                 bq(
@@ -4391,6 +5224,38 @@ pub fn default_benchmark_assessments() -> Vec<BenchmarkAssessment> {
                     1,
                     "Sử dụng cụm danh từ học thuật ('financial literacy', 'impulsive digital spending', 'adolescents') và động từ 'curb' chuẩn xác B2+.",
                 ),
+                bq(
+                    "b3-q9",
+                    "listening",
+                    "Listen: How did smart storage hubs solve midday surplus solar energy by 2025?",
+                    "Nghe số liệu năng lượng: Đến năm 2025, trạm lưu trữ thông minh giải quyết điện dư buổi trưa thế nào?",
+                    Some("By 2025, smart storage hubs captured surplus midday megawatts and discharged clean electricity smoothly throughout peak evening demand between 6 PM and 9 PM."),
+                    None,
+                    [
+                        "They shut down all solar panels",
+                        "They captured surplus midday power and discharged it during 6–9 PM peaks",
+                        "They doubled coal generation",
+                        "They lowered hospital demand",
+                    ],
+                    1,
+                    "Trạm pin lưu trữ tích điện dư ban trưa và phát đều đặn vào giờ cao điểm 18h–21h.",
+                ),
+                bq(
+                    "b3-q10",
+                    "reading",
+                    "Why does 'human-in-the-loop' governance keep AI fair?",
+                    "Đọc ngắn và suy luận vai trò quản trị 'có con người giám sát':",
+                    None,
+                    Some("Automated rules may amplify subtle training biases; therefore, accountable human reviewers retain authority to override questionable edge cases."),
+                    [
+                        "It skips all software testing",
+                        "Accountable humans keep final override authority over questionable cases",
+                        "It hides grading rules forever",
+                        "It replaces teachers with scripts",
+                    ],
+                    1,
+                    "Người đánh giá chịu trách nhiệm giữ quyền kiểm tra cuối và phủ quyết các ngoại lệ nhạy cảm.",
+                ),
             ],
         },
     ]
@@ -4437,19 +5302,19 @@ mod tests {
                 assert!(!qs.is_empty(), "Empty questions for {}", l.id);
             }
         }
-        assert_eq!(lessons.len(), 120);
+        assert_eq!(lessons.len(), 144);
         assert_eq!(default_placement_questions().len(), 15);
         let benchmarks = default_benchmark_assessments();
         assert_eq!(benchmarks.len(), 3);
         for b in &benchmarks {
-            assert_eq!(b.questions.len(), 8, "Expected 8 questions for {}", b.id);
+            assert_eq!(b.questions.len(), 10, "Expected 10 questions for {}", b.id);
         }
         for lv in ["cap1", "cap2", "cap3"] {
-            assert_eq!(starter_vocab_for_level("p", lv).len(), 18);
+            assert_eq!(starter_vocab_for_level("p", lv).len(), 24);
             assert_eq!(
                 lessons.iter().filter(|l| l.school_level == lv).count(),
-                40,
-                "Expected 40 lessons for {}",
+                48,
+                "Expected 48 lessons for {}",
                 lv
             );
         }

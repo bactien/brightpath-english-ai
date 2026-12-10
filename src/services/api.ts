@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { isTauriRuntime } from "./platform";
 import { webStorageAdapter } from "./webStorageAdapter";
 import type {
+  AddMistakeNoteInput,
   AddVocabInput,
   AiSettingsPublic,
   AssessmentAttemptRecord,
@@ -12,6 +13,8 @@ import type {
   CreateProfileInput,
   LessonProgressItem,
   LessonRecord,
+  MascotProfileConfig,
+  MistakeNoteRecord,
   PlacementQuestion,
   ProfileExportBundle,
   ProgressOverview,
@@ -312,4 +315,29 @@ export const api = {
     isTauriRuntime()
       ? invoke<CompetencyReport>("get_competency_report", { profileId })
       : webStorageAdapter.getCompetencyReport(profileId),
+
+  addMistakeNote: (input: AddMistakeNoteInput) =>
+    isTauriRuntime()
+      ? invoke<MistakeNoteRecord>("add_mistake_note", { input })
+      : webStorageAdapter.addMistakeNote(input),
+
+  listMistakeNotes: (profileId: string, includeResolved = false) =>
+    isTauriRuntime()
+      ? invoke<MistakeNoteRecord[]>("list_mistake_notes", { profileId, includeResolved })
+      : webStorageAdapter.listMistakeNotes(profileId, includeResolved),
+
+  resolveMistakeNote: (noteId: string) =>
+    isTauriRuntime()
+      ? invoke<void>("resolve_mistake_note", { noteId })
+      : webStorageAdapter.resolveMistakeNote(noteId),
+
+  getMascotConfig: (profileId: string) =>
+    isTauriRuntime()
+      ? invoke<MascotProfileConfig>("get_mascot_config", { profileId })
+      : webStorageAdapter.getMascotConfig(profileId),
+
+  saveMascotConfig: (config: MascotProfileConfig) =>
+    isTauriRuntime()
+      ? invoke<MascotProfileConfig>("save_mascot_config", { config })
+      : webStorageAdapter.saveMascotConfig(config),
 };

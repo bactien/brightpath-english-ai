@@ -3,6 +3,7 @@ import { CompetencyReportView } from "./components/CompetencyReportView";
 import { DashboardView, type ActiveTab } from "./components/DashboardView";
 import { LearningPathView } from "./components/LearningPathView";
 import { ListeningLab } from "./components/ListeningLab";
+import { MiniGamesHub } from "./components/MiniGamesHub";
 import { PlacementTestView } from "./components/PlacementTestView";
 import { ProfileModal } from "./components/ProfileModal";
 import { ReadingRoom } from "./components/ReadingRoom";
@@ -56,6 +57,24 @@ export function App() {
   const [targetLessonId, setTargetLessonId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [bootError, setBootError] = useState<string | null>(null);
+  const [fontSizeMode, setFontSizeMode] = useState<"sm" | "md" | "lg">(() => {
+    try {
+      const saved = localStorage.getItem("bp_font_scale_v1");
+      if (saved === "sm" || saved === "md" || saved === "lg") return saved;
+    } catch {
+      // ignore
+    }
+    return "md";
+  });
+
+  const handleChangeFontSize = (mode: "sm" | "md" | "lg") => {
+    setFontSizeMode(mode);
+    try {
+      localStorage.setItem("bp_font_scale_v1", mode);
+    } catch {
+      // ignore
+    }
+  };
 
   const loadProfilesAndSettings = useCallback(async (preferredId?: string) => {
     try {
@@ -131,11 +150,17 @@ export function App() {
   }
 
   const theme = LEVEL_THEMES[activeProfile.schoolLevel] ?? LEVEL_THEMES.cap1;
+  const fontScaleClass =
+    fontSizeMode === "sm"
+      ? "text-[14px]"
+      : fontSizeMode === "lg"
+        ? "text-[17.5px]"
+        : theme.fontScale;
 
   return (
     <div
       onTouchStart={() => unlockMobileAudio()}
-      className={`flex h-[100dvh] flex-col md:flex-row overflow-hidden ${theme.pageBg} ${theme.fontScale}`}
+      className={`flex h-[100dvh] flex-col md:flex-row overflow-hidden ${theme.pageBg} ${fontScaleClass}`}
     >
       <Sidebar
         activeTab={activeTab}
@@ -147,6 +172,8 @@ export function App() {
         activeProfile={activeProfile}
         onSelectProfile={(p) => setActiveProfile(p)}
         onOpenNewProfile={() => setModalOpen(true)}
+        fontSizeMode={fontSizeMode}
+        onChangeFontSize={handleChangeFontSize}
       />
 
       <main className="flex-1 overflow-y-auto p-3 pb-24 md:p-6 md:pb-6">
@@ -169,6 +196,15 @@ export function App() {
               profile={activeProfile}
               onOpenLesson={(skill, lessonId) => handleOpenLesson(skill, lessonId)}
               onNavigateTab={(tab) => setActiveTab(tab)}
+              onProfileUpdated={handleProfileUpdated}
+            />
+          )}
+
+          {activeTab === "games" && (
+            <MiniGamesHub
+              profile={activeProfile}
+              defaultAccent={settings.defaultAccent}
+              onProfileUpdated={handleProfileUpdated}
             />
           )}
 

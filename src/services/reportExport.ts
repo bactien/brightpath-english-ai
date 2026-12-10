@@ -48,6 +48,25 @@ export function buildParentReportHtml(report: CompetencyReport): string {
           .join("")
       : '<tr><td colspan="4">Chưa có bài kiểm tra đánh giá tổng hợp nào.</td></tr>';
 
+  const snapshots = report.snapshots ?? [];
+  const trendRows =
+    snapshots.length > 0
+      ? snapshots
+          .map(
+            (s) => `
+        <tr>
+          <td>${escapeHtml(s.createdAt.slice(0, 10))}</td>
+          <td><strong>${s.overallScore}/100</strong></td>
+          <td>${s.listeningScore}</td>
+          <td>${s.speakingScore}</td>
+          <td>${s.readingScore}</td>
+          <td>${s.writingScore}</td>
+          <td>${s.vocabScore}</td>
+        </tr>`
+          )
+          .join("")
+      : '<tr><td colspan="7">Chưa có mốc xu hướng theo thời gian.</td></tr>';
+
   return `<!doctype html>
 <html lang="vi">
 <head>
@@ -112,6 +131,20 @@ export function buildParentReportHtml(report: CompetencyReport): string {
     <thead><tr><th>Bài kiểm tra</th><th>Kết quả</th><th>Nhận xét</th><th>Ngày làm</th></tr></thead>
     <tbody>${assessmentRows}</tbody>
   </table>
+
+  <h2>Xu hướng Năng lực Theo Thời gian</h2>
+  <table>
+    <thead><tr><th>Ngày ghi nhận</th><th>Chung</th><th>Nghe</th><th>Nói</th><th>Đọc</th><th>Viết</th><th>Từ vựng</th></tr></thead>
+    <tbody>${trendRows}</tbody>
+  </table>
+
+  <h2>Phân tích Đặc thù Học sinh Việt Nam & Kế hoạch 7 Ngày Tới</h2>
+  <div class="box">
+    <strong>Phân tích lỗi cần lưu ý:</strong>
+    <ul>${(report.vietnameseErrorSummary ?? ["Chưa có lỗi tồn đọng."]).map((e) => `<li>${escapeHtml(e)}</li>`).join("")}</ul>
+    <strong>Lộ trình 7 ngày khuyến nghị cho Phụ huynh:</strong>
+    <ul>${(report.sevenDayPlanVi ?? []).map((p) => `<li>${escapeHtml(p)}</li>`).join("")}</ul>
+  </div>
 
   <h2>Huy hiệu đạt được (${unlockedBadges.length}/${report.achievements.length})</h2>
   <div class="badges">

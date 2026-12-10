@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   BookOpen,
   Compass,
+  Gamepad2,
   Headphones,
   LayoutDashboard,
   Layers,
@@ -31,11 +32,14 @@ interface SidebarProps {
   activeProfile: StudentProfile;
   onSelectProfile: (p: StudentProfile) => void;
   onOpenNewProfile: () => void;
+  fontSizeMode?: "sm" | "md" | "lg";
+  onChangeFontSize?: (mode: "sm" | "md" | "lg") => void;
 }
 
 const NAV_ITEMS: Array<{ id: ActiveTab; label: string; shortLabel: string; icon: typeof LayoutDashboard }> = [
   { id: "dashboard", label: "Tổng quan & Nhiệm vụ", shortLabel: "Tổng quan", icon: LayoutDashboard },
   { id: "path", label: "Lộ trình học K-12", shortLabel: "Lộ trình", icon: MapIcon },
+  { id: "games", label: "Trò chơi Mini-Games", shortLabel: "Trò chơi", icon: Gamepad2 },
   { id: "assessment", label: "Năng lực & Kiểm tra", shortLabel: "Năng lực", icon: Radar },
   { id: "placement", label: "Kiểm tra xếp lớp", shortLabel: "Xếp lớp", icon: Compass },
   { id: "listening", label: "Nghe (Listening)", shortLabel: "Nghe", icon: Headphones },
@@ -47,7 +51,7 @@ const NAV_ITEMS: Array<{ id: ActiveTab; label: string; shortLabel: string; icon:
   { id: "settings", label: "Phụ huynh & Cài đặt", shortLabel: "Cài đặt", icon: Settings },
 ];
 
-const MOBILE_PRIMARY_TABS: ActiveTab[] = ["dashboard", "path", "listening", "roleplay"];
+const MOBILE_PRIMARY_TABS: ActiveTab[] = ["dashboard", "path", "games", "roleplay"];
 
 export function Sidebar({
   activeTab,
@@ -56,6 +60,8 @@ export function Sidebar({
   activeProfile,
   onSelectProfile,
   onOpenNewProfile,
+  fontSizeMode = "md",
+  onChangeFontSize,
 }: SidebarProps) {
   const theme = LEVEL_THEMES[activeProfile.schoolLevel] ?? LEVEL_THEMES.cap1;
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -90,7 +96,7 @@ export function Sidebar({
               BrightPath English
             </div>
             <div className="text-[11px] font-semibold text-slate-500">
-              {runtime === "desktop-tauri" ? "Desktop AI v1.3" : "Mobile / Web PWA"}
+              {runtime === "desktop-tauri" ? "Desktop AI v1.4" : "Mobile / Web PWA"}
             </div>
           </div>
         </div>
@@ -148,7 +154,28 @@ export function Sidebar({
           })}
         </nav>
 
-        <div className="border-t border-slate-200 p-3">
+        <div className="border-t border-slate-200 p-3 space-y-2">
+          {onChangeFontSize && (
+            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700">
+              <span>Cỡ chữ</span>
+              <div className="flex gap-1">
+                {(["sm", "md", "lg"] as const).map((sz) => (
+                  <button
+                    key={sz}
+                    type="button"
+                    onClick={() => onChangeFontSize(sz)}
+                    className={`rounded-md px-2 py-0.5 text-[11px] cursor-pointer ${
+                      fontSizeMode === sz
+                        ? `${theme.accentBg} text-white`
+                        : "bg-white text-slate-600 border border-slate-200"
+                    }`}
+                  >
+                    {sz === "sm" ? "Nhỏ" : sz === "md" ? "Vừa" : "Lớn"}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <button
             type="button"
             onClick={toggleSfx}

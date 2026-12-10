@@ -149,31 +149,31 @@ const SKILLS = [
     icon: Headphones,
     title: "Nghe hiểu (Listening Lab)",
     color: "bg-sky-500",
-    desc: "24 bài nghe chuẩn GDPT 2018 (8 bài/cấp), chọn Anh-Mỹ/Anh-Anh, chỉnh tốc độ 0.75x–1.25x, điền từ, Dictation & huy hiệu hoàn thành.",
+    desc: "30 bài nghe chuẩn GDPT 2018 (10 bài/cấp), chọn Anh-Mỹ/Anh-Anh, chỉnh tốc độ 0.75x–1.25x, điền từ, Dictation & huy hiệu hoàn thành.",
   },
   {
     icon: Mic,
     title: "Nói & Phát âm (Speaking Studio)",
     color: "bg-rose-500",
-    desc: "24 bài Phonics, nguyên âm Magic E, trọng âm & phản biện; thu âm WAV 16kHz kèm sóng âm, nghe Shadowing và chỉ lỗi âm cuối.",
+    desc: "30 bài Phonics Chants, nguyên âm Magic E, nối âm & bảo vệ nghiên cứu; thu âm WAV 16kHz kèm sóng âm & tự lưu từ sai vào Sổ tay Lỗi.",
   },
   {
     icon: BookOpen,
     title: "Đọc hiểu tương tác (Reading)",
     color: "bg-emerald-500",
-    desc: "24 bài đọc song ngữ + Focus Mode, bấm vào bất kỳ từ nào để nghe phát âm, tra nghĩa tiếng Việt, lưu SRS hoặc nhờ AI tạo bài đọc mới.",
+    desc: "30 bài đọc song ngữ + truyện phân nhánh + Focus Mode, bấm tra từ tại chỗ, lưu SRS hoặc nhờ AI tạo bài đọc mới.",
   },
   {
     icon: PenTool,
     title: "Viết luận (Writing Coach)",
     color: "bg-amber-500",
-    desc: "24 đề phân cấp từ viết câu ngắn đến mô tả biểu đồ & luận B2, chấm 4 tiêu chí rubric, gạch sửa lỗi ngữ pháp và gợi ý paraphrase.",
+    desc: "27 đề phân cấp từ viết câu ngắn đến Formal Letter & luận B2+, chấm 4 tiêu chí rubric, lưu lỗi vào Sổ tay Ôn tập & nâng cấp từ.",
   },
   {
     icon: MessageCircle,
-    title: "Lộ trình 6 Chặng, Đánh giá & SRS",
+    title: "Mini-Games, Lộ trình & Đánh giá",
     color: "bg-violet-600",
-    desc: "Bản đồ Lộ trình 6 chặng/cấp, Biểu đồ Radar năng lực 6 trục + Báo cáo Phụ huynh HTML/PDF, 24 kịch bản Giao tiếp AI & SRS 3 chế độ.",
+    desc: "3 Mini-Games (Ghép từ, Xếp câu, Nghe 60s), Xưởng Mascot, Lộ trình 6 Chặng + Thử thách Tốt nghiệp, Biểu đồ Xu hướng & Sổ tay Lỗi → SRS.",
   },
 ];
 
@@ -184,7 +184,7 @@ const AI_PROVIDERS = [
     badgeCls: "bg-emerald-100 text-emerald-800",
     cost: "0 đ (Không cần API Key)",
     voice: "VieNeu-TTS 48kHz (25 giọng) hoặc Web Speech TTS + Phân tích ngữ âm cục bộ",
-    bestFor: "Cài xong học ngay 120 bài học mẫu, lộ trình 6 chặng, đánh giá năng lực & hội thoại đa lượt an toàn.",
+    bestFor: "Cài xong học ngay 144 bài học mẫu, 3 Mini-Games, lộ trình 6 chặng, đánh giá năng lực & hội thoại đa lượt.",
   },
   {
     name: "Google Gemini",
@@ -215,7 +215,7 @@ const AI_PROVIDERS = [
 const FAQS = [
   {
     q: "Phần mềm có hoạt động khi không có Internet hoặc chưa có API Key không?",
-    a: "Có. BrightPath English AI v1.3.0 tích hợp sẵn 120 bài học chuẩn K-12 cho cả Cấp 1–2–3 (8 bài cho mỗi kỹ năng Nghe, Nói, Đọc, Viết, Giao tiếp mỗi cấp), Lộ trình học 6 Chặng, 3 đề Đánh giá Năng lực Tổng hợp + 15 câu Placement Test, sổ tay SRS 3 chế độ và báo cáo phụ huynh — hoạt động mượt trên cả Windows Desktop và Mobile Web / PWA (/app/).",
+    a: "Có. BrightPath English AI v1.4.0 tích hợp sẵn 144 bài học chuẩn K-12 (48 bài/cấp: 10 Nghe, 10 Nói, 10 Đọc, 9 Viết, 9 Giao tiếp mỗi cấp), 3 Mini-Games tương tác, Xưởng phụ kiện Mascot, 3 đề Đánh giá Năng lực 10 câu + Biểu đồ Xu hướng tiến bộ, Sổ tay Lỗi → SRS và báo cáo phụ huynh — hoạt động mượt trên cả Windows Desktop và Mobile Web / PWA (/app/).",
   },
   {
     q: "Dữ liệu học tập và API Key của gia đình có an toàn không?",
@@ -454,8 +454,8 @@ export function App() {
               key={lv}
               onClick={() => setActiveLevel(lv)}
               className={`rounded-2xl px-5 py-2.5 text-sm font-bold transition cursor-pointer ${activeLevel === lv
-                  ? "bg-slate-900 text-white shadow-md"
-                  : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                ? "bg-slate-900 text-white shadow-md"
+                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
                 }`}
             >
               {LEVEL_DATA[lv].badge}

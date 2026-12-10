@@ -125,6 +125,7 @@ export function RoleplayChat({
   const [summary, setSummary] = useState<RoleplaySessionSummary | null>(null);
   const [evaluatingSession, setEvaluatingSession] = useState(false);
   const [savedPhraseMap, setSavedPhraseMap] = useState<Record<string, boolean>>({});
+  const [savedChatMistake, setSavedChatMistake] = useState<Record<string, boolean>>({});
 
   const recorderRef = useRef<WavMicRecorder | null>(null);
   const speechRecRef = useRef<ParallelSpeechTranscriber | null>(null);
@@ -909,11 +910,30 @@ export function RoleplayChat({
                   {(m.correctedEn || m.nativeUpgradeEn || m.pronunciationNoteVi || m.feedbackVi) && (
                     <div className="mt-2.5 space-y-1.5 border-t border-slate-100 pt-2 text-xs">
                       {m.correctedEn && (
-                        <div className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-rose-900">
-                          ✏️ <strong>Chỉnh ngữ pháp:</strong>{" "}
-                          <span className="font-semibold text-emerald-800">
-                            {m.correctedEn}
+                        <div className="flex items-center justify-between gap-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-rose-900">
+                          <span>
+                            ✏️ <strong>Chỉnh ngữ pháp:</strong>{" "}
+                            <span className="font-semibold text-emerald-800">
+                              {m.correctedEn}
+                            </span>
                           </span>
+                          <button
+                            type="button"
+                            disabled={Boolean(savedChatMistake[m.id])}
+                            onClick={async () => {
+                              await api.addMistakeNote({
+                                profileId: profile.id,
+                                sourceSkill: "roleplay",
+                                itemText: m.correctedEn!,
+                                correctionText: m.nativeUpgradeEn ?? m.correctedEn!,
+                                noteVi: m.feedbackVi ?? "Mẫu câu cần nhớ khi giao tiếp AI.",
+                              });
+                              setSavedChatMistake((prev) => ({ ...prev, [m.id]: true }));
+                            }}
+                            className="shrink-0 rounded bg-white px-2 py-0.5 text-[11px] font-bold text-rose-800 border border-rose-200 hover:bg-rose-100 disabled:opacity-60 cursor-pointer"
+                          >
+                            {savedChatMistake[m.id] ? "✓ Đã lưu" : "+ Lưu câu sửa"}
+                          </button>
                         </div>
                       )}
                       {m.nativeUpgradeEn && (

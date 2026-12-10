@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  Award,
   BookOpen,
   CheckCircle2,
   Compass,
@@ -13,10 +14,17 @@ import {
   Sparkles,
   Star,
   Unlock,
+  X,
 } from "lucide-react";
 import { api } from "../services/api";
-import { computeLearningPath, getFreeExploreKey } from "../services/learningPath";
-import { playClickPop } from "../services/sfx";
+import {
+  buildUnitCheckpointQuestions,
+  computeLearningPath,
+  getFreeExploreKey,
+  type ComputedLearningUnit,
+  type UnitCheckpointQuestion,
+} from "../services/learningPath";
+import { playCelebrationChime, playClickPop, playTryAgainTone } from "../services/sfx";
 import { LEVEL_THEMES } from "../theme";
 import type { LessonProgressItem, LessonRecord, SchoolLevel, SkillKind, StudentProfile } from "../types";
 
@@ -24,6 +32,7 @@ interface LearningPathViewProps {
   profile: StudentProfile;
   onOpenLesson: (skill: SkillKind, lessonId: string) => void;
   onNavigateTab: (tab: "placement" | "assessment") => void;
+  onProfileUpdated?: (p: StudentProfile) => void;
 }
 
 const SKILL_BADGE: Record<
@@ -41,12 +50,18 @@ export function LearningPathView({
   profile,
   onOpenLesson,
   onNavigateTab,
+  onProfileUpdated,
 }: LearningPathViewProps) {
   const theme = LEVEL_THEMES[profile.schoolLevel] ?? LEVEL_THEMES.cap1;
   const [viewLevel, setViewLevel] = useState<SchoolLevel>(profile.schoolLevel);
   const [lessons, setLessons] = useState<LessonRecord[]>([]);
   const [progress, setProgress] = useState<LessonProgressItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [checkpointUnit, setCheckpointUnit] = useState<ComputedLearningUnit | null>(null);
+  const [checkpointQs, setCheckpointQs] = useState<UnitCheckpointQuestion[]>([]);
+  const [checkpointAns, setCheckpointAns] = useState<Record<string, number>>({});
+  const [checkpointSubmitted, setCheckpointSubmitted] = useState(false);
+  const [checkpointScoreMsg, setCheckpointScoreMsg] = useState<string | null>(null);
   const [freeExplore, setFreeExplore] = useState<boolean>(() => {
     try {
       return localStorage.getItem(getFreeExploreKey(profile.id)) === "true";
@@ -96,6 +111,43 @@ export function LearningPathView({
       localStorage.setItem(getFreeExploreKey(profile.id), next ? "true" : "false");
     } catch {
       // ignore storage errors
+    }
+  };
+
+  const openUnitCheckpoint = (unit: ComputedLearningUnit) => {
+    playClickPop();
+    const qs = buildUnitCheckpointQuestions(unit.steps.map((s) => s.lesson));
+    setCheckpointUnit(unit);
+    setCheckpointQs(qs);
+    setCheckpointAns({});
+    setCheckpointSubmitted(false);
+    setCheckpointScoreMsg(null);
+  };
+
+  const submitUnitCheckpoint = async () => {
+    if (!checkpointUnit || checkpointQs.length === 0) return;
+    setCheckpointSubmitted(true);
+    const correct = checkpointQs.filter((q) => checkpointAns[q.id] === q.correctIndex).length;
+    const pct = Math.round((correct / checkpointQs.length) * 100);
+    const xp = Math.max(20, correct * 10);
+    if (pct >= 75) playCelebrationChime();
+    else playTryAgainTone();
+    setCheckpointScoreMsg(
+      `Bạn đạt ${correct}/${checkpointQs.length} câu (${pct}%) và nhận +${xp} XP cho ${checkpointUnit.titleVi}!`
+    );
+    try {
+      const updated = await api.recordActivity({
+        profileId: profile.id,
+        skill: "reading",
+        lessonId: checkpointUnit.id,
+        title: `Tốt nghiệp ${checkpointUnit.titleVi}`,
+        score: pct,
+        xpEarned: xp,
+        durationSeconds: 180,
+      });
+      onProfileUpdated?.(updated);
+    } catch (err) {
+      console.error(err);
     }
   };
 
@@ -250,17 +302,27 @@ export function LearningPathView({
                     {unit.completedCount}/{unit.totalCount} bài ({unit.progressPercent}%)
                   </span>
                   {unit.unlocked && unit.nextLesson && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playClickPop();
-                        onOpenLesson(unit.nextLesson!.skill, unit.nextLesson!.id);
-                      }}
-                      className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl ${theme.accentBg} ${theme.accentBgHover} px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer`}
-                    >
-                      <Play className="h-3.5 w-3.5" />
-                      Học bài tiếp
-                    </button>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openUnitCheckpoint(unit)}
+                        className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                      >
+                        <Award className="h-3.5 w-3.5 text-amber-600" />
+                        Tốt nghiệp Chặng
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playClickPop();
+                          onOpenLesson(unit.nextLesson!.skill, unit.nextLesson!.id);
+                        }}
+                        className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl ${theme.accentBg} ${theme.accentBgHover} px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer`}
+                      >
+                        <Play className="h-3.5 w-3.5" />
+                        Học bài tiếp
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>
@@ -346,6 +408,96 @@ export function LearningPathView({
             >
               Mở Đánh giá Năng lực →
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Unit Checkpoint Modal */}
+      {checkpointUnit && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+          onClick={() => setCheckpointUnit(null)}
+        >
+          <div
+            className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-amber-700">
+                  <Award className="h-4 w-4" /> Thử thách Tốt nghiệp Chặng
+                </div>
+                <h3 className="mt-1 text-lg font-extrabold text-slate-900">
+                  {checkpointUnit.titleVi}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCheckpointUnit(null)}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-700 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {checkpointScoreMsg && (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-bold text-emerald-900">
+                {checkpointScoreMsg}
+              </div>
+            )}
+
+            <div className="space-y-4">
+              {checkpointQs.map((q, qi) => (
+                <div key={q.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+                  <div className="text-[11px] font-bold uppercase text-slate-400">
+                    Câu {qi + 1}/{checkpointQs.length} • Từ bài: {q.sourceLessonTitle}
+                  </div>
+                  <div className="text-sm font-bold text-slate-900">{q.prompt}</div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {q.options.map((opt, oi) => {
+                      const picked = checkpointAns[q.id] === oi;
+                      let cls = "border-slate-200 bg-white hover:bg-slate-100";
+                      if (checkpointSubmitted) {
+                        if (oi === q.correctIndex) cls = "border-emerald-400 bg-emerald-50 text-emerald-900";
+                        else if (picked) cls = "border-rose-400 bg-rose-50 text-rose-900";
+                      } else if (picked) {
+                        cls = "border-amber-500 bg-amber-50 text-amber-950";
+                      }
+                      return (
+                        <button
+                          key={oi}
+                          type="button"
+                          disabled={checkpointSubmitted}
+                          onClick={() => {
+                            playClickPop();
+                            setCheckpointAns((prev) => ({ ...prev, [q.id]: oi }));
+                          }}
+                          className={`rounded-xl border p-2.5 text-left text-xs font-semibold cursor-pointer ${cls}`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {checkpointSubmitted && (
+                    <p className="text-xs text-slate-600">💡 {q.explanationVi}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {!checkpointSubmitted && checkpointQs.length > 0 && (
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={Object.keys(checkpointAns).length < checkpointQs.length}
+                  onClick={() => void submitUnitCheckpoint()}
+                  className="min-h-[42px] rounded-xl bg-amber-500 px-5 py-2 text-sm font-bold text-white hover:bg-amber-600 disabled:opacity-50 cursor-pointer"
+                >
+                  Nộp Thử thách ({Object.keys(checkpointAns).length}/{checkpointQs.length})
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

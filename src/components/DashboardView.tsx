@@ -1,11 +1,14 @@
+import { useEffect, useState } from "react";
 import {
   Award,
   BookOpen,
   CheckCircle2,
   Compass,
   Flame,
+  Gamepad2,
   Headphones,
   Layers,
+  Lock,
   Map as MapIcon,
   MessageCircle,
   Mic,
@@ -15,14 +18,18 @@ import {
   Target,
   Timer,
   TrendingUp,
+  X,
 } from "lucide-react";
+import { api } from "../services/api";
+import { playCelebrationChime, playClickPop } from "../services/sfx";
 import { LEVEL_THEMES } from "../theme";
-import type { CompetencyReport, ProgressOverview, StudentProfile } from "../types";
-import { MascotCompanion } from "./MascotCompanion";
+import type { CompetencyReport, MascotProfileConfig, ProgressOverview, StudentProfile } from "../types";
+import { MASCOT_ACCESSORIES, MascotCompanion } from "./MascotCompanion";
 
 export type ActiveTab =
   | "dashboard"
   | "path"
+  | "games"
   | "assessment"
   | "placement"
   | "listening"
@@ -99,6 +106,36 @@ export function DashboardView({
   onNavigate,
 }: DashboardViewProps) {
   const theme = LEVEL_THEMES[profile.schoolLevel] ?? LEVEL_THEMES.cap1;
+  const [mascotCfg, setMascotCfg] = useState<MascotProfileConfig | null>(null);
+  const [wardrobeOpen, setWardrobeOpen] = useState(false);
+
+  useEffect(() => {
+    api.getMascotConfig(profile.id).then(setMascotCfg).catch(console.error);
+  }, [profile.id]);
+
+  const currentXp = overview?.profile.xp ?? profile.xp;
+  const currentStreak = overview?.profile.streakDays ?? profile.streakDays;
+
+  const isAccessoryUnlocked = (reqXp: number, reqStreak?: number) =>
+    currentXp >= reqXp && currentStreak >= (reqStreak ?? 0);
+
+  const handleEquipAccessory = async (accId: string) => {
+    const unlockedSet = new Set(mascotCfg?.unlockedAccessories ?? ["none"]);
+    MASCOT_ACCESSORIES.forEach((a) => {
+      if (isAccessoryUnlocked(a.requiredXp, a.requiredStreak)) {
+        unlockedSet.add(a.id);
+      }
+    });
+    unlockedSet.add(accId);
+    const saved = await api.saveMascotConfig({
+      profileId: profile.id,
+      equippedAccessory: accId,
+      unlockedAccessories: Array.from(unlockedSet),
+      themeAccent: mascotCfg?.themeAccent ?? "default",
+    });
+    setMascotCfg(saved);
+    playCelebrationChime();
+  };
 
   const getSkillStat = (key: string) =>
     overview?.skillStats.find((s) => s.skill === key) ?? {
@@ -167,9 +204,14 @@ export function DashboardView({
             <MascotCompanion
               schoolLevel={profile.schoolLevel}
               studentName={profile.name}
-              streakDays={overview?.profile.streakDays ?? profile.streakDays}
-              xp={overview?.profile.xp ?? profile.xp}
+              streakDays={currentStreak}
+              xp={currentXp}
               mood={(competency?.dailyQuests.filter((q) => q.completed).length ?? 0) >= 2 ? "celebrating" : "happy"}
+              accessory={mascotCfg?.equippedAccessory ?? "none"}
+              onOpenWardrobe={() => {
+                playClickPop();
+                setWardrobeOpen(true);
+              }}
             />
             <div className="flex flex-wrap gap-2">
               <button
@@ -178,6 +220,13 @@ export function DashboardView({
               >
                 <MapIcon className="h-4 w-4 text-sky-600" />
                 Lộ trình học
+              </button>
+              <button
+                onClick={() => onNavigate("games")}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-300 px-3.5 py-2 text-xs font-extrabold text-slate-950 shadow-sm transition hover:bg-amber-200 cursor-pointer"
+              >
+                <Gamepad2 className="h-4 w-4 text-violet-700" />
+                Mini-Games
               </button>
               <button
                 onClick={() => onNavigate("assessment")}
@@ -519,6 +568,80 @@ export function DashboardView({
           )}
         </div>
       </div>
+
+      {/* Mascot Wardrobe Modal */}
+      {wardrobeOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+          onClick={() => setWardrobeOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-lg font-extrabold text-slate-900">
+                  🎨 Xưởng Phụ kiện Mascot (Phần thưởng Học tập)
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Tích lũy XP & chuỗi ngày học để mở khóa miễn phí phụ kiện cho bạn đồng hành!
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWardrobeOpen(false)}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-700 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {MASCOT_ACCESSORIES.map((acc) => {
+                const unlocked = isAccessoryUnlocked(acc.requiredXp, acc.requiredStreak);
+                const equipped = (mascotCfg?.equippedAccessory ?? "none") === acc.id;
+                return (
+                  <button
+                    key={acc.id}
+                    type="button"
+                    disabled={!unlocked}
+                    onClick={() => void handleEquipAccessory(acc.id)}
+                    className={`flex items-center justify-between gap-2 rounded-2xl border p-3 text-left transition ${
+                      equipped
+                        ? "border-sky-500 bg-sky-50 ring-2 ring-sky-200 cursor-pointer"
+                        : unlocked
+                          ? "border-slate-200 bg-white hover:border-sky-300 cursor-pointer"
+                          : "border-slate-200 bg-slate-50 opacity-70 cursor-not-allowed"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-2xl">{acc.emoji}</span>
+                      <div>
+                        <div className="text-xs font-extrabold text-slate-900">{acc.labelVi}</div>
+                        <div className="text-[10px] text-slate-500">
+                          {acc.requiredXp === 0
+                            ? "Có sẵn từ đầu"
+                            : `Mở khi đạt ${acc.requiredXp} XP${acc.requiredStreak ? ` + ${acc.requiredStreak} ngày` : ""}`}
+                        </div>
+                      </div>
+                    </div>
+                    {equipped ? (
+                      <span className="rounded-full bg-sky-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                        Đang đeo
+                      </span>
+                    ) : !unlocked ? (
+                      <Lock className="h-4 w-4 text-slate-400 shrink-0" />
+                    ) : (
+                      <span className="text-[11px] font-bold text-emerald-700">Đeo ngay</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

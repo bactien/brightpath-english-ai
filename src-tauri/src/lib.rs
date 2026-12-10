@@ -69,6 +69,11 @@ pub fn run() {
             commands::submit_assessment,
             commands::list_assessment_attempts,
             commands::get_competency_report,
+            commands::add_mistake_note,
+            commands::list_mistake_notes,
+            commands::resolve_mistake_note,
+            commands::get_mascot_config,
+            commands::save_mascot_config,
         ])
         .run(tauri::generate_context!())
         .expect("Lỗi khi khởi chạy BrightPath English AI");

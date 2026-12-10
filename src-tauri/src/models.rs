@@ -319,6 +319,10 @@ pub struct ProfileExportBundle {
     pub writing_submissions: Vec<WritingSubmissionRecord>,
     #[serde(default)]
     pub assessment_attempts: Vec<AssessmentAttemptRecord>,
+    #[serde(default)]
+    pub mistake_notes: Vec<MistakeNoteRecord>,
+    #[serde(default)]
+    pub competency_snapshots: Vec<CompetencySnapshot>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -611,6 +615,53 @@ pub struct SkillDiagnosticItem {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct MistakeNoteRecord {
+    pub id: String,
+    pub profile_id: String,
+    pub source_skill: String,
+    pub item_text: String,
+    pub correction_text: String,
+    pub note_vi: String,
+    pub resolved: bool,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AddMistakeNoteInput {
+    pub profile_id: String,
+    pub source_skill: String,
+    pub item_text: String,
+    pub correction_text: String,
+    pub note_vi: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompetencySnapshot {
+    pub id: String,
+    pub profile_id: String,
+    pub overall_score: i32,
+    pub listening_score: i32,
+    pub speaking_score: i32,
+    pub reading_score: i32,
+    pub writing_score: i32,
+    pub roleplay_score: i32,
+    pub vocab_score: i32,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MascotProfileConfig {
+    pub profile_id: String,
+    pub equipped_accessory: String,
+    pub unlocked_accessories: Vec<String>,
+    pub theme_accent: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CompetencyReport {
     pub profile: StudentProfile,
     pub overall_score: i32,
@@ -624,4 +675,12 @@ pub struct CompetencyReport {
     pub daily_quests: Vec<DailyQuestItem>,
     pub achievements: Vec<AchievementBadge>,
     pub parent_summary_vi: String,
+    #[serde(default)]
+    pub snapshots: Vec<CompetencySnapshot>,
+    #[serde(default)]
+    pub recent_mistakes: Vec<MistakeNoteRecord>,
+    #[serde(default)]
+    pub vietnamese_error_summary: Vec<String>,
+    #[serde(default)]
+    pub seven_day_plan_vi: Vec<String>,
 }

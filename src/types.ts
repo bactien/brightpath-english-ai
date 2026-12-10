@@ -173,6 +173,8 @@ export interface ProfileExportBundle {
   activityLogs: ActivityLog[];
   writingSubmissions: WritingSubmissionRecord[];
   assessmentAttempts?: AssessmentAttemptRecord[];
+  mistakeNotes?: MistakeNoteRecord[];
+  competencySnapshots?: CompetencySnapshot[];
 }
 
 export interface ProgressOverview {
@@ -404,6 +406,45 @@ export interface SkillDiagnosticItem {
   recommendedLessonTitle: string | null;
 }
 
+export interface MistakeNoteRecord {
+  id: string;
+  profileId: string;
+  sourceSkill: string;
+  itemText: string;
+  correctionText: string;
+  noteVi: string;
+  resolved: boolean;
+  createdAt: string;
+}
+
+export interface AddMistakeNoteInput {
+  profileId: string;
+  sourceSkill: string;
+  itemText: string;
+  correctionText: string;
+  noteVi: string;
+}
+
+export interface CompetencySnapshot {
+  id: string;
+  profileId: string;
+  overallScore: number;
+  listeningScore: number;
+  speakingScore: number;
+  readingScore: number;
+  writingScore: number;
+  roleplayScore: number;
+  vocabScore: number;
+  createdAt: string;
+}
+
+export interface MascotProfileConfig {
+  profileId: string;
+  equippedAccessory: string;
+  unlockedAccessories: string[];
+  themeAccent: string;
+}
+
 export interface CompetencyReport {
   profile: StudentProfile;
   overallScore: number;
@@ -417,4 +458,8 @@ export interface CompetencyReport {
   dailyQuests: DailyQuestItem[];
   achievements: AchievementBadge[];
   parentSummaryVi: string;
+  snapshots?: CompetencySnapshot[];
+  recentMistakes?: MistakeNoteRecord[];
+  vietnameseErrorSummary?: string[];
+  sevenDayPlanVi?: string[];
 }

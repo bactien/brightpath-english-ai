@@ -37,6 +37,7 @@ export function WritingCoach({ profile, initialLessonId, onProfileUpdated }: Wri
   const [feedback, setFeedback] = useState<WritingFeedback | null>(null);
   const [history, setHistory] = useState<WritingSubmissionRecord[]>([]);
   const [focusMode, setFocusMode] = useState(false);
+  const [savedMistakes, setSavedMistakes] = useState<Record<number, boolean>>({});
   const [progressMap, setProgressMap] = useState<Record<string, LessonProgressItem>>({});
 
   const refreshProgress = () => {
@@ -297,19 +298,38 @@ export function WritingCoach({ profile, initialLessonId, onProfileUpdated }: Wri
                     {feedback.corrections.map((c, idx) => (
                       <div
                         key={idx}
-                        className="rounded-xl border border-rose-200 bg-rose-50/50 p-3 text-xs space-y-1"
+                        className="rounded-xl border border-rose-200 bg-rose-50/50 p-3 text-xs space-y-1.5"
                       >
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded bg-rose-100 px-1.5 py-0.5 font-bold text-rose-800">
-                            {c.errorType}
-                          </span>
-                          <span className="line-through text-rose-700 font-medium">
-                            {c.original}
-                          </span>
-                          <span>→</span>
-                          <span className="font-bold text-emerald-700">
-                            {c.corrected}
-                          </span>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded bg-rose-100 px-1.5 py-0.5 font-bold text-rose-800">
+                              {c.errorType}
+                            </span>
+                            <span className="line-through text-rose-700 font-medium">
+                              {c.original}
+                            </span>
+                            <span>→</span>
+                            <span className="font-bold text-emerald-700">
+                              {c.corrected}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={Boolean(savedMistakes[idx])}
+                            onClick={async () => {
+                              await api.addMistakeNote({
+                                profileId: profile.id,
+                                sourceSkill: "writing",
+                                itemText: c.original,
+                                correctionText: c.corrected,
+                                noteVi: `${c.errorType}: ${c.explanationVi}`,
+                              });
+                              setSavedMistakes((prev) => ({ ...prev, [idx]: true }));
+                            }}
+                            className="rounded-lg border border-rose-200 bg-white px-2 py-0.5 text-[11px] font-bold text-rose-800 hover:bg-rose-100 disabled:opacity-60 cursor-pointer"
+                          >
+                            {savedMistakes[idx] ? "✓ Đã lưu Lỗi" : "+ Lưu vào Sổ tay Lỗi"}
+                          </button>
                         </div>
                         <p className="text-slate-700">{c.explanationVi}</p>
                       </div>

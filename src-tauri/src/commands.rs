@@ -1,13 +1,13 @@
 use crate::ai::AiService;
 use crate::db::Database;
 use crate::models::{
-    AddVocabInput, AiSettingsPublic, AssessmentAttemptRecord, BenchmarkAssessment,
-    ChatMessageRecord, CompetencyReport, CreateCustomRoleplayInput, CreateProfileInput,
-    LessonProgressItem, LessonRecord, PlacementQuestion, ProfileExportBundle, ProgressOverview,
-    PronunciationFeedback, ReadingWordLookup, RecordActivityInput, RoleplaySessionSummary,
-    RoleplayTurnInput, RoleplayTurnResponse, StudentProfile, SubmitAssessmentInput,
-    TtsAudioResponse, UpdateAiSettingsInput, VieneuVoiceInfo, VocabCard, WritingFeedback,
-    WritingSubmissionRecord,
+    AddMistakeNoteInput, AddVocabInput, AiSettingsPublic, AssessmentAttemptRecord,
+    BenchmarkAssessment, ChatMessageRecord, CompetencyReport, CreateCustomRoleplayInput,
+    CreateProfileInput, LessonProgressItem, LessonRecord, MascotProfileConfig, MistakeNoteRecord,
+    PlacementQuestion, ProfileExportBundle, ProgressOverview, PronunciationFeedback,
+    ReadingWordLookup, RecordActivityInput, RoleplaySessionSummary, RoleplayTurnInput,
+    RoleplayTurnResponse, StudentProfile, SubmitAssessmentInput, TtsAudioResponse,
+    UpdateAiSettingsInput, VieneuVoiceInfo, VocabCard, WritingFeedback, WritingSubmissionRecord,
 };
 use crate::seed::default_benchmark_assessments;
 use std::sync::Mutex;
@@ -563,5 +563,48 @@ pub fn get_competency_report(
 ) -> Result<CompetencyReport, String> {
     let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
     db.get_competency_report(&profile_id)
+}
+
+#[tauri::command]
+pub fn add_mistake_note(
+    state: State<'_, AppState>,
+    input: AddMistakeNoteInput,
+) -> Result<MistakeNoteRecord, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.add_mistake_note(&input)
+}
+
+#[tauri::command]
+pub fn list_mistake_notes(
+    state: State<'_, AppState>,
+    profile_id: String,
+    include_resolved: Option<bool>,
+) -> Result<Vec<MistakeNoteRecord>, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.list_mistake_notes(&profile_id, include_resolved.unwrap_or(false))
+}
+
+#[tauri::command]
+pub fn resolve_mistake_note(state: State<'_, AppState>, note_id: String) -> Result<(), String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.resolve_mistake_note(&note_id)
+}
+
+#[tauri::command]
+pub fn get_mascot_config(
+    state: State<'_, AppState>,
+    profile_id: String,
+) -> Result<MascotProfileConfig, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.get_mascot_config(&profile_id)
+}
+
+#[tauri::command]
+pub fn save_mascot_config(
+    state: State<'_, AppState>,
+    config: MascotProfileConfig,
+) -> Result<MascotProfileConfig, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.save_mascot_config(&config)
 }
 

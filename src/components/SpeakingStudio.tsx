@@ -60,6 +60,7 @@ export function SpeakingStudio({
   const [analyzing, setAnalyzing] = useState(false);
   const [feedback, setFeedback] = useState<PronunciationFeedback | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [savedWeakMsg, setSavedWeakMsg] = useState<string | null>(null);
 
   const recorderRef = useRef<WavMicRecorder | null>(null);
   const [progressMap, setProgressMap] = useState<Record<string, LessonProgressItem>>({});
@@ -156,6 +157,21 @@ export function SpeakingStudio({
       setFeedback(fb);
       if (fb.accuracyScore >= 75) playCelebrationChime();
       else playTryAgainTone();
+
+      const weakWords = fb.wordScores
+        .filter((w) => w.status === "missing" || w.status === "close")
+        .slice(0, 2);
+      for (const w of weakWords) {
+        api
+          .addMistakeNote({
+            profileId: profile.id,
+            sourceSkill: "speaking",
+            itemText: w.word,
+            correctionText: currentSentence.ipa,
+            noteVi: w.tipVi ?? currentSentence.focusTipVi,
+          })
+          .catch(() => undefined);
+      }
       if (fb.transcript && !transcriptInput.trim()) {
         setTranscriptInput(fb.transcript);
       }
@@ -492,22 +508,54 @@ export function SpeakingStudio({
                       ({feedback.providerUsed})
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void speakText(
-                        `${feedback.encouragementVi}. ${feedback.vietnameseTips.join(". ")}`,
-                        {
-                          lang: "vi",
-                          kidEmotionCue: profile.schoolLevel === "cap1",
-                        }
-                      )
-                    }
-                    className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-indigo-800 border border-indigo-200 hover:bg-indigo-100 cursor-pointer"
-                  >
-                    <Volume2 className="h-3.5 w-3.5" /> Nghe nhận xét
-                  </button>
+                  <div className="flex shrink-0 flex-wrap gap-1.5">
+                    {feedback.wordScores.some((w) => w.status !== "exact") && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const targetWord = feedback.wordScores.find((w) => w.status !== "exact");
+                          if (!targetWord || !currentSentence) return;
+                          try {
+                            await api.addVocabCard({
+                              profileId: profile.id,
+                              word: targetWord.word,
+                              phonetic: currentSentence.ipa,
+                              meaningVi: currentSentence.meaningVi,
+                              partOfSpeech: "phrase",
+                              exampleEn: currentSentence.text,
+                              exampleVi: currentSentence.meaningVi,
+                              schoolLevel: profile.schoolLevel,
+                            });
+                            setSavedWeakMsg(`Đã lưu "${targetWord.word}" vào Sổ tay SRS!`);
+                          } catch (err) {
+                            setSavedWeakMsg(String(err));
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer"
+                      >
+                        + Lưu từ khó vào SRS
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void speakText(
+                          `${feedback.encouragementVi}. ${feedback.vietnameseTips.join(". ")}`,
+                          {
+                            lang: "vi",
+                            kidEmotionCue: profile.schoolLevel === "cap1",
+                          }
+                        )
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-indigo-800 border border-indigo-200 hover:bg-indigo-100 cursor-pointer"
+                    >
+                      <Volume2 className="h-3.5 w-3.5" /> Nghe nhận xét
+                    </button>
+                  </div>
                 </div>
+                {savedWeakMsg && (
+                  <p className="text-xs font-bold text-emerald-700">{savedWeakMsg}</p>
+                )}
               </div>
             ) : (
               <div className="mt-10 text-center text-sm text-slate-500 space-y-2">
