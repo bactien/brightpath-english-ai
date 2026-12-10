@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Compass, RotateCcw, Sparkles, XCircle } from "lucide-react";
 import { api } from "../services/api";
+import { playCelebrationChime } from "../services/sfx";
 import { LEVEL_THEMES } from "../theme";
 import type { PlacementQuestion, SchoolLevel, StudentProfile } from "../types";
 
@@ -36,21 +37,22 @@ export function PlacementTestView({
     const c2 = questions.filter((q) => q.targetLevel === "cap2" && answers[q.id] === q.correctIndex).length;
     const c3 = questions.filter((q) => q.targetLevel === "cap3" && answers[q.id] === q.correctIndex).length;
 
-    if (c3 >= 2 && totalCorrect >= 7) {
+    if (c3 >= 3 && totalCorrect >= 10) {
       return { level: "cap3", cefr: "B2", label: "Cấp 3 • Trình độ B2" };
     }
-    if ((c2 >= 2 && totalCorrect >= 5) || c3 >= 1) {
-      return { level: "cap2", cefr: totalCorrect >= 6 ? "B1" : "A2", label: `Cấp 2 • Trình độ ${totalCorrect >= 6 ? "B1" : "A2"}` };
+    if ((c2 >= 3 && totalCorrect >= 7) || c3 >= 2) {
+      return { level: "cap2", cefr: totalCorrect >= 9 ? "B1" : "A2", label: `Cấp 2 • Trình độ ${totalCorrect >= 9 ? "B1" : "A2"}` };
     }
     return {
       level: "cap1",
-      cefr: c1 >= 2 ? "A1" : "Pre-A1",
-      label: `Cấp 1 • Trình độ ${c1 >= 2 ? "A1" : "Pre-A1"}`,
+      cefr: c1 >= 3 ? "A1" : "Pre-A1",
+      label: `Cấp 1 • Trình độ ${c1 >= 3 ? "A1" : "Pre-A1"}`,
     };
   };
 
   const handleSubmit = async () => {
     setSubmitted(true);
+    playCelebrationChime();
     const score = questions.length > 0 ? Math.round((totalCorrect / questions.length) * 100) : 0;
     try {
       const updated = await api.recordActivity({
@@ -99,7 +101,7 @@ export function PlacementTestView({
               Kiểm tra xếp lớp nhanh K-12 (Placement Test)
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              9 câu hỏi phân tầng từ Cấp 1 (Pre-A1/A1) → Cấp 2 (A2/B1) → Cấp 3 (B1/B2) giúp AI gợi ý lộ trình học chuẩn xác.
+              {questions.length || 15} câu hỏi phân tầng từ Cấp 1 (Pre-A1/A1) → Cấp 2 (A2/B1) → Cấp 3 (B1/B2) giúp AI gợi ý lộ trình học chuẩn xác.
             </p>
           </div>
           {submitted && (

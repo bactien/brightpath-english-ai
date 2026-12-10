@@ -149,31 +149,31 @@ const SKILLS = [
     icon: Headphones,
     title: "Nghe hiểu (Listening Lab)",
     color: "bg-sky-500",
-    desc: "21 bài nghe chuẩn GDPT 2018 (7 bài/cấp), chọn Anh-Mỹ/Anh-Anh, chỉnh tốc độ 0.75x–1.25x, điền từ, Dictation & đánh dấu bài đã hoàn thành.",
+    desc: "24 bài nghe chuẩn GDPT 2018 (8 bài/cấp), chọn Anh-Mỹ/Anh-Anh, chỉnh tốc độ 0.75x–1.25x, điền từ, Dictation & huy hiệu hoàn thành.",
   },
   {
     icon: Mic,
     title: "Nói & Phát âm (Speaking Studio)",
     color: "bg-rose-500",
-    desc: "18 bài Phonics, cụm phụ âm, trọng âm & phản biện; thu âm WAV 16kHz kèm sóng âm, nghe Shadowing và chỉ lỗi âm cuối của học sinh Việt Nam.",
+    desc: "24 bài Phonics, nguyên âm Magic E, trọng âm & phản biện; thu âm WAV 16kHz kèm sóng âm, nghe Shadowing và chỉ lỗi âm cuối.",
   },
   {
     icon: BookOpen,
     title: "Đọc hiểu tương tác (Reading)",
     color: "bg-emerald-500",
-    desc: "21 bài đọc song ngữ kèm từ điển tại chỗ: bấm vào bất kỳ từ nào để nghe phát âm, tra nghĩa tiếng Việt, lưu SRS hoặc nhờ AI tạo bài đọc mới.",
+    desc: "24 bài đọc song ngữ + Focus Mode, bấm vào bất kỳ từ nào để nghe phát âm, tra nghĩa tiếng Việt, lưu SRS hoặc nhờ AI tạo bài đọc mới.",
   },
   {
     icon: PenTool,
     title: "Viết luận (Writing Coach)",
     color: "bg-amber-500",
-    desc: "18 đề phân cấp từ viết câu ngắn đến mô tả biểu đồ & luận B2, chấm 4 tiêu chí rubric, gạch sửa lỗi ngữ pháp và gợi ý paraphrase.",
+    desc: "24 đề phân cấp từ viết câu ngắn đến mô tả biểu đồ & luận B2, chấm 4 tiêu chí rubric, gạch sửa lỗi ngữ pháp và gợi ý paraphrase.",
   },
   {
     icon: MessageCircle,
-    title: "Giao tiếp AI & SRS 3 chế độ",
+    title: "Lộ trình 6 Chặng, Đánh giá & SRS",
     color: "bg-violet-600",
-    desc: "21 kịch bản chuẩn + tự tạo tình huống, Push-to-Talk, Rảnh tay VAD, Sổ tay SRS 3 chế độ (Lật thẻ, Trắc nghiệm, Chính tả) & đồng bộ JSON.",
+    desc: "Bản đồ Lộ trình 6 chặng/cấp, Biểu đồ Radar năng lực 6 trục + Báo cáo Phụ huynh HTML/PDF, 24 kịch bản Giao tiếp AI & SRS 3 chế độ.",
   },
 ];
 
@@ -184,7 +184,7 @@ const AI_PROVIDERS = [
     badgeCls: "bg-emerald-100 text-emerald-800",
     cost: "0 đ (Không cần API Key)",
     voice: "VieNeu-TTS 48kHz (25 giọng) hoặc Web Speech TTS + Phân tích ngữ âm cục bộ",
-    bestFor: "Cài xong học ngay 63 bài học mẫu, máy trạng thái hội thoại đa lượt, an toàn tuyệt đối.",
+    bestFor: "Cài xong học ngay 120 bài học mẫu, lộ trình 6 chặng, đánh giá năng lực & hội thoại đa lượt an toàn.",
   },
   {
     name: "Google Gemini",
@@ -215,7 +215,7 @@ const AI_PROVIDERS = [
 const FAQS = [
   {
     q: "Phần mềm có hoạt động khi không có Internet hoặc chưa có API Key không?",
-    a: "Có. BrightPath English AI v1.2.0 tích hợp sẵn 99 bài học chuẩn K-12 cho cả Cấp 1–2–3 (7 Nghe, 6 Nói, 7 Đọc, 6 Viết và 7 kịch bản Giao tiếp mỗi cấp), 15 câu Placement Test, sổ tay SRS 18 từ vựng/cấp với 3 chế độ ôn tập và động cơ hội thoại đa lượt offline — hoạt động trên cả Windows Desktop và phiên bản Mobile Web / PWA (/app/).",
+    a: "Có. BrightPath English AI v1.3.0 tích hợp sẵn 120 bài học chuẩn K-12 cho cả Cấp 1–2–3 (8 bài cho mỗi kỹ năng Nghe, Nói, Đọc, Viết, Giao tiếp mỗi cấp), Lộ trình học 6 Chặng, 3 đề Đánh giá Năng lực Tổng hợp + 15 câu Placement Test, sổ tay SRS 3 chế độ và báo cáo phụ huynh — hoạt động mượt trên cả Windows Desktop và Mobile Web / PWA (/app/).",
   },
   {
     q: "Dữ liệu học tập và API Key của gia đình có an toàn không?",

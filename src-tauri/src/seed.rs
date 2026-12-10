@@ -1,4 +1,6 @@
-use crate::models::{AddVocabInput, LessonRecord, PlacementQuestion};
+use crate::models::{
+    AddVocabInput, BenchmarkAssessment, BenchmarkQuestion, LessonRecord, PlacementQuestion,
+};
 use serde_json::json;
 
 pub fn default_lessons() -> Vec<LessonRecord> {
@@ -1046,8 +1048,218 @@ pub fn default_lessons() -> Vec<LessonRecord> {
                 ]
             }),
         },
+        LessonRecord {
+            id: "c1-listen-8".into(),
+            school_level: "cap1".into(),
+            skill: "listening".into(),
+            title: "Space Adventure & Shining Planets".into(),
+            title_vi: "Phiêu lưu Vũ trụ & Các Hành tinh lấp lánh".into(),
+            cefr: "A1".into(),
+            topic: "Space & Planets".into(),
+            duration_minutes: 6,
+            is_custom: false,
+            content: json!({
+                "script": "Welcome aboard our silver rocket! Tonight we fly past the glowing Moon to visit our solar system. Look at Mars—people call it the Red Planet because of its rusty dust. Next door, Earth looks like a bright blue marble full of oceans and green forests!",
+                "translationVi": "Chào mừng các bạn lên con tàu vũ trụ màu bạc! Tối nay chúng mình bay ngang qua Mặt Trăng tỏa sáng để thăm hệ Mặt Trời. Hãy nhìn Sao Hỏa kìa — mọi người gọi nó là Hành tinh Đỏ vì lớp bụi rỉ sét. Ngay bên cạnh, Trái Đất trông như viên bi xanh dương rực rỡ đầy đại dương và rừng xanh!",
+                "recommendedSpeed": 0.85,
+                "questions": [
+                    {
+                        "type": "mcq",
+                        "question": "Why is Mars called the Red Planet?",
+                        "options": ["Because of hot oceans", "Because of its rusty dust", "Because it has red trees", "Because it is huge"],
+                        "correctIndex": 1,
+                        "explanationVi": "Bài nghe giải thích: 'people call it the Red Planet because of its rusty dust'."
+                    },
+                    {
+                        "type": "mcq",
+                        "question": "What does Earth look like from the rocket?",
+                        "options": ["A yellow banana", "A bright blue marble", "A silver clock", "A small rock"],
+                        "correctIndex": 1,
+                        "explanationVi": "Đoạn cuối mô tả: 'Earth looks like a bright blue marble'."
+                    }
+                ],
+                "fillBlank": {
+                    "sentence": "Welcome aboard our silver ______ as we visit our solar system!",
+                    "answer": "rocket",
+                    "hintVi": "Tên lửa vũ trụ"
+                },
+                "dictation": "Earth looks like a bright blue marble."
+            }),
+        },
+        LessonRecord {
+            id: "c1-speak-7".into(),
+            school_level: "cap1".into(),
+            skill: "speaking".into(),
+            title: "Phonics: Long Vowels (Magic E: a_e, i_e, o_e)".into(),
+            title_vi: "Phonics: Nguyên âm dài với chữ E câm (Cake, Kite, Home)".into(),
+            cefr: "A1".into(),
+            topic: "Phonics & Sports".into(),
+            duration_minutes: 6,
+            is_custom: false,
+            content: json!({
+                "sentences": [
+                    {
+                        "text": "Jake bakes a sweet grape cake for his mate.",
+                        "ipa": "/dʒeɪk beɪks ə swiːt ɡreɪp keɪk fɔːr hɪz meɪt/",
+                        "meaningVi": "Bạn Jake nướng một chiếc bánh nho ngọt ngào cho bạn thân.",
+                        "focusTipVi": "Khi có âm 'e' câm ở cuối, âm 'a' đọc kéo dài thành /eɪ/ ('Jake, bakes, cake')."
+                    },
+                    {
+                        "text": "Nine white kites glide high in the wide blue sky.",
+                        "ipa": "/naɪn waɪt kaɪts ɡlaɪd haɪ ɪn ðə waɪd bluː skaɪ/",
+                        "meaningVi": "Chín chiếc diều trắng lướt cao trên bầu trời xanh rộng lớn.",
+                        "focusTipVi": "Chú ý nguyên âm đôi /aɪ/ trong 'nine, white, kites, glide, wide' và bật âm cuối /t/, /d/."
+                    },
+                    {
+                        "text": "Hope rode her yellow bike home before five.",
+                        "ipa": "/hoʊp roʊd hɜːr ˈjeloʊ baɪk hoʊm bɪˈfɔːr faɪv/",
+                        "meaningVi": "Bạn Hope đạp chiếc xe đạp vàng về nhà trước năm giờ.",
+                        "focusTipVi": "Phân biệt rõ /oʊ/ ('Hope, rode, home') và /aɪ/ ('bike, five')."
+                    },
+                    {
+                        "text": "Smile and share cute stickers when we finish the game!",
+                        "ipa": "/smaɪl ænd ʃeər kjuːt ˈstɪkərz wen wi ˈfɪnɪʃ ðə ɡeɪm/",
+                        "meaningVi": "Cười thật tươi và chia sẻ sticker xinh xắn khi chơi xong trò chơi nhé!",
+                        "focusTipVi": "Khép môi tự nhiên ở âm /m/ cuối chữ 'game'."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c1-speak-8".into(),
+            school_level: "cap1".into(),
+            skill: "speaking".into(),
+            title: "Sports Day & Dream Superheroes".into(),
+            title_vi: "Ngày hội Thể thao & Ước mơ Siêu anh hùng".into(),
+            cefr: "A1".into(),
+            topic: "Sports & Dreams".into(),
+            duration_minutes: 6,
+            is_custom: false,
+            content: json!({
+                "sentences": [
+                    {
+                        "text": "I can run very fast and jump like a friendly kangaroo.",
+                        "ipa": "/aɪ kæn rʌn ˈveri fɑːst ænd dʒʌmp laɪk ə ˈfrendli ˌkæŋɡəˈruː/",
+                        "meaningVi": "Con có thể chạy rất nhanh và nhảy cao như chú chuột túi thân thiện.",
+                        "focusTipVi": "Bật rõ âm /st/ ở 'fast' và cụm /mp/ ở 'jump'."
+                    },
+                    {
+                        "text": "When I grow up, I want to be a brave astronaut or vet.",
+                        "ipa": "/wen aɪ ɡroʊ ʌp aɪ wɒnt tuː biː ə breɪv ˈæstrənɔːt ɔːr vet/",
+                        "meaningVi": "Khi lớn lên, con muốn làm phi hành gia dũng cảm hoặc bác sĩ thú y.",
+                        "focusTipVi": "Luyện trọng âm chữ 'AS-tronaut' ở âm tiết đầu."
+                    },
+                    {
+                        "text": "Cheering for our teammates makes sports day even more exciting!",
+                        "ipa": "/ˈtʃɪərɪŋ fɔːr aʊər ˈtiːmmeɪts meɪks spɔːrts deɪ ˈiːvən mɔːr ɪkˈsaɪtɪŋ/",
+                        "meaningVi": "Cổ vũ cho đồng đội khiến ngày hội thể thao càng thêm hứng khởi!",
+                        "focusTipVi": "Bật âm /s/ ở cuối 'teammates, makes, sports'."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c1-read-8".into(),
+            school_level: "cap1".into(),
+            skill: "reading".into(),
+            title: "Storytime: The Brave Little Rabbit in Green Forest".into(),
+            title_vi: "Truyện tương tác: Chú Thỏ nhỏ dũng cảm trong Rừng Xanh".into(),
+            cefr: "A1".into(),
+            topic: "Interactive Story & Wildlife".into(),
+            duration_minutes: 7,
+            is_custom: false,
+            content: json!({
+                "passage": "One sunny afternoon, Pip the little rabbit heard tiny chirps near the crystal river. A baby bluebird had dropped its cozy nest beside a smooth stone! Even though Pip felt shy around tall forest deer, he hopped swiftly to fetch soft moss and dry twigs. Together with kind Squirrel, Pip rebuilt the safe nest high on an oak branch before twilight fell!",
+                "translationVi": "Một buổi chiều đầy nắng, chú thỏ nhỏ Pip nghe thấy tiếng chiêm chiếp khe khẽ gần dòng sông trong vắt. Một chú chim xanh non đã làm rơi chiếc tổ ấm áp bên cạnh tảng đá nhẵn bóng! Dù Pip hơi nhút nhát trước những chú hươu cao lớn trong rừng, cậu vẫn nhảy thoăn thoắt đi tìm rêu mềm và cành cây khô. Cùng với bác Sóc tốt bụng, Pip đã dựng lại chiếc tổ an toàn trên cành sồi cao trước khi hoàng hôn buông xuống!",
+                "glossary": {
+                    "chirp": { "phonetic": "/tʃɜːrp/", "partOfSpeech": "noun", "meaningVi": "tiếng chim hót líu lo", "explanationVi": "Âm thanh nhỏ và trong trẻo của chim non.", "exampleEn": "We hear happy bird chirps every morning.", "exampleVi": "Mỗi sáng chúng mình nghe tiếng chim hót vui tai." },
+                    "swiftly": { "phonetic": "/ˈswɪftli/", "partOfSpeech": "adverb", "meaningVi": "nhanh nhẹn, thoăn thoắt", "explanationVi": "Di chuyển tốc độ cao nhưng nhẹ nhàng.", "exampleEn": "The little rabbit hopped swiftly across the path.", "exampleVi": "Chú thỏ nhỏ nhảy thoăn thoắt qua lối mòn." },
+                    "twig": { "phonetic": "/twɪɡ/", "partOfSpeech": "noun", "meaningVi": "cành cây nhỏ", "explanationVi": "Nhánh cây mảnh và nhỏ chim hay dùng đan tổ.", "exampleEn": "Birds collect dry twigs to build nests.", "exampleVi": "Các chú chim nhặt cành khô để làm tổ." },
+                    "branch": { "phonetic": "/brɑːntʃ/", "partOfSpeech": "noun", "meaningVi": "cành cây lớn", "explanationVi": "Phần nhánh cây vươn ra từ thân cây chính.", "exampleEn": "An owl perched on the oak branch.", "exampleVi": "Một chú cú đậu trên cành cây sồi." },
+                    "twilight": { "phonetic": "/ˈtwaɪlaɪt/", "partOfSpeech": "noun", "meaningVi": "lúc chạng vạng, hoàng hôn", "explanationVi": "Thời điểm ánh sáng dịu ngay sau khi Mặt Trời lặn.", "exampleEn": "Fireflies glow softly at twilight.", "exampleVi": "Đom đóm phát sáng dịu nhẹ vào lúc chạng vạng." }
+                },
+                "questions": [
+                    {
+                        "question": "Why did Pip hop swiftly to gather moss and twigs?",
+                        "options": ["To make a salad", "To help rebuild a baby bluebird's nest", "To hide from rain", "To race with a deer"],
+                        "correctIndex": 1,
+                        "explanationVi": "Truyện kể chú thỏ Pip đi lấy rêu mềm và cành khô để cùng Sóc dựng lại tổ cho chim non."
+                    },
+                    {
+                        "question": "Who helped Pip rebuild the nest on the oak branch?",
+                        "options": ["Tall Lion", "Kind Squirrel", "Sleepy Turtle", "Blue Whale"],
+                        "correctIndex": 1,
+                        "explanationVi": "Câu cuối ghi rõ: 'Together with kind Squirrel, Pip rebuilt the safe nest'."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c1-write-7".into(),
+            school_level: "cap1".into(),
+            skill: "writing".into(),
+            title: "My Dream Superhero & Helper Job".into(),
+            title_vi: "Viết 4–5 câu về Siêu anh hùng hoặc Nghề mơ ước".into(),
+            cefr: "A1".into(),
+            topic: "Dreams & Jobs".into(),
+            duration_minutes: 8,
+            is_custom: false,
+            content: json!({
+                "promptEn": "Write 4 to 5 sentences about your dream job or superhero power! Say what you wear, how you help people or animals, and why it feels exciting.",
+                "promptVi": "Con hãy viết 4–5 câu kể về nghề mơ ước hoặc siêu năng lực con muốn có: con mặc gì, giúp mọi người hay động vật thế nào và vì sao con thích nhé.",
+                "wordBank": ["dream", "astronaut", "vet", "superhero", "brave", "help", "planet", "smile"],
+                "starterTemplate": "My dream is to become a brave animal vet. I want to wear a clean white coat and help sick puppies feel strong again. Seeing healthy pets jump happily makes me smile!",
+                "minWords": 18,
+                "maxWords": 80
+            }),
+        },
+        LessonRecord {
+            id: "c1-write-8".into(),
+            school_level: "cap1".into(),
+            skill: "writing".into(),
+            title: "Fun Sports & Outdoor Games with Friends".into(),
+            title_vi: "Viết 4–5 câu về Trò chơi Vận động yêu thích".into(),
+            cefr: "A1".into(),
+            topic: "Sports & Playground".into(),
+            duration_minutes: 8,
+            is_custom: false,
+            content: json!({
+                "promptEn": "Write 4 to 5 sentences about your favorite sport or playground game (badminton, football, jump rope, or tag). Tell when you play and who joins your team.",
+                "promptVi": "Viết 4–5 câu kể môn thể thao hoặc trò chơi sân trường con thích nhất (cầu lông, đá bóng, nhảy dây...) cùng các bạn nhé.",
+                "wordBank": ["badminton", "football", "playground", "teammate", "fast", "cheer", "healthy", "fun"],
+                "starterTemplate": "Every Sunday morning, I play badminton with my dad at the bright park. We pass the white shuttlecock high and cheer loudly for good shots. Playing sports keeps me strong and joyful!",
+                "minWords": 18,
+                "maxWords": 80
+            }),
+        },
+        LessonRecord {
+            id: "c1-roleplay-8".into(),
+            school_level: "cap1".into(),
+            skill: "roleplay".into(),
+            title: "Space Museum Guide & Junior Astronaut".into(),
+            title_vi: "Tham quan Bảo tàng Vũ trụ cùng Hướng dẫn viên".into(),
+            cefr: "A1".into(),
+            topic: "Space & Curiosity".into(),
+            duration_minutes: 6,
+            is_custom: false,
+            content: json!({
+                "persona": "Captain Star (Space Museum Guide)",
+                "voiceRole": "kid_friendly",
+                "openingEn": "Welcome to the Kid Space Museum, young explorer! Look at our giant Moon rocket and glowing planet models. Which planet or star would you like to visit first?",
+                "openingVi": "Chào mừng nhà thám hiểm nhí đến Bảo tàng Vũ trụ! Hãy nhìn tên lửa Mặt Trăng khổng lồ và mô hình các hành tinh phát sáng kìa. Con muốn ghé thăm hành tinh nào trước tiên?",
+                "goals": [
+                    "Chào thuyền trưởng và chọn hành tinh con muốn khám phá",
+                    "Hỏi một điều tò mò về Mặt Trăng, Sao Hỏa hoặc Trái Đất",
+                    "Nói lời cảm ơn và tạm biệt thật lễ phép"
+                ],
+                "starterHints": [
+                    { "en": "Hello Captain Star! I want to visit Mars because it looks bright red!", "vi": "Chào Thuyền trưởng Sao! Con muốn thăm Sao Hỏa vì nó có màu đỏ rực rỡ!" },
+                    { "en": "I love Earth and the Moon! Can astronauts jump high on the Moon?", "vi": "Con thích Trái Đất và Mặt Trăng! Phi hành gia có nhảy cao trên Mặt Trăng được không ạ?" }
+                ]
+            }),
+        },
 
-        // ======================== CAP 2 (THCS, LOP 6-9) ========================
+        // ======================== CAP 2 (THCS, LOP 6-9) ========================"#,Target:
         LessonRecord {
             id: "c2-listen-1".into(),
             school_level: "cap2".into(),
@@ -2089,8 +2301,212 @@ pub fn default_lessons() -> Vec<LessonRecord> {
                 ]
             }),
         },
+        LessonRecord {
+            id: "c2-listen-8".into(),
+            school_level: "cap2".into(),
+            skill: "listening".into(),
+            title: "Smart Study Habits & Teen Digital Balance".into(),
+            title_vi: "Thói quen Học thông minh & An toàn Mạng cho tuổi Teen".into(),
+            cefr: "A2 / B1".into(),
+            topic: "Digital Wellness & Study".into(),
+            duration_minutes: 8,
+            is_custom: false,
+            content: json!({
+                "script": "Teenagers today spend an average of four hours a day online, yet smart digital balance makes both grades and moods much better. Audio coaches recommend using the 25-minute Pomodoro timer for homework while keeping phones face down in another room. Also, remember never to share home addresses, school ID photos, or private passwords even in friendly gaming chats!",
+                "translationVi": "Thanh thiếu niên ngày nay dành trung bình bốn tiếng mỗi ngày trực tuyến, nhưng cân bằng số thông minh giúp cả điểm số lẫn tâm trạng tốt hơn hẳn. Các cố vấn học tập khuyên dùng đồng hồ Pomodoro 25 phút khi làm bài và đặt điện thoại úp xuống ở phòng khác. Ngoài ra, đừng bao giờ chia sẻ địa chỉ nhà, ảnh thẻ học sinh hay mật khẩu riêng tư ngay cả trong khung chat game thân quen!",
+                "recommendedSpeed": 0.95,
+                "questions": [
+                    {
+                        "type": "mcq",
+                        "question": "How long is one recommended Pomodoro study block?",
+                        "options": ["10 minutes", "25 minutes", "60 minutes", "90 minutes"],
+                        "correctIndex": 1,
+                        "explanationVi": "Bài nghe nhắc đến 'using the 25-minute Pomodoro timer for homework'."
+                    },
+                    {
+                        "type": "mcq",
+                        "question": "Which information should teens NEVER share in online chats?",
+                        "options": ["Favorite music", "Sports scores", "Home addresses and private passwords", "Homework book titles"],
+                        "correctIndex": 2,
+                        "explanationVi": "Câu cuối dặn rõ không bao giờ chia sẻ 'home addresses, school ID photos, or private passwords'."
+                    }
+                ],
+                "fillBlank": {
+                    "sentence": "Smart digital ______ makes both grades and moods much better.",
+                    "answer": "balance",
+                    "hintVi": "Sự cân bằng"
+                },
+                "dictation": "Smart digital balance makes both grades and moods much better."
+            }),
+        },
+        LessonRecord {
+            id: "c2-speak-7".into(),
+            school_level: "cap2".into(),
+            skill: "speaking".into(),
+            title: "Pronunciation: Word Stress in 3-Syllable Words & Inventions".into(),
+            title_vi: "Phát âm: Trọng âm từ 3 âm tiết & Phát minh Khoa học".into(),
+            cefr: "A2 / B1".into(),
+            topic: "Inventions & Pronunciation".into(),
+            duration_minutes: 7,
+            is_custom: false,
+            content: json!({
+                "sentences": [
+                    {
+                        "text": "The invention of the compass transformed global ocean discovery.",
+                        "ipa": "/ði ɪnˈvenʃən əv ðə ˈkʌmpəs trænsˈfɔːrmd ˈɡloʊbəl ˈoʊʃən dɪˈskʌvəri/",
+                        "meaningVi": "Phát minh ra la bàn đã thay đổi hoàn toàn hành trình khám phá đại dương toàn cầu.",
+                        "focusTipVi": "Các danh từ tận cùng bằng '-tion' có trọng âm rơi ngay trước nó: in-VEN-tion, ex-plo-RA-tion."
+                    },
+                    {
+                        "text": "Clever engineers designed lightweight solar bicycles for city commuters.",
+                        "ipa": "/ˈklevər ˌendʒɪˈnɪərz dɪˈzaɪnd ˈlaɪtweɪt ˈsoʊlər ˈbaɪsɪkəlz fɔːr ˈsɪti kəˈmjuːtərz/",
+                        "meaningVi": "Các kỹ sư tài năng thiết kế xe đạp năng lượng mặt trời siêu nhẹ cho người đi làm.",
+                        "focusTipVi": "Nhấn âm 3 với 'en-gi-NEERS', âm 2 với 'com-MU-ters' và âm 1 với 'BI-cycles'."
+                    },
+                    {
+                        "text": "Electric light bulbs helped students read safely every evening.",
+                        "ipa": "/ɪˈlektrɪk laɪt bʌlbz helpt ˈstjuːdənts riːd ˈseɪfli ˈevri ˈiːvnɪŋ/",
+                        "meaningVi": "Bóng đèn điện giúp học sinh đọc sách an toàn mỗi buổi tối.",
+                        "focusTipVi": "Đọc nối âm nhẹ giữa 'helped' (/t/) và 'students', tránh thêm nguyên âm thừa."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c2-speak-8".into(),
+            school_level: "cap2".into(),
+            skill: "speaking".into(),
+            title: "Fluency: Sports Teamwork & Vietnamese Street Food".into(),
+            title_vi: "Nói trôi chảy: Tinh thần Thể thao & Ẩm thực Việt".into(),
+            cefr: "A2 / B1".into(),
+            topic: "Sports & Culture".into(),
+            duration_minutes: 7,
+            is_custom: false,
+            content: json!({
+                "sentences": [
+                    {
+                        "text": "Winning a match feels awesome, yet encouraging teammates matters even more.",
+                        "ipa": "/ˈwɪnɪŋ ə mætʃ fiːlz ˈɔːsəm jet ɪnˈkʌrɪdʒɪŋ ˈtiːmmeɪts ˈmætərz ˈiːvən mɔːr/",
+                        "meaningVi": "Chiến thắng trận đấu thật tuyệt, nhưng động viên đồng đội còn quan trọng hơn.",
+                        "focusTipVi": "Ngắt nhịp tự nhiên ở dấu phẩy sau 'awesome' và nhấn giọng ở 'matters even more'."
+                    },
+                    {
+                        "text": "Crispy banh mi and aromatic pho attract curious visitors from everywhere.",
+                        "ipa": "/ˈkrɪspi bɑːn miː ænd ˌærəˈmætɪk fɜː əˈtrækt ˈkjʊəriəs ˈvɪzɪtərz frɒm ˈevriweər/",
+                        "meaningVi": "Bánh mì giòn rụm và phở thơm lừng thu hút du khách tò mò từ khắp mọi nơi.",
+                        "focusTipVi": "Chú ý trọng âm 'a-ro-MA-tic' và bật rõ âm cuối /t/ ở 'attract'."
+                    },
+                    {
+                        "text": "Our school badminton tournament taught me patience, respect, and resilience.",
+                        "ipa": "/aʊər skuːl ˈbædmɪntən ˈtʊərnəmənt tɔːt miː ˈpeɪʃəns rɪˈspekt ænd rɪˈzɪliəns/",
+                        "meaningVi": "Giải cầu lông của trường đã dạy mình sự kiên nhẫn, tôn trọng và bền bỉ.",
+                        "focusTipVi": "Lên giọng nhẹ ở hai danh từ đầu ('patience↗, respect↗') và hạ giọng cuối câu ('resilience↘')."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c2-read-8".into(),
+            school_level: "cap2".into(),
+            skill: "reading".into(),
+            title: "Street Food Stories: Pho, Banh Mi & Community".into(),
+            title_vi: "Câu chuyện Ẩm thực Đường phố: Phở, Bánh mì & Cộng đồng".into(),
+            cefr: "A2 / B1".into(),
+            topic: "Food & Heritage".into(),
+            duration_minutes: 8,
+            is_custom: false,
+            content: json!({
+                "passage": "Every dawn along Hanoi and Ho Chi Minh City alleys, street food stalls bring neighbors together long before school bells ring. Simmering beef broth flavored with star anise and cinnamon turns simple rice noodles into comforting bowls of pho. Meanwhile, crispy baguettes filled with pickled carrots, herbs, and grilled pork show how Vietnamese cooks creatively blend global baking with local freshness. Rather than fast food eaten alone, street cuisine celebrates warmth, affordability, and shared morning energy.",
+                "translationVi": "Mỗi rạng sáng dọc các con ngõ ở Hà Nội và TP.HCM, những quán ăn vỉa hè gắn kết hàng xóm từ rất lâu trước tiếng trống trường. Nước dùng bò ninh kỹ thơm mùi hoa hồi và quế biến sợi phở giản dị thành tô phở ấm lòng. Trong khi đó, ổ bánh mì giòn rụm kẹp đồ chua, rau thơm và thịt nướng cho thấy sự sáng tạo của người Việt khi hòa quyện kỹ thuật làm bánh quốc tế với nguyên liệu tươi địa phương. Không giống đồ ăn nhanh ăn vội một mình, ẩm thực đường phố tôn vinh sự ấm áp, bình dân và năng lượng chung mỗi sáng.",
+                "glossary": {
+                    "simmer": { "phonetic": "/ˈsɪmər/", "partOfSpeech": "verb", "meaningVi": "ninh nhỏ lửa", "explanationVi": "Nấu sôi lăn tăn ở nhiệt độ vừa phải để nước dùng ngọt thanh.", "exampleEn": "Good pho broth simmers gently for hours.", "exampleVi": "Nước dùng phở ngon được ninh nhỏ lửa suốt nhiều giờ." },
+                    "aromatic": { "phonetic": "/ˌærəˈmætɪk/", "partOfSpeech": "adjective", "meaningVi": "thơm ngào ngạt mùi thảo mộc/gia vị", "explanationVi": "Có mùi hương đặc trưng dễ chịu từ gia vị thiên nhiên.", "exampleEn": "Cinnamon gives the soup an aromatic scent.", "exampleVi": "Quế mang lại hương thơm ngào ngạt cho món súp." },
+                    "pickled": { "phonetic": "/ˈpɪkəld/", "partOfSpeech": "adjective", "meaningVi": "muối chua giòn", "explanationVi": "Rau củ ngâm giấm đường giúp cân bằng vị giác.", "exampleEn": "Pickled carrots add crunch to banh mi.", "exampleVi": "Cà rốt muối chua tăng độ giòn cho bánh mì." },
+                    "affordability": { "phonetic": "/əˌfɔːrdəˈbɪləti/", "partOfSpeech": "noun", "meaningVi": "giá cả phải chăng", "explanationVi": "Mức giá hợp lý để mọi học sinh và người lao động đều thưởng thức được.", "exampleEn": "Street stalls stand out for freshness and affordability.", "exampleVi": "Quán vỉa hè nổi bật nhờ độ tươi ngon và giá phải chăng." },
+                    "cuisine": { "phonetic": "/kwɪˈziːn/", "partOfSpeech": "noun", "meaningVi": "nền ẩm thực", "explanationVi": "Phong cách nấu ăn và văn hóa món ngon của một quốc gia.", "exampleEn": "Vietnamese cuisine delights travelers worldwide.", "exampleVi": "Ẩm thực Việt Nam chinh phục du khách khắp thế giới." }
+                },
+                "questions": [
+                    {
+                        "question": "Which spices flavor traditional pho broth in the passage?",
+                        "options": ["Chili powder and mint", "Star anise and cinnamon", "Lemon juice and cheese", "Garlic butter and basil"],
+                        "correctIndex": 1,
+                        "explanationVi": "Bài viết nêu rõ: 'Simmering beef broth flavored with star anise and cinnamon'."
+                    },
+                    {
+                        "question": "Why does the author say banh mi reflects Vietnamese creativity?",
+                        "options": ["It replaces rice completely", "It blends global baking with fresh local fillings", "It takes ten days to freeze", "It is sold only in museums"],
+                        "correctIndex": 1,
+                        "explanationVi": "Tác giả viết người Việt đã sáng tạo 'blend global baking with local freshness'."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c2-write-7".into(),
+            school_level: "cap2".into(),
+            skill: "writing".into(),
+            title: "Movie or Music Review: Why Teens Love It".into(),
+            title_vi: "Viết đoạn Review ngắn về Bộ phim hoặc Bài hát yêu thích".into(),
+            cefr: "A2 / B1".into(),
+            topic: "Music & Cinema".into(),
+            duration_minutes: 10,
+            is_custom: false,
+            content: json!({
+                "promptEn": "Write a paragraph (70–110 words) reviewing an inspiring movie, animation, or song for your school magazine. Mention the main theme, what moved you most, and who should watch/listen to it.",
+                "promptVi": "Viết đoạn văn 70–110 từ giới thiệu một bộ phim hoặc bài hát truyền cảm hứng cho tạp chí trường: nội dung chính là gì, điều gì khiến bạn ấn tượng nhất và ai nên thưởng thức.",
+                "wordBank": ["inspiring", "soundtrack", "character", "message", "recommend", "memorable", "friendship", "courage"],
+                "starterTemplate": "For our school magazine, I highly recommend the animated film 'Inside Out' because it turns teenage feelings into memorable characters. Its lively soundtrack and honest message teach us that even sadness helps friends understand one another.",
+                "minWords": 45,
+                "maxWords": 135
+            }),
+        },
+        LessonRecord {
+            id: "c2-write-8".into(),
+            school_level: "cap2".into(),
+            skill: "writing".into(),
+            title: "Stay Smart & Kind Online: Tips for Classmates".into(),
+            title_vi: "Viết đoạn ngắn chia sẻ Bí quyết Dùng mạng An toàn & Văn minh".into(),
+            cefr: "B1".into(),
+            topic: "Digital Citizenship".into(),
+            duration_minutes: 10,
+            is_custom: false,
+            content: json!({
+                "promptEn": "Write a paragraph (75–115 words) advising middle-school peers on two habits for staying safe and kind online (privacy settings, thinking before commenting, or verifying news).",
+                "promptVi": "Viết đoạn 75–115 từ chia sẻ với bạn cùng lớp 2 thói quen giúp giữ an toàn và ứng xử văn minh trên mạng (bảo mật thông tin, bình luận tích cực, kiểm chứng tin tức).",
+                "wordBank": ["privacy", "respectful", "verify", "password", "comment", "stranger", "digital", "trustworthy"],
+                "starterTemplate": "Using social media responsibly starts with two everyday habits. First, we should protect our privacy by keeping personal phone numbers hidden and checking strong passwords regularly. Second, always pause to write respectful comments instead of spreading rumors.",
+                "minWords": 45,
+                "maxWords": 140
+            }),
+        },
+        LessonRecord {
+            id: "c2-roleplay-8".into(),
+            school_level: "cap2".into(),
+            skill: "roleplay".into(),
+            title: "Recommending Vietnamese Street Food to an Exchange Student".into(),
+            title_vi: "Giới thiệu Ẩm thực Đường phố Việt cho Bạn Quốc tế".into(),
+            cefr: "A2 / B1".into(),
+            topic: "Food & Culture Exchange".into(),
+            duration_minutes: 8,
+            is_custom: false,
+            content: json!({
+                "persona": "Curious Exchange Buddy (Sam from Australia)",
+                "voiceRole": "peer",
+                "openingEn": "Hey! It's my first weekend in Vietnam and everything smells amazing! Can you recommend one must-try local street dish and tell me what's inside it?",
+                "openingVi": "Này bạn! Đây là cuối tuần đầu tiên mình ở Việt Nam và món nào ngửi cũng thơm nức mũi! Bạn gợi ý giúp mình một món ăn đường phố nhất định phải thử và trong đó có gì nhé?",
+                "goals": [
+                    "Gợi ý ít nhất 1 món ngon Việt Nam (Phở, Bánh mì, Bún chả, Gỏi cuốn...)",
+                    "Mô tả thành phần nguyên liệu & hương vị bằng tiếng Anh dễ hiểu",
+                    "Hỏi xem bạn có ăn được rau thơm/ớt hay bị dị ứng món gì không"
+                ],
+                "starterHints": [
+                    { "en": "You must try crispy banh mi! Inside, there is warm bread, grilled meat, pickled carrots, and fresh herbs.", "vi": "Bạn nhất định phải thử bánh mì giòn! Bên trong có bánh ấm, thịt nướng, đồ chua và rau thơm tươi." },
+                    { "en": "I recommend hot beef pho—do you like spicy chili or do you prefer mild flavors?", "vi": "Mình gợi ý phở bò nóng — bạn thích ăn ớt cay hay thích vị thanh nhẹ?" }
+                ]
+            }),
+        },
 
-        // ======================== CAP 3 (THPT, LOP 10-12) ========================
+        // ======================== CAP 3 (THPT, LOP 10-12) ========================"#,Target:
         LessonRecord {
             id: "c3-listen-1".into(),
             school_level: "cap3".into(),
@@ -3126,6 +3542,210 @@ pub fn default_lessons() -> Vec<LessonRecord> {
                 ]
             }),
         },
+        LessonRecord {
+            id: "c3-listen-8".into(),
+            school_level: "cap3".into(),
+            skill: "listening".into(),
+            title: "Academic Lecture: Behavioral Nudges & Decision Psychology".into(),
+            title_vi: "Bài giảng Học thuật: Cú hích Hành vi & Tâm lý Ra quyết định".into(),
+            cefr: "B2".into(),
+            topic: "Psychology & Economics".into(),
+            duration_minutes: 9,
+            is_custom: false,
+            content: json!({
+                "script": "In behavioral economics, a 'nudge' refers to a subtle change in how choices are presented so people naturally make healthier or greener decisions without banning alternatives. For instance, placing fresh fruit salad at eye level in a school cafeteria increased student consumption by nearly thirty percent, even though fries remained available. Critics warn, however, that ethical nudges must stay transparent rather than manipulating unaware consumers.",
+                "translationVi": "Trong kinh tế học hành vi, một 'cú hích' (nudge) là sự thay đổi tinh tế trong cách trình bày lựa chọn để mọi người tự nhiên chọn phương án lành mạnh hoặc xanh hơn mà không cần cấm đoán. Ví dụ, đặt salad trái cây tươi ngang tầm mắt ở căn tin trường giúp lượng tiêu thụ tăng gần 30% dù khoai tây chiên vẫn được bán. Tuy nhiên, giới phê bình lưu ý cú hích có đạo đức phải minh bạch thay vì thao túng người dùng.",
+                "recommendedSpeed": 1.0,
+                "questions": [
+                    {
+                        "type": "mcq",
+                        "question": "How does a behavioral nudge differ from a strict rule?",
+                        "options": ["It fines rule-breakers heavily", "It gently reshapes choice architecture without banning options", "It eliminates cafeteria menus", "It uses secret discounts"],
+                        "correctIndex": 1,
+                        "explanationVi": "Bài giảng nêu: 'subtle change in how choices are presented... without banning alternatives'."
+                    },
+                    {
+                        "type": "mcq",
+                        "question": "What ethical safeguard do critics emphasize?",
+                        "options": ["Higher fruit prices", "Transparency rather than hidden manipulation", "Removing desserts completely", "Automated student grading"],
+                        "correctIndex": 1,
+                        "explanationVi": "Câu cuối nhấn mạnh: 'ethical nudges must stay transparent rather than manipulating unaware consumers'."
+                    }
+                ],
+                "fillBlank": {
+                    "sentence": "Placing fruit at eye level increased student ______ by nearly thirty percent.",
+                    "answer": "consumption",
+                    "hintVi": "Sự tiêu thụ (danh từ học thuật)"
+                },
+                "dictation": "Ethical nudges must stay transparent rather than manipulating unaware consumers."
+            }),
+        },
+        LessonRecord {
+            id: "c3-speak-7".into(),
+            school_level: "cap3".into(),
+            skill: "speaking".into(),
+            title: "Academic Discussion: Hedging & Diplomatic Disagreement".into(),
+            title_vi: "Tranh biện Học thuật: Diễn đạt Rào đón & Phản biện Lịch sự".into(),
+            cefr: "B2".into(),
+            topic: "Academic Speaking".into(),
+            duration_minutes: 8,
+            is_custom: false,
+            content: json!({
+                "sentences": [
+                    {
+                        "text": "While that statistic appears compelling, we ought to examine regional differences first.",
+                        "ipa": "/waɪl ðæt stəˈtɪstɪk əˈpɪərz kəmˈpelɪŋ wi ɔːt tuː ɪɡˈzæmɪn ˈriːdʒənəl ˈdɪfərənsɪz fɜːrst/",
+                        "meaningVi": "Dù số liệu đó có vẻ thuyết phục, chúng ta nên xem xét sự khác biệt theo vùng trước đã.",
+                        "focusTipVi": "Ngắt nhịp sau 'compelling' và dùng tông giọng điềm tĩnh, nhấn nhẹ ở 'examine regional differences'."
+                    },
+                    {
+                        "text": "To a certain extent, standardized tests ensure fairness; nevertheless, portfolios capture creativity better.",
+                        "ipa": "/tuː ə ˈsɜːrtən ɪkˈstent ˈstændərdaɪzd tests ɪnˈʃʊər ˈfeərnəs ˌnevərðəˈles pɔːrtˈfoʊlioʊz ˈkæptʃər ˌkriːeɪˈtɪvəti ˈbetər/",
+                        "meaningVi": "Ở một mức độ nhất định, kỳ thi chuẩn hóa đảm bảo công bằng; tuy nhiên hồ sơ năng lực thể hiện sự sáng tạo tốt hơn.",
+                        "focusTipVi": "Nhấn trọng âm chính xác ở 'stan-DAR-dized' (/ˈstændərdaɪzd/) và 'cre-a-TI-vi-ty'."
+                    },
+                    {
+                        "text": "It is widely acknowledged that sustained reading expands both vocabulary depth and analytical stamina.",
+                        "ipa": "/ɪt ɪz ˈwaɪdli əkˈnɒlɪdʒd ðæt səˈsteɪnd ˈriːdɪŋ ɪkˈspændz boʊθ vəˈkæbjələri depθ ænd ˌænəˈlɪtɪkəl ˈstæmɪnə/",
+                        "meaningVi": "Ai cũng công nhận rằng việc đọc bền bỉ mở rộng cả chiều sâu từ vựng lẫn sức bền phân tích.",
+                        "focusTipVi": "Đọc liền cụm rào đón 'It is widely acknowledged that...' thật trôi chảy."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c3-speak-8".into(),
+            school_level: "cap3".into(),
+            skill: "speaking".into(),
+            title: "IELTS Speaking Part 3: Urban Innovation & Youth Leadership".into(),
+            title_vi: "Phản xạ Chuyên sâu: Đổi mới Đô thị & Vai trò Người trẻ".into(),
+            cefr: "B2+".into(),
+            topic: "Society & Leadership".into(),
+            duration_minutes: 8,
+            is_custom: false,
+            content: json!({
+                "sentences": [
+                    {
+                        "text": "Young citizens bridge technology and civic empathy when designing accessible neighborhood spaces.",
+                        "ipa": "/jʌŋ ˈsɪtɪzənz brɪdʒ tekˈnɒlədʒi ænd ˈsɪvɪk ˈempəθi wen dɪˈzaɪnɪŋ əkˈsesəbəl ˈneɪbərhʊd ˈspeɪsɪz/",
+                        "meaningVi": "Công dân trẻ kết nối công nghệ và sự thấu cảm cộng đồng khi thiết kế không gian khu phố dễ tiếp cận.",
+                        "focusTipVi": "Phân biệt âm /dʒ/ cuối 'bridge' và âm /s/ cuối 'spaces'."
+                    },
+                    {
+                        "text": "Rather than treating climate transition as a sacrifice, forward-looking cities unlock green jobs.",
+                        "ipa": "/ˈrɑːðər ðæn ˈtriːtɪŋ ˈklaɪmət trænˈzɪʃən æz ə ˈsækrɪfaɪs ˈfɔːrwərdˌlʊkɪŋ ˈsɪtiz ʌnˈlɒk ɡriːn dʒɒbz/",
+                        "meaningVi": "Thay vì coi chuyển đổi khí hậu là sự hy sinh, các đô thị tầm nhìn mở ra nhiều việc làm xanh.",
+                        "focusTipVi": "Đọc mượt âm /z/ hữu thanh ở 'cities' và 'jobs'."
+                    },
+                    {
+                        "text": "Effective collaboration depends not merely on speaking eloquently, but on listening without bias.",
+                        "ipa": "/ɪˈfektɪv kəˌlæbəˈreɪʃən dɪˈpendz nɒt ˈmɪərli ɒn ˈspiːkɪŋ ˈeləkwəntli bʌt ɒn ˈlɪsənɪŋ wɪˈðaʊt ˈbaɪəs/",
+                        "meaningVi": "Hợp tác hiệu quả không chỉ dựa vào nói lưu loát mà còn ở việc lắng nghe không định kiến.",
+                        "focusTipVi": "Cặp cấu trúc nhấn tương phản 'not merely..., but on...' đọc rõ trọng âm ở 'eloquently' và 'without bias'."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c3-read-8".into(),
+            school_level: "cap3".into(),
+            skill: "reading".into(),
+            title: "Inference Reading: Slow Journalism in the Era of Instant Feeds".into(),
+            title_vi: "Đọc hiểu Suy luận: Báo chí Chiều sâu trong Kỷ nguyên Tin tức Nhanh".into(),
+            cefr: "B2+".into(),
+            topic: "Media Literacy".into(),
+            duration_minutes: 10,
+            is_custom: false,
+            content: json!({
+                "passage": "Algorithmic news feeds reward immediacy, often elevating sensational headlines within seconds while leaving complex root causes unexamined. In response, a growing movement called 'slow journalism' intentionally steps back from the breaking-news race to verify multiple primary sources, consult domain scholars, and trace long-term social consequences. Advocates argue that although fewer articles are published weekly, readers gain durable mental models instead of fleeting outrage. Yet slow journalism faces an economic paradox: audiences expect free instant clicks even as investigative reporting demands weeks of patient fieldwork.",
+                "translationVi": "Các bảng tin theo thuật toán thưởng cho tốc độ tức thời, thường đẩy các tiêu đề giật gân lên trong vài giây mà bỏ ngỏ nguyên nhân gốc rễ phức tạp. Đáp lại, phong trào 'báo chí chậm' cố ý lùi khỏi cuộc đua tin nóng để kiểm chứng nhiều nguồn gốc, tham vấn học giả chuyên ngành và lần theo hệ quả xã hội dài hạn. Người ủng hộ cho rằng dù số bài đăng hàng tuần ít hơn, độc giả thu được mô hình tư duy bền vững thay vì phẫn nộ thoáng qua. Tuy nhiên, báo chí chậm đối diện nghịch lý kinh tế: công chúng quen bấm tin miễn phí tức thì trong khi phóng sự điều tra đòi hỏi hàng tuần thực địa kiên nhẫn.",
+                "glossary": {
+                    "sensational": { "phonetic": "/senˈseɪʃənəl/", "partOfSpeech": "adjective", "meaningVi": "giật gân, câu view", "explanationVi": "Nhằm gây sốc hoặc kích thích tò mò hơn là phản ánh chính xác.", "exampleEn": "Avoid sharing sensational headlines before verifying.", "exampleVi": "Tránh chia sẻ tiêu đề giật gân trước khi kiểm chứng." },
+                    "primary source": { "phonetic": "/ˈpraɪmeri sɔːrs/", "partOfSpeech": "noun", "meaningVi": "nguồn tư liệu gốc", "explanationVi": "Tài liệu, phỏng vấn trực tiếp hoặc số liệu gốc chưa qua diễn giải lại.", "exampleEn": "Good reporters always cross-check primary sources.", "exampleVi": "Phóng viên giỏi luôn đối chiếu nguồn tin gốc." },
+                    "fleeting": { "phonetic": "/ˈfliːtɪŋ/", "partOfSpeech": "adjective", "meaningVi": "thoáng qua, chóng tàn", "explanationVi": "Kéo dài rất ngắn rồi nhanh chóng bị lãng quên.", "exampleEn": "Viral trends often spark only fleeting attention.", "exampleVi": "Xu hướng mạng thường chỉ tạo sự chú ý thoáng qua." },
+                    "paradox": { "phonetic": "/ˈpærədɒks/", "partOfSpeech": "noun", "meaningVi": "nghịch lý", "explanationVi": "Hai thực tế tưởng như trái ngược nhau nhưng cùng tồn tại.", "exampleEn": "Free expectations create a funding paradox.", "exampleVi": "Kỳ vọng miễn phí tạo ra nghịch lý tài chính." },
+                    "durable": { "phonetic": "/ˈdjʊərəbəl/", "partOfSpeech": "adjective", "meaningVi": "bền vững, lâu dài", "explanationVi": "Tồn tại vững chắc theo thời gian, không nhanh lỗi thời.", "exampleEn": "Deep reading builds durable understanding.", "exampleVi": "Đọc sâu xây dựng sự hiểu biết bền vững." }
+                },
+                "questions": [
+                    {
+                        "question": "What do advocates claim readers gain from slow journalism despite fewer articles?",
+                        "options": ["Faster breaking alerts", "Durable mental models instead of fleeting outrage", "Simpler algorithmic feeds", "Shorter video clips"],
+                        "correctIndex": 1,
+                        "explanationVi": "Bài đọc nêu: 'readers gain durable mental models instead of fleeting outrage'."
+                    },
+                    {
+                        "question": "What economic paradox is described in the final sentence?",
+                        "options": ["Scholars refuse interviews", "Readers expect free quick clicks while deep reporting needs costly fieldwork", "Print newspapers grow faster than phones", "Headlines are too short to monetize"],
+                        "correctIndex": 1,
+                        "explanationVi": "Câu cuối giải thích nghịch lý giữa kỳ vọng đọc miễn phí tức thì và chi phí thời gian thực địa dài."
+                    }
+                ]
+            }),
+        },
+        LessonRecord {
+            id: "c3-write-7".into(),
+            school_level: "cap3".into(),
+            skill: "writing".into(),
+            title: "Academic Paraphrasing & Argument Synthesis".into(),
+            title_vi: "Luyện Viết: Diễn đạt lại (Paraphrasing) & Tổng hợp Lập luận B2".into(),
+            cefr: "B2".into(),
+            topic: "Academic Writing Skills".into(),
+            duration_minutes: 12,
+            is_custom: false,
+            content: json!({
+                "promptEn": "Write 110–160 words transforming this simple claim into an academic body paragraph using formal paraphrasing, hedging, and one concrete example: 'Schools should teach financial literacy early because many teens spend impulsively online.'",
+                "promptVi": "Viết đoạn 110–160 từ nâng cấp nhận định sau thành đoạn thân bài học thuật (dùng paraphrasing, ngôn ngữ khách quan và 1 ví dụ cụ thể): 'Trường học nên dạy tài chính sớm vì nhiều bạn trẻ tiêu tiền bốc đồng online.'",
+                "wordBank": ["financial literacy", "impulsive spending", "consequently", "equip", "budgeting", "long-term", "resilience", "evidence"],
+                "starterTemplate": "Integrating practical financial literacy into secondary curricula can substantially curb impulsive digital spending among adolescents. Rather than merely restricting pocket money, structured budgeting workshops equip students with analytical habits to distinguish genuine needs from algorithmic marketing.",
+                "minWords": 75,
+                "maxWords": 195
+            }),
+        },
+        LessonRecord {
+            id: "c3-write-8".into(),
+            school_level: "cap3".into(),
+            skill: "writing".into(),
+            title: "Problem-Solution Essay: Youth Sleep & Academic Pressure".into(),
+            title_vi: "Viết luận Problem-Solution: Thiếu ngủ & Áp lực Học đường".into(),
+            cefr: "B2+".into(),
+            topic: "Education & Wellbeing".into(),
+            duration_minutes: 15,
+            is_custom: false,
+            content: json!({
+                "promptEn": "Write a structured short essay (130–190 words) analyzing two main causes of chronic sleep deprivation among high school students and proposing practical remedies for both families and schools.",
+                "promptVi": "Viết bài luận ngắn 130–190 từ phân tích 2 nguyên nhân chính khiến học sinh THPT thiếu ngủ kéo dài và đề xuất giải pháp khả thi cho gia đình lẫn nhà trường.",
+                "wordBank": ["deprivation", "workload", "cognitive", "alleviate", "schedule", "well-being", "sustainable", "nevertheless"],
+                "starterTemplate": "Chronic sleep deprivation has become a quiet obstacle to both academic performance and emotional resilience among high schoolers. While heavy evening test preparation and late-night screen exposure compound the problem, coordinated school scheduling and home digital curfews can meaningfully restore rest.",
+                "minWords": 95,
+                "maxWords": 220
+            }),
+        },
+        LessonRecord {
+            id: "c3-roleplay-8".into(),
+            school_level: "cap3".into(),
+            skill: "roleplay".into(),
+            title: "International Youth Forum: Pitching an Education Innovation".into(),
+            title_vi: "Diễn đàn Thanh niên Quốc tế: Thuyết trình Sáng kiến Giáo dục".into(),
+            cefr: "B2+".into(),
+            topic: "Global Forum & Innovation".into(),
+            duration_minutes: 10,
+            is_custom: false,
+            content: json!({
+                "persona": "Global Youth Forum Moderator (Dr. Elena)",
+                "voiceRole": "academic",
+                "openingEn": "Welcome to the Asia-Pacific Youth Education Forum! You have the floor to pitch one English-learning or digital-inclusion project for students in rural areas. What core problem does your initiative solve?",
+                "openingVi": "Chào mừng bạn đến Diễn đàn Thanh niên Giáo dục Châu Á - Thái Bình Dương! Mời bạn trình bày ngắn gọn một sáng kiến hỗ trợ học tiếng Anh hoặc thu hẹp khoảng cách số cho học sinh vùng sâu vùng xa.",
+                "goals": [
+                    "Trình bày rõ vấn đề thực tế và đối tượng thụ hưởng của sáng kiến",
+                    "Giải thích cách triển khai khả thi ngay cả khi mạng yếu hoặc chi phí thấp",
+                    "Trả lời câu hỏi phản biện của điều phối viên về đo lường hiệu quả"
+                ],
+                "starterHints": [
+                    { "en": "Thank you, Dr. Elena! Our initiative builds offline-first bilingual audio libraries so rural students can practice speaking without constant high-speed internet.", "vi": "Cảm ơn TS. Elena! Sáng kiến của em xây thư viện âm thanh song ngữ chạy offline trước để học sinh vùng xa luyện nói không phụ thuộc mạng mạnh." },
+                    { "en": "We measure real progress every month through speaking benchmarks and vocabulary retention rates.", "vi": "Chúng em đo lường tiến bộ thực tế hàng tháng qua bài kiểm tra nói định kỳ và tỷ lệ nhớ từ vựng." }
+                ]
+            }),
+        },
     ]
 }
 
@@ -3395,6 +4015,388 @@ pub fn starter_vocab_for_level(profile_id: &str, school_level: &str) -> Vec<AddV
 }
 
 #[allow(clippy::too_many_arguments)]
+fn bq(
+    id: &str,
+    skill: &str,
+    prompt_en: &str,
+    prompt_vi: &str,
+    audio_script: Option<&str>,
+    passage: Option<&str>,
+    options: [&str; 4],
+    correct_index: usize,
+    explanation_vi: &str,
+) -> BenchmarkQuestion {
+    BenchmarkQuestion {
+        id: id.into(),
+        skill: skill.into(),
+        prompt_en: prompt_en.into(),
+        prompt_vi: prompt_vi.into(),
+        audio_script: audio_script.map(str::to_string),
+        passage: passage.map(str::to_string),
+        options: options.into_iter().map(str::to_string).collect(),
+        correct_index,
+        explanation_vi: explanation_vi.into(),
+    }
+}
+
+pub fn default_benchmark_assessments() -> Vec<BenchmarkAssessment> {
+    vec![
+        BenchmarkAssessment {
+            id: "bench-cap1".into(),
+            school_level: "cap1".into(),
+            title: "K-12 Explorer Check: Primary Starters → Movers".into(),
+            title_vi: "Kiểm tra Năng lực Tổng hợp Cấp 1 (Chuẩn Cambridge Starters–Movers)".into(),
+            cefr_target: "Pre-A1 → A1".into(),
+            description_vi: "Gồm 8 câu đa kỹ năng: Nghe phát âm/hội thoại ngắn, Từ vựng chủ đề quen thuộc, Ngữ pháp cơ bản, Đọc hiểu & Sắp xếp câu.".into(),
+            duration_minutes: 8,
+            questions: vec![
+                bq(
+                    "b1-q1",
+                    "listening",
+                    "Listen carefully: Where does Lan put her red ruler?",
+                    "Nghe audio và trả lời: Bạn Lan để chiếc thước kẻ màu đỏ ở đâu?",
+                    Some("Hi! I'm Lan. I keep my red ruler inside my blue school bag, and my notebook stays on the desk."),
+                    None,
+                    ["On the bed", "Inside her blue school bag", "Under the chair", "In the kitchen"],
+                    1,
+                    "Lan nói rõ: 'I keep my red ruler inside my blue school bag'.",
+                ),
+                bq(
+                    "b1-q2",
+                    "listening",
+                    "Listen and choose the correct weather & clothing advice:",
+                    "Nghe audio: Hôm nay trời thế nào và bạn nhỏ cần mặc gì?",
+                    Some("Look at the gray clouds today! It is windy and rainy, so please put on your yellow raincoat before going out."),
+                    None,
+                    ["Sunny — wear a cap", "Snowy — wear gloves", "Rainy — wear a yellow raincoat", "Hot — eat ice cream"],
+                    2,
+                    "Đoạn nghe nhắc đến mây xám, trời mưa gió và dặn mặc 'yellow raincoat'.",
+                ),
+                bq(
+                    "b1-q3",
+                    "vocabulary",
+                    "Which word describes an animal with a very long neck at the zoo?",
+                    "Từ nào chỉ bạn thú có chiếc cổ rất dài ở sở thú?",
+                    None,
+                    None,
+                    ["Monkey", "Giraffe", "Rabbit", "Frog"],
+                    1,
+                    "'Giraffe' là hươu cao cổ — nổi bật với chiếc cổ rất dài.",
+                ),
+                bq(
+                    "b1-q4",
+                    "vocabulary",
+                    "Dad helps wipe the table, and I water flowers on the ______. What is a fun home chore place?",
+                    "Điền từ phù hợp: Bố lau bàn, còn mình tưới hoa ở ngoài ______.",
+                    None,
+                    None,
+                    ["balcony", "helmet", "crayons", "envelope"],
+                    0,
+                    "'balcony' (ban công) là nơi đặt các chậu hoa cây cảnh.",
+                ),
+                bq(
+                    "b1-q5",
+                    "grammar",
+                    "Choose the correct sentence:",
+                    "Chọn câu đúng ngữ pháp nhất:",
+                    None,
+                    None,
+                    [
+                        "There are three playful monkey on the tree.",
+                        "There is three playful monkeys on the tree.",
+                        "There are three playful monkeys in the tree.",
+                        "There am three playful monkeys on the tree.",
+                    ],
+                    2,
+                    "Với số nhiều 'three monkeys' ta dùng 'There are' + danh từ thêm 's'.",
+                ),
+                bq(
+                    "b1-q6",
+                    "grammar",
+                    "Every Sunday morning, my sister and I ______ badminton in the park.",
+                    "Chia động từ đúng cho thói quen hàng tuần:",
+                    None,
+                    None,
+                    ["plays", "play", "playing", "played"],
+                    1,
+                    "Chủ ngữ số nhiều 'my sister and I' (= we) ở hiện tại đơn đi với động từ nguyên mẫu 'play'.",
+                ),
+                bq(
+                    "b1-q7",
+                    "reading",
+                    "Why did Pip the rabbit collect soft moss and dry twigs?",
+                    "Đọc đoạn ngắn và trả lời: Chú thỏ Pip nhặt rêu mềm và cành khô để làm gì?",
+                    None,
+                    Some("Pip heard tiny chirps near the river. A baby bluebird had lost its nest. Pip hopped swiftly to fetch soft moss and dry twigs so Squirrel could help rebuild the bird's cozy home."),
+                    ["To cook breakfast", "To rebuild the baby bluebird's nest", "To make a toy car", "To swim in the river"],
+                    1,
+                    "Đoạn văn viết Pip lấy rêu mềm và cành khô để dựng lại tổ ấm cho chú chim xanh non.",
+                ),
+                bq(
+                    "b1-q8",
+                    "writing",
+                    "Which polite sentence best asks to borrow a friend's toy?",
+                    "Câu viết nào lịch sự và đúng nhất để hỏi mượn đồ chơi của bạn?",
+                    None,
+                    None,
+                    [
+                        "Give me race car now!",
+                        "May I play with your shiny race car, please?",
+                        "I very like car your.",
+                        "How many money is toy?",
+                    ],
+                    1,
+                    "'May I ..., please?' là mẫu câu hỏi mượn cực kỳ lịch sự và chuẩn xác.",
+                ),
+            ],
+        },
+        BenchmarkAssessment {
+            id: "bench-cap2".into(),
+            school_level: "cap2".into(),
+            title: "Junior Achiever Assessment: Cambridge KET → PET Ready".into(),
+            title_vi: "Kiểm tra Năng lực Tổng hợp Cấp 2 (Định hướng A2–B1 THCS)".into(),
+            cefr_target: "A2 → B1".into(),
+            description_vi: "8 câu đánh giá cân bằng Nghe hiểu, Từ vựng đời sống/môi trường, Ngữ pháp (Thì, Điều kiện, Bị động), Đọc hiểu & Diễn đạt tự nhiên.".into(),
+            duration_minutes: 10,
+            questions: vec![
+                bq(
+                    "b2-q1",
+                    "listening",
+                    "Listen: What does the audio coach suggest students do with their phones during a 25-minute Pomodoro block?",
+                    "Nghe audio và chọn lời khuyên đúng về thói quen học Pomodoro:",
+                    Some("During a 25-minute Pomodoro study block, place your phone face down in another room so notifications cannot break your concentration."),
+                    None,
+                    [
+                        "Keep gaming notifications on",
+                        "Place the phone face down in another room",
+                        "Check messages every five minutes",
+                        "Watch short clips while reading",
+                    ],
+                    1,
+                    "Cố vấn khuyên đặt điện thoại úp xuống ở phòng khác trong suốt 25 phút tập trung.",
+                ),
+                bq(
+                    "b2-q2",
+                    "listening",
+                    "Listen: Why does the student switch from bus to cycling twice a week?",
+                    "Nghe audio: Bạn học sinh đi xe đạp 2 buổi/tuần vì lợi ích gì?",
+                    Some("I started cycling to school every Tuesday and Thursday morning. Not only does it cut carbon emissions, but it also leaves me refreshed before first period."),
+                    None,
+                    [
+                        "Because buses are broken",
+                        "To lower emissions and feel refreshed for class",
+                        "To skip morning exercises",
+                        "Because school moved farther",
+                    ],
+                    1,
+                    "Bạn học sinh nêu 2 lợi ích: giảm phát thải ('cut carbon emissions') và tỉnh táo sảng khoái ('leaves me refreshed').",
+                ),
+                bq(
+                    "b2-q3",
+                    "vocabulary",
+                    "Ha Long Bay is recognized globally as a breathtaking natural ______.",
+                    "Chọn danh từ phù hợp nghĩa 'kỳ quan thiên nhiên':",
+                    None,
+                    None,
+                    ["notification", "wonder", "commuter", "bystander"],
+                    1,
+                    "'natural wonder' nghĩa là kỳ quan thiên nhiên.",
+                ),
+                bq(
+                    "b2-q4",
+                    "vocabulary",
+                    "Which adjective best fits fresh pho broth flavored with star anise and cinnamon?",
+                    "Tính từ nào miêu tả mùi thơm ngào ngạt của gia vị phở?",
+                    None,
+                    None,
+                    ["pickled", "aromatic", "crowded", "autonomous"],
+                    1,
+                    "'aromatic' nghĩa là có hương thơm thảo mộc/gia vị ngào ngạt.",
+                ),
+                bq(
+                    "b2-q5",
+                    "grammar",
+                    "If more students ______ bicycles to school, city traffic noise would decrease noticeably.",
+                    "Hoàn thành câu điều kiện loại 2:",
+                    None,
+                    None,
+                    ["ride", "rode", "will ride", "are riding"],
+                    1,
+                    "Câu điều kiện loại 2 diễn tả giả định ở hiện tại: If + S + V2/ed ('rode'), S + would + V.",
+                ),
+                bq(
+                    "b2-q6",
+                    "grammar",
+                    "My teammate finished the science poster early, ______ we still rehearsed our presentation twice.",
+                    "Chọn liên từ tương phản nối hai mệnh đề:",
+                    None,
+                    None,
+                    ["because", "yet", "unless", "so that"],
+                    1,
+                    "'yet' (= tuy nhiên / nhưng) nối hợp lý hai vế đối lập.",
+                ),
+                bq(
+                    "b2-q7",
+                    "reading",
+                    "According to the mini-passage, how does Vietnamese banh mi blend two traditions?",
+                    "Đọc đoạn ngắn và trả lời: Bánh mì Việt kết hợp hai truyền thống nào?",
+                    None,
+                    Some("Crispy baguettes filled with pickled carrots, fresh herbs, and grilled pork show how Vietnamese cooks creatively blend global baking techniques with local market freshness and affordability."),
+                    [
+                        "Fast shipping and frozen noodles",
+                        "Global baking techniques with fresh local ingredients",
+                        "Sweet desserts and hot soup",
+                        "Museum recipes and spice imports",
+                    ],
+                    1,
+                    "Đoạn văn viết: 'blend global baking techniques with local market freshness'.",
+                ),
+                bq(
+                    "b2-q8",
+                    "writing",
+                    "Which sentence expresses polite preference most naturally in English?",
+                    "Câu viết nào diễn đạt mong muốn tự nhiên, lịch sự nhất?",
+                    None,
+                    None,
+                    [
+                        "I very like join your Press Club.",
+                        "I'd love to contribute photo stories to our school Press Club.",
+                        "I want give me press pass soon.",
+                        "Join club is good for me very much.",
+                    ],
+                    1,
+                    "Cụm 'I'd love to contribute...' tự nhiên, lịch sự và đúng chuẩn A2–B1.",
+                ),
+            ],
+        },
+        BenchmarkAssessment {
+            id: "bench-cap3".into(),
+            school_level: "cap3".into(),
+            title: "Senior Academic Mastery: THPT QG & IELTS Foundation (B1–B2+)".into(),
+            title_vi: "Kiểm tra Năng lực Học thuật Cấp 3 (Chuẩn B1–B2+)".into(),
+            cefr_target: "B1 → B2+".into(),
+            description_vi: "8 câu đánh giá năng lực nghe bài giảng, từ vựng học thuật, ngữ pháp phức hợp, đọc suy luận & viết Paraphrasing.".into(),
+            duration_minutes: 12,
+            questions: vec![
+                bq(
+                    "b3-q1",
+                    "listening",
+                    "Listen: What happened when fresh fruit salad was placed at eye level in the cafeteria?",
+                    "Nghe trích đoạn bài giảng: Đặt salad trái cây ngang tầm mắt mang lại kết quả gì?",
+                    Some("Placing fresh fruit salad at eye level in a school cafeteria increased student consumption by nearly thirty percent, without banning any alternative items."),
+                    None,
+                    [
+                        "Fruit sales dropped by half",
+                        "Student fruit consumption rose by nearly 30%",
+                        "Fries were completely banned",
+                        "Lunch breaks became longer",
+                    ],
+                    1,
+                    "Bài giảng nêu rõ lượng tiêu thụ tăng gần 30% mà không cần cấm lựa chọn khác.",
+                ),
+                bq(
+                    "b3-q2",
+                    "listening",
+                    "Listen: Why do sustainable design researchers highlight modularity?",
+                    "Nghe audio: Tại sao thiết kế mô-đun quan trọng trong kinh tế tuần hoàn?",
+                    Some("When laptops are built with modular batteries and replaceable ports, users can extend device lifespan by years instead of generating toxic e-waste."),
+                    None,
+                    [
+                        "It makes devices heavier",
+                        "It helps extend lifespan and cut e-waste",
+                        "It eliminates software updates",
+                        "It doubles screen brightness",
+                    ],
+                    1,
+                    "Linh kiện mô-đun giúp thay thế dễ dàng, kéo dài tuổi thọ thiết bị và giảm rác thải điện tử.",
+                ),
+                bq(
+                    "b3-q3",
+                    "vocabulary",
+                    "Rather than chasing ______ online trends, deep reading builds durable analytical judgment.",
+                    "Chọn tính từ học thuật trái nghĩa với 'durable' (bền vững):",
+                    None,
+                    None,
+                    ["fleeting", "intangible", "resilient", "compelling"],
+                    0,
+                    "'fleeting' (thoáng qua, chóng tàn) đối lập trực tiếp với 'durable' (bền vững).",
+                ),
+                bq(
+                    "b3-q4",
+                    "vocabulary",
+                    "To ______ urban heat islands, planners combine tree canopies with reflective roofs.",
+                    "Chọn động từ mang nghĩa 'làm giảm nhẹ tác động':",
+                    None,
+                    None,
+                    ["mitigate", "exaggerate", "discard", "assimilate"],
+                    0,
+                    "'mitigate' nghĩa là làm dịu bớt, giảm nhẹ mức độ nghiêm trọng của hiện tượng tiêu cực.",
+                ),
+                bq(
+                    "b3-q5",
+                    "grammar",
+                    "Not only ______ lower carbon waste, but repairability policies also save students money.",
+                    "Chọn cấu trúc đảo ngữ đúng sau 'Not only':",
+                    None,
+                    None,
+                    [
+                        "circular blueprints",
+                        "do circular blueprints",
+                        "circular blueprints do",
+                        "doing circular blueprints",
+                    ],
+                    1,
+                    "Khi 'Not only' đứng đầu câu, vế 1 đảo trợ động từ lên trước chủ ngữ: 'Not only do circular blueprints lower...'.",
+                ),
+                bq(
+                    "b3-q6",
+                    "grammar",
+                    "______ intermittent solar output remains a technical challenge, smart grids increasingly balance demand.",
+                    "Chọn liên từ nhượng bộ học thuật đúng:",
+                    None,
+                    None,
+                    ["Despite", "Although", "Therefore", "Because of"],
+                    1,
+                    "Theo sau là một mệnh đề đầy đủ (S + V), nên dùng liên từ 'Although' thay vì giới từ 'Despite'.",
+                ),
+                bq(
+                    "b3-q7",
+                    "reading",
+                    "What tension makes slow journalism economically challenging?",
+                    "Đọc đoạn trích và suy luận nghịch lý của báo chí chiều sâu:",
+                    None,
+                    Some("Slow journalism steps back from instant headlines to verify primary sources and trace social impact. Yet it faces a funding paradox: audiences expect free immediate clicks even though investigative reporting demands weeks of patient fieldwork."),
+                    [
+                        "Primary sources never respond",
+                        "Users expect free instant access despite high investigative costs",
+                        "Articles are too short for ads",
+                        "Print media banned digital links",
+                    ],
+                    1,
+                    "Đoạn văn nêu rõ công chúng quen đọc miễn phí tức thì trong khi điều tra chuyên sâu tốn rất nhiều thời gian và chi phí.",
+                ),
+                bq(
+                    "b3-q8",
+                    "writing",
+                    "Which academic paraphrase best upgrades: 'Schools should teach money skills because teens buy things too fast online'?",
+                    "Chọn câu Paraphrase chuẩn văn phong học thuật B2+ nhất:",
+                    None,
+                    None,
+                    [
+                        "Schools must force kids not to touch online shops forever.",
+                        "Integrating financial literacy into secondary curricula can substantially curb impulsive digital spending among adolescents.",
+                        "Because teens are very fast buyers, money classes are nice things.",
+                        "Online shops are bad, so students should never use cards.",
+                    ],
+                    1,
+                    "Sử dụng cụm danh từ học thuật ('financial literacy', 'impulsive digital spending', 'adolescents') và động từ 'curb' chuẩn xác B2+.",
+                ),
+            ],
+        },
+    ]
+}
+
+#[allow(clippy::too_many_arguments)]
 fn v(
     profile_id: &str,
     word: &str,
@@ -3435,10 +4437,21 @@ mod tests {
                 assert!(!qs.is_empty(), "Empty questions for {}", l.id);
             }
         }
-        assert_eq!(lessons.len(), 99);
+        assert_eq!(lessons.len(), 120);
         assert_eq!(default_placement_questions().len(), 15);
+        let benchmarks = default_benchmark_assessments();
+        assert_eq!(benchmarks.len(), 3);
+        for b in &benchmarks {
+            assert_eq!(b.questions.len(), 8, "Expected 8 questions for {}", b.id);
+        }
         for lv in ["cap1", "cap2", "cap3"] {
             assert_eq!(starter_vocab_for_level("p", lv).len(), 18);
+            assert_eq!(
+                lessons.iter().filter(|l| l.school_level == lv).count(),
+                40,
+                "Expected 40 lessons for {}",
+                lv
+            );
         }
     }
 }

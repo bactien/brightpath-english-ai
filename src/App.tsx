@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { CompetencyReportView } from "./components/CompetencyReportView";
 import { DashboardView, type ActiveTab } from "./components/DashboardView";
+import { LearningPathView } from "./components/LearningPathView";
 import { ListeningLab } from "./components/ListeningLab";
 import { PlacementTestView } from "./components/PlacementTestView";
 import { ProfileModal } from "./components/ProfileModal";
@@ -15,7 +17,9 @@ import { unlockMobileAudio } from "./services/audio";
 import { LEVEL_THEMES } from "./theme";
 import type {
   AiSettingsPublic,
+  CompetencyReport,
   ProgressOverview,
+  SkillKind,
   StudentProfile,
 } from "./types";
 
@@ -46,8 +50,10 @@ export function App() {
   const [profiles, setProfiles] = useState<StudentProfile[]>([]);
   const [activeProfile, setActiveProfile] = useState<StudentProfile | null>(null);
   const [overview, setOverview] = useState<ProgressOverview | null>(null);
+  const [competency, setCompetency] = useState<CompetencyReport | null>(null);
   const [settings, setSettings] = useState<AiSettingsPublic>(DEFAULT_SETTINGS);
   const [activeTab, setActiveTab] = useState<ActiveTab>("dashboard");
+  const [targetLessonId, setTargetLessonId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [bootError, setBootError] = useState<string | null>(null);
 
@@ -75,12 +81,21 @@ export function App() {
 
   const refreshOverview = useCallback(async (profileId: string) => {
     try {
-      const ov = await api.getProgressOverview(profileId);
+      const [ov, rep] = await Promise.all([
+        api.getProgressOverview(profileId),
+        api.getCompetencyReport(profileId),
+      ]);
       setOverview(ov);
+      setCompetency(rep);
     } catch (err) {
       console.error(err);
     }
   }, []);
+
+  const handleOpenLesson = (skill: SkillKind | "vocab", lessonId: string | null) => {
+    setTargetLessonId(lessonId);
+    setActiveTab(skill);
+  };
 
   useEffect(() => {
     if (activeProfile) {
@@ -124,7 +139,10 @@ export function App() {
     >
       <Sidebar
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={(tab) => {
+          setTargetLessonId(null);
+          setActiveTab(tab);
+        }}
         profiles={profiles}
         activeProfile={activeProfile}
         onSelectProfile={(p) => setActiveProfile(p)}
@@ -137,8 +155,29 @@ export function App() {
             <DashboardView
               profile={activeProfile}
               overview={overview}
+              competency={competency}
               aiProvider={settings.provider}
-              onNavigate={setActiveTab}
+              onNavigate={(tab) => {
+                setTargetLessonId(null);
+                setActiveTab(tab);
+              }}
+            />
+          )}
+
+          {activeTab === "path" && (
+            <LearningPathView
+              profile={activeProfile}
+              onOpenLesson={(skill, lessonId) => handleOpenLesson(skill, lessonId)}
+              onNavigateTab={(tab) => setActiveTab(tab)}
+            />
+          )}
+
+          {activeTab === "assessment" && (
+            <CompetencyReportView
+              profile={activeProfile}
+              defaultAccent={settings.defaultAccent}
+              onProfileUpdated={handleProfileUpdated}
+              onOpenRecommendedLesson={handleOpenLesson}
             />
           )}
 
@@ -153,6 +192,7 @@ export function App() {
             <ListeningLab
               profile={activeProfile}
               defaultAccent={settings.defaultAccent}
+              initialLessonId={targetLessonId}
               onProfileUpdated={handleProfileUpdated}
             />
           )}
@@ -161,6 +201,7 @@ export function App() {
             <SpeakingStudio
               profile={activeProfile}
               defaultAccent={settings.defaultAccent}
+              initialLessonId={targetLessonId}
               onProfileUpdated={handleProfileUpdated}
             />
           )}
@@ -169,6 +210,7 @@ export function App() {
             <ReadingRoom
               profile={activeProfile}
               defaultAccent={settings.defaultAccent}
+              initialLessonId={targetLessonId}
               onProfileUpdated={handleProfileUpdated}
             />
           )}
@@ -176,6 +218,7 @@ export function App() {
           {activeTab === "writing" && (
             <WritingCoach
               profile={activeProfile}
+              initialLessonId={targetLessonId}
               onProfileUpdated={handleProfileUpdated}
             />
           )}
@@ -184,6 +227,7 @@ export function App() {
             <RoleplayChat
               profile={activeProfile}
               defaultAccent={settings.defaultAccent}
+              initialScenarioId={targetLessonId}
               onProfileUpdated={handleProfileUpdated}
             />
           )}

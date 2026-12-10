@@ -7,17 +7,18 @@
 - **Website giới thiệu & tải phần mềm (Vercel):** https://brightpath-english-ai.vercel.app
 - **Phiên bản Mobile Web / PWA (chạy & cài đặt trên iPhone / Android):** https://brightpath-english-ai.vercel.app/app/
 - **Mã nguồn GitHub:** https://github.com/bactien/brightpath-english-ai
-- **Trang tải bản phát hành (GitHub Releases v1.2.0):** https://github.com/bactien/brightpath-english-ai/releases/tag/v1.2.0
-  - Bộ cài đặt Windows (NSIS): `BrightPath-English-AI-1.2.0-Windows-Setup.exe`
-  - Bản Portable không cần cài: `BrightPath-English-AI-1.2.0-Windows-Portable.zip`
+- **Trang tải bản phát hành (GitHub Releases v1.3.0):** https://github.com/bactien/brightpath-english-ai/releases/tag/v1.3.0
+  - Bộ cài đặt Windows (NSIS): `BrightPath-English-AI-1.3.0-Windows-Setup.exe`
+  - Bản Portable không cần cài: `BrightPath-English-AI-1.3.0-Windows-Portable.zip`
   - Kiểm tra toàn vẹn: `SHA256SUMS.txt`
 
 ## Tính năng chính
 
-1. **Lộ trình thích ứng 3 cấp học & Kho bài học K-12 mở rộng (99 bài học tích hợp sẵn):**
-   - Tạo và chuyển đổi nhiều hồ sơ học sinh trên cùng một máy (`Cấp 1`, `Cấp 2`, `Cấp 3`), biểu đồ nhịp học 14 ngày gần nhất, gợi ý bài học tiếp theo và đánh dấu điểm cao nhất trên từng bài đã hoàn thành.
+1. **Lộ trình 6 Chặng, Học tập Tương tác & Kho bài học K-12 (120 bài học tích hợp sẵn):**
+   - **Bản đồ Lộ trình học (`LearningPathView`):** Tổ chức tuần tự thành **6 Chặng/cấp** (có huy hiệu sao, mở khóa dần hoặc bật chế độ *Mở tự do*), đi kèm bạn đồng hành **Mascot Companion**, **3 Nhiệm vụ Hàng ngày**, **10 Huy hiệu Thành tích** và âm thanh phản hồi Web Audio SFX (tắt/bật tự do).
+   - **Theo dõi & Đánh giá Năng lực Chuyên sâu (`CompetencyReportView`):** 3 Đề Kiểm tra Năng lực Tổng hợp (Cấp 1–2–3, kèm câu nghe audio), **Biểu đồ Radar 6 trục**, chẩn đoán lỗ hổng kiến thức kèm nút *"Luyện bù ngay"* và xuất **Báo cáo Phụ huynh (.html / In PDF)**.
    - Bài kiểm tra xếp lớp nhanh **15 câu** (5 câu/cấp) xác định trình độ CEFR (`Pre-A1`, `A1`, `A2`, `B1`, `B2`) cùng **18 thẻ từ vựng SRS cốt lõi mỗi cấp**.
-   - Mỗi cấp học đều có sẵn **7 bài Nghe**, **6 bài Nói/Phonics**, **7 bài Đọc**, **6 bài Viết** và **7 kịch bản Giao tiếp Roleplay** (tổng **99 bài học**).
+   - Mỗi cấp học đều có sẵn **8 bài Nghe**, **8 bài Nói/Phonics**, **8 bài Đọc**, **8 bài Viết** và **8 kịch bản Giao tiếp Roleplay** (tổng **120 bài học**).
 2. **Đa nền tảng: Desktop Windows + Mobile PWA + Sẵn sàng Tauri v2 Mobile (Android):**
    - Giao diện Mobile-First tự thích ứng: Bottom Navigation Bar + Drawer trượt cho màn hình nhỏ (`< 768px`), vùng an toàn `safe-area-inset` và có thể cài đặt lên màn hình chính (PWA) tại `/app/`.
    - **Sao lưu & Đồng bộ Tiến độ (JSON):** Xuất/Nhập hồ sơ học tập (XP, thẻ SRS, lịch sử bài làm, bài viết) bằng tệp `.json` giữa máy tính Windows và điện thoại mà không cần server đám mây.
@@ -52,7 +53,7 @@
 ## Cấu hình AI & VieNeu-TTS trong phần mềm
 
 Sau khi mở ứng dụng, vào mục **Phụ huynh & Cài đặt**:
-- **Offline Curriculum:** Dùng ngay hoàn toàn miễn phí với 63 bài học mẫu có sẵn cho Cấp 1–2–3, Web Speech TTS và bộ phân tích phát âm/viết/hội thoại đa lượt cục bộ.
+- **Offline Curriculum:** Dùng ngay hoàn toàn miễn phí với 120 bài học mẫu có sẵn cho Cấp 1–2–3, lộ trình 6 chặng, 3 đề đánh giá năng lực, Web Speech TTS và bộ phân tích phát âm/viết/hội thoại đa lượt cục bộ.
 - **VieNeu-TTS 48kHz (`D:\VieNeu-TTS`):** Clone repo `https://github.com/pnnbao97/VieNeu-TTS.git`, cài bằng `uv sync` (chế độ CPU ONNX Runtime, trỏ `HF_HOME`/`UV_CACHE_DIR` sang ổ `D:` nếu cần tiết kiệm ổ `C:`), chạy `uv run python -m apps.openai_speech --port 8000` (hoặc bấm nút **Khởi động VieNeu-TTS Server** ngay trong phần TTS Studio của Settings) để sử dụng 25 giọng đọc Bắc–Trung–Nam & song ngữ 48kHz.
 - **Google Gemini:** Chọn nhà cung cấp `Google Gemini`, dán API Key (ví dụ model `gemini-2.5-flash`) để mở khóa hội thoại giọng nói multimodal (nghe audio WAV trực tiếp), chấm luận và tạo kịch bản/bài đọc tự do.
 - **OpenAI / Compatible:** Hỗ trợ OpenAI (GPT + Whisper STT + Neural TTS MP3 phân vai) hoặc các endpoint tương thích OpenAI.
@@ -83,7 +84,7 @@ Sau khi build xong:
 - File chạy trực tiếp (kèm `WebView2Loader.dll` cùng thư mục):
   `src-tauri\target\release\brightpath-english-ai.exe`
 - Bộ cài đặt Windows (NSIS Setup):
-  `src-tauri\target\release\bundle\nsis\BrightPath English AI_1.2.0_x64-setup.exe`
+  `src-tauri\target\release\bundle\nsis\BrightPath English AI_1.3.0_x64-setup.exe`
 
 ### Build phiên bản Mobile PWA & Hướng dẫn build Android APK (Tauri v2)
 ```powershell

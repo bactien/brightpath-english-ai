@@ -5,16 +5,21 @@ import {
   Headphones,
   LayoutDashboard,
   Layers,
+  Map as MapIcon,
   Menu,
   MessageCircle,
   Mic,
   PenTool,
   PlusCircle,
+  Radar,
   Settings,
   Sparkles,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import { getRuntimeLabel } from "../services/platform";
+import { isSfxEnabled, playClickPop, setSfxEnabled } from "../services/sfx";
 import { LEVEL_THEMES } from "../theme";
 import type { StudentProfile } from "../types";
 import type { ActiveTab } from "./DashboardView";
@@ -29,7 +34,9 @@ interface SidebarProps {
 }
 
 const NAV_ITEMS: Array<{ id: ActiveTab; label: string; shortLabel: string; icon: typeof LayoutDashboard }> = [
-  { id: "dashboard", label: "Tổng quan & Lộ trình", shortLabel: "Tổng quan", icon: LayoutDashboard },
+  { id: "dashboard", label: "Tổng quan & Nhiệm vụ", shortLabel: "Tổng quan", icon: LayoutDashboard },
+  { id: "path", label: "Lộ trình học K-12", shortLabel: "Lộ trình", icon: MapIcon },
+  { id: "assessment", label: "Năng lực & Kiểm tra", shortLabel: "Năng lực", icon: Radar },
   { id: "placement", label: "Kiểm tra xếp lớp", shortLabel: "Xếp lớp", icon: Compass },
   { id: "listening", label: "Nghe (Listening)", shortLabel: "Nghe", icon: Headphones },
   { id: "speaking", label: "Nói & Phát âm", shortLabel: "Nói", icon: Mic },
@@ -40,7 +47,7 @@ const NAV_ITEMS: Array<{ id: ActiveTab; label: string; shortLabel: string; icon:
   { id: "settings", label: "Phụ huynh & Cài đặt", shortLabel: "Cài đặt", icon: Settings },
 ];
 
-const MOBILE_PRIMARY_TABS: ActiveTab[] = ["dashboard", "listening", "reading", "roleplay"];
+const MOBILE_PRIMARY_TABS: ActiveTab[] = ["dashboard", "path", "listening", "roleplay"];
 
 export function Sidebar({
   activeTab,
@@ -52,11 +59,20 @@ export function Sidebar({
 }: SidebarProps) {
   const theme = LEVEL_THEMES[activeProfile.schoolLevel] ?? LEVEL_THEMES.cap1;
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sfxOn, setSfxOn] = useState<boolean>(() => isSfxEnabled());
   const runtime = getRuntimeLabel();
 
   const pickTab = (tab: ActiveTab) => {
+    playClickPop();
     onSelectTab(tab);
     setDrawerOpen(false);
+  };
+
+  const toggleSfx = () => {
+    const next = !sfxOn;
+    setSfxOn(next);
+    setSfxEnabled(next);
+    if (next) playClickPop();
   };
 
   return (
@@ -74,7 +90,7 @@ export function Sidebar({
               BrightPath English
             </div>
             <div className="text-[11px] font-semibold text-slate-500">
-              {runtime === "desktop-tauri" ? "Desktop AI K-12" : "Mobile / Web PWA"}
+              {runtime === "desktop-tauri" ? "Desktop AI v1.3" : "Mobile / Web PWA"}
             </div>
           </div>
         </div>
@@ -131,6 +147,22 @@ export function Sidebar({
             );
           })}
         </nav>
+
+        <div className="border-t border-slate-200 p-3">
+          <button
+            type="button"
+            onClick={toggleSfx}
+            className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2">
+              {sfxOn ? <Volume2 className="h-4 w-4 text-emerald-600" /> : <VolumeX className="h-4 w-4 text-slate-400" />}
+              Âm thanh hiệu ứng
+            </span>
+            <span className={sfxOn ? "text-emerald-700" : "text-slate-400"}>
+              {sfxOn ? "Bật" : "Tắt"}
+            </span>
+          </button>
+        </div>
       </aside>
 
       {/* Mobile Compact Header */}
@@ -255,6 +287,14 @@ export function Sidebar({
                   </button>
                 );
               })}
+              <button
+                type="button"
+                onClick={toggleSfx}
+                className="flex min-h-[48px] items-center gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-left text-xs font-bold text-slate-800 cursor-pointer"
+              >
+                {sfxOn ? <Volume2 className="h-4 w-4 text-emerald-600" /> : <VolumeX className="h-4 w-4 text-slate-400" />}
+                <span>Âm thanh: {sfxOn ? "Bật" : "Tắt"}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => {

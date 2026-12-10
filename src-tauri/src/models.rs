@@ -317,6 +317,8 @@ pub struct ProfileExportBundle {
     pub vocab_cards: Vec<VocabCard>,
     pub activity_logs: Vec<ActivityLog>,
     pub writing_submissions: Vec<WritingSubmissionRecord>,
+    #[serde(default)]
+    pub assessment_attempts: Vec<AssessmentAttemptRecord>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -506,4 +508,120 @@ pub struct WritingSubmissionRecord {
     pub submitted_text: String,
     pub feedback: WritingFeedback,
     pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BenchmarkQuestion {
+    pub id: String,
+    pub skill: String,
+    pub prompt_en: String,
+    pub prompt_vi: String,
+    pub audio_script: Option<String>,
+    pub passage: Option<String>,
+    pub options: Vec<String>,
+    pub correct_index: usize,
+    pub explanation_vi: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BenchmarkAssessment {
+    pub id: String,
+    pub school_level: String,
+    pub title: String,
+    pub title_vi: String,
+    pub cefr_target: String,
+    pub description_vi: String,
+    pub duration_minutes: i32,
+    pub questions: Vec<BenchmarkQuestion>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubmitAssessmentInput {
+    pub profile_id: String,
+    pub assessment_id: String,
+    pub title: String,
+    pub school_level: String,
+    pub total_questions: i32,
+    pub correct_count: i32,
+    pub score: i32,
+    pub skill_breakdown: Vec<SkillStat>,
+    pub weak_skills: Vec<String>,
+    pub summary_vi: String,
+    pub duration_seconds: Option<i32>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AssessmentAttemptRecord {
+    pub id: String,
+    pub profile_id: String,
+    pub assessment_id: String,
+    pub title: String,
+    pub school_level: String,
+    pub total_questions: i32,
+    pub correct_count: i32,
+    pub score: i32,
+    pub skill_breakdown: Vec<SkillStat>,
+    pub weak_skills: Vec<String>,
+    pub summary_vi: String,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DailyQuestItem {
+    pub id: String,
+    pub title_vi: String,
+    pub description_vi: String,
+    pub current: i32,
+    pub target: i32,
+    pub xp_reward: i32,
+    pub completed: bool,
+    pub target_tab: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AchievementBadge {
+    pub id: String,
+    pub icon: String,
+    pub title_vi: String,
+    pub description_vi: String,
+    pub category: String,
+    pub unlocked: bool,
+    pub progress: i32,
+    pub target: i32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SkillDiagnosticItem {
+    pub skill: String,
+    pub label_vi: String,
+    pub score: i32,
+    pub completed_count: i32,
+    pub status: String,
+    pub weakness_note_vi: String,
+    pub recommended_lesson_id: Option<String>,
+    pub recommended_lesson_title: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompetencyReport {
+    pub profile: StudentProfile,
+    pub overall_score: i32,
+    pub estimated_cefr: String,
+    pub weekly_minutes: i32,
+    pub total_lessons_completed: i32,
+    pub radar_axes: Vec<SkillDiagnosticItem>,
+    pub strengths_vi: Vec<String>,
+    pub skill_gaps_vi: Vec<String>,
+    pub recent_assessments: Vec<AssessmentAttemptRecord>,
+    pub daily_quests: Vec<DailyQuestItem>,
+    pub achievements: Vec<AchievementBadge>,
+    pub parent_summary_vi: String,
 }

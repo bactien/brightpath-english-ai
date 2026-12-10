@@ -65,6 +65,10 @@ pub fn run() {
             commands::list_lesson_progress,
             commands::export_profile_bundle,
             commands::import_profile_bundle,
+            commands::list_benchmark_assessments,
+            commands::submit_assessment,
+            commands::list_assessment_attempts,
+            commands::get_competency_report,
         ])
         .run(tauri::generate_context!())
         .expect("Lỗi khi khởi chạy BrightPath English AI");

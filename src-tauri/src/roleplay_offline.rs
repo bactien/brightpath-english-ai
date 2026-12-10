@@ -338,6 +338,30 @@ pub fn generate_offline_roleplay_turn(
                 ],
             ),
         },
+        "c1-roleplay-8" => match user_turns {
+            0 => (
+                "Great choice, Space Explorer! Look closely through the shiny telescope. What color or shape do you see—and do you want to ask anything about astronauts?",
+                "Lựa chọn tuyệt vời, Nhà thám hiểm Vũ trụ! Nhìn qua kính thiên văn lấp lánh kìa. Con thấy màu sắc hay hình dáng gì — và con có câu hỏi nào về phi hành gia không?",
+                vec![
+                    hint("I see bright red Mars! Can astronauts float inside their rocket?", "Con thấy Sao Hỏa đỏ rực! Phi hành gia có bay lơ lửng trong tên lửa được không ạ?"),
+                    hint("Look at our blue Earth! Why do astronauts wear white space suits?", "Nhìn Trái Đất xanh của tụi mình kìa! Sao phi hành gia mặc đồ trắng vậy ạ?"),
+                ],
+            ),
+            1 => (
+                "Yes! In space there is almost no gravity, so astronauts float around and wear special white suits to stay warm and safe. Would you like a glowing rocket sticker before leaving?",
+                "Đúng rồi! Ngoài vũ trụ gần như không có trọng lực nên các chú bay lơ lửng và mặc bộ đồ trắng đặc biệt để giữ ấm an toàn. Con có muốn nhận một sticker tên lửa phát sáng trước khi về không?",
+                vec![
+                    hint("Yes, please! Thank you so much, Captain Star!", "Dạ có ạ! Con cảm ơn Thuyền trưởng Sao nhiều ạ!"),
+                ],
+            ),
+            _ => (
+                "Here is your Junior Astronaut badge! Keep dreaming big and practicing English every day!",
+                "Huy hiệu Phi hành gia nhí của con đây! Hãy tiếp tục ước mơ lớn và luyện tiếng Anh mỗi ngày nhé!",
+                vec![
+                    hint("Thank you, Captain Star! Goodbye!", "Con cảm ơn Thuyền trưởng Sao! Tạm biệt ạ!"),
+                ],
+            ),
+        },
         "c2-roleplay-1" => match user_turns {
             0 => {
                 if lower.contains("solar") {
@@ -524,6 +548,30 @@ pub fn generate_offline_roleplay_turn(
                 ],
             ),
         },
+        "c2-roleplay-8" => match user_turns {
+            0 => (
+                "Ooh, crispy bread and aromatic herbs sound mouthwatering! Are there spicy chili peppers inside, or can we ask for a mild version?",
+                "Ồ, bánh mì giòn và rau thơm nghe hấp dẫn quá! Bên trong có ớt cay không hay mình có thể xin làm loại không cay?",
+                vec![
+                    hint("No worries, we can ask the friendly vendor for no chili at all! Would you like sugarcane juice too?", "Đừng lo, mình có thể dặn cô bán hàng không cho ớt đâu! Bạn có muốn uống thêm nước mía không?"),
+                    hint("You can try a mild portion first—it tastes sweet, savory, and crunchy.", "Bạn cứ thử phần không cay trước nhé — vị ngọt thanh, mặn mà và giòn rụm."),
+                ],
+            ),
+            1 => (
+                "Mild and crunchy with fresh sugarcane juice sounds perfect! How much does a local street meal like that usually cost?",
+                "Loại không cay giòn rụm kèm nước mía tươi nghe chuẩn quá! Một phần ăn vỉa hè như vậy thường giá khoảng bao nhiêu?",
+                vec![
+                    hint("Usually only around 30,000 VND—very affordable for students!", "Thường chỉ khoảng 30.000đ thôi — rất hợp túi tiền học sinh tụi mình!"),
+                ],
+            ),
+            _ => (
+                "Awesome! Let's walk to that food stall together right now—I'm excited to practice ordering in Vietnamese too!",
+                "Tuyệt vời! Mình cùng đi bộ sang quán đó ngay thôi — mình cũng háo hức tập gọi món bằng tiếng Việt nữa!",
+                vec![
+                    hint("Sure, let's go! Follow me!", "Chắc chắn rồi, đi thôi! Theo mình nhé!"),
+                ],
+            ),
+        },
         "c3-roleplay-1" => match user_turns {
             0 => (
                 "I appreciate how you handled that challenge! Why did you choose this university major, and how does it align with your long-term goals?",
@@ -694,6 +742,30 @@ pub fn generate_offline_roleplay_turn(
                 "Cả nhóm lại tìm được tiếng nói chung và đầy động lực rồi! Với phương án dự phòng rõ ràng, bài thuyết trình thứ Sáu chắc chắn sẽ tỏa sáng.",
                 vec![
                     hint("Together we've got this! See you at rehearsal!", "Cùng nhau chúng ta sẽ làm tốt! Hẹn gặp ở buổi tổng duyệt!"),
+                ],
+            ),
+        },
+        "c3-roleplay-8" => match user_turns {
+            0 => (
+                "An offline-first design directly addresses rural bandwidth gaps! How would local teachers track student progress without cloud servers?",
+                "Thiết kế ưu tiên offline giải quyết trực diện hạn chế đường truyền vùng xa! Vậy giáo viên địa phương theo dõi tiến bộ học sinh bằng cách nào nếu không có server đám mây?",
+                vec![
+                    hint("Students export compact JSON or printable HTML competency summaries weekly that work cleanly even on shared school tablets.", "Học sinh xuất báo cáo năng lực JSON/HTML gọn nhẹ hàng tuần, hoạt động mượt ngay cả trên máy tính bảng dùng chung ở trường."),
+                    hint("Diagnostic analytics compute locally in SQLite so teachers see weak skills right away.", "Hệ thống phân tích chẩn đoán chạy cục bộ trên SQLite để thầy cô thấy ngay kỹ năng cần bù."),
+                ],
+            ),
+            1 => (
+                "Smart local diagnostics! Finally, if your pilot receives a youth seed grant, what concrete milestone will you hit in six months?",
+                "Phân tích cục bộ rất thông minh! Cuối cùng, nếu dự án thí điểm nhận được tài trợ khởi nghiệp trẻ, bạn sẽ đạt cột mốc cụ thể nào sau 6 tháng?",
+                vec![
+                    hint("Within six months, we aim to reach 500 rural students and raise average speaking accuracy by twenty percent.", "Trong 6 tháng, tụi em hướng tới tiếp cận 500 học sinh vùng xa và nâng độ chính xác phát âm trung bình thêm 20%."),
+                ],
+            ),
+            _ => (
+                "Your presentation balances empathy, technical feasibility, and measurable impact. Thank you for inspiring the Global Youth Forum!",
+                "Phần thuyết trình của bạn cân bằng giữa sự thấu cảm, tính khả thi kỹ thuật và tác động đo lường được. Cảm ơn bạn đã truyền cảm hứng cho Diễn đàn!",
+                vec![
+                    hint("Thank you very much, Dr. Elena!", "Em cảm ơn TS. Elena rất nhiều ạ!"),
                 ],
             ),
         },
@@ -957,12 +1029,15 @@ mod tests {
             ("c1-roleplay-5", "cap1", "I like a red jacket for Tet!"),
             ("c1-roleplay-6", "cap1", "Yes, please sit here! My name is An."),
             ("c1-roleplay-7", "cap1", "May I play with the race car?"),
+            ("c1-roleplay-8", "cap1", "I want to visit red Mars, Captain Star!"),
             ("c2-roleplay-5", "cap2", "We can showcase Banh Mi and silk lanterns."),
             ("c2-roleplay-6", "cap2", "I enjoy interviewing teachers about clubs."),
             ("c2-roleplay-7", "cap2", "My eyes feel tired after screens."),
+            ("c2-roleplay-8", "cap2", "You should try crispy banh mi without chili!"),
             ("c3-roleplay-5", "cap3", "Digitizing Quan Ho folk songs with subtitles preserves heritage."),
             ("c3-roleplay-6", "cap3", "I led our school bilingual STEM demo."),
             ("c3-roleplay-7", "cap3", "Let us pair slides with a recorded backup demo."),
+            ("c3-roleplay-8", "cap3", "Our offline-first app tracks competency locally."),
         ] {
             let resp = generate_offline_roleplay_turn(
                 &RoleplayTurnInput {

@@ -53,6 +53,7 @@ interface RoleplayContent {
 interface RoleplayChatProps {
   profile: StudentProfile;
   defaultAccent: "en-US" | "en-GB";
+  initialScenarioId?: string | null;
   onProfileUpdated: (p: StudentProfile) => void;
 }
 
@@ -66,6 +67,7 @@ function normalizeHints(raw: Array<RoleplayHint | string> | undefined): Roleplay
 export function RoleplayChat({
   profile,
   defaultAccent,
+  initialScenarioId,
   onProfileUpdated,
 }: RoleplayChatProps) {
   const theme = LEVEL_THEMES[profile.schoolLevel] ?? LEVEL_THEMES.cap1;
@@ -147,12 +149,16 @@ export function RoleplayChat({
       .then((list) => {
         setScenarios(list);
         setSelected((prev) => {
+          if (initialScenarioId) {
+            const matched = list.find((l) => l.id === initialScenarioId);
+            if (matched) return matched;
+          }
           if (prev && list.some((l) => l.id === prev.id)) return prev;
           return list[0] ?? null;
         });
       })
       .catch(console.error);
-  }, [filterLevel]);
+  }, [filterLevel, initialScenarioId]);
 
   useEffect(() => {
     if (!selected) return;

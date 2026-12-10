@@ -4,7 +4,10 @@ import { webStorageAdapter } from "./webStorageAdapter";
 import type {
   AddVocabInput,
   AiSettingsPublic,
+  AssessmentAttemptRecord,
+  BenchmarkAssessment,
   ChatMessageRecord,
+  CompetencyReport,
   CreateCustomRoleplayInput,
   CreateProfileInput,
   LessonProgressItem,
@@ -19,6 +22,7 @@ import type {
   SchoolLevel,
   SkillKind,
   StudentProfile,
+  SubmitAssessmentInput,
   TtsAudioResponse,
   UpdateAiSettingsInput,
   VieneuVoiceInfo,
@@ -288,4 +292,24 @@ export const api = {
     isTauriRuntime()
       ? invoke<StudentProfile>("import_profile_bundle", { bundleJson })
       : webStorageAdapter.importProfileBundle(bundleJson),
+
+  listBenchmarkAssessments: () =>
+    isTauriRuntime()
+      ? invoke<BenchmarkAssessment[]>("list_benchmark_assessments")
+      : webStorageAdapter.listBenchmarkAssessments(),
+
+  submitAssessment: (input: SubmitAssessmentInput) =>
+    isTauriRuntime()
+      ? invoke<AssessmentAttemptRecord>("submit_assessment", { input })
+      : webStorageAdapter.submitAssessment(input),
+
+  listAssessmentAttempts: (profileId: string) =>
+    isTauriRuntime()
+      ? invoke<AssessmentAttemptRecord[]>("list_assessment_attempts", { profileId })
+      : webStorageAdapter.listAssessmentAttempts(profileId),
+
+  getCompetencyReport: (profileId: string) =>
+    isTauriRuntime()
+      ? invoke<CompetencyReport>("get_competency_report", { profileId })
+      : webStorageAdapter.getCompetencyReport(profileId),
 };

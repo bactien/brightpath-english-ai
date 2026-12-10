@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, History, PenTool, Sparkles } from "lucide-react";
 import { api } from "../services/api";
+import { playCelebrationChime, playTryAgainTone } from "../services/sfx";
 import { LEVEL_THEMES } from "../theme";
 import type {
   LessonProgressItem,
@@ -22,10 +23,11 @@ interface WritingContent {
 
 interface WritingCoachProps {
   profile: StudentProfile;
+  initialLessonId?: string | null;
   onProfileUpdated: (p: StudentProfile) => void;
 }
 
-export function WritingCoach({ profile, onProfileUpdated }: WritingCoachProps) {
+export function WritingCoach({ profile, initialLessonId, onProfileUpdated }: WritingCoachProps) {
   const theme = LEVEL_THEMES[profile.schoolLevel] ?? LEVEL_THEMES.cap1;
   const [filterLevel, setFilterLevel] = useState<SchoolLevel>(profile.schoolLevel);
   const [lessons, setLessons] = useState<LessonRecord[]>([]);
@@ -34,6 +36,7 @@ export function WritingCoach({ profile, onProfileUpdated }: WritingCoachProps) {
   const [grading, setGrading] = useState(false);
   const [feedback, setFeedback] = useState<WritingFeedback | null>(null);
   const [history, setHistory] = useState<WritingSubmissionRecord[]>([]);
+  const [focusMode, setFocusMode] = useState(false);
   const [progressMap, setProgressMap] = useState<Record<string, LessonProgressItem>>({});
 
   const refreshProgress = () => {
@@ -59,12 +62,15 @@ export function WritingCoach({ profile, onProfileUpdated }: WritingCoachProps) {
       .listLessons(filterLevel, "writing")
       .then((list) => {
         setLessons(list);
-        setSelected(list[0] ?? null);
+        const match = initialLessonId
+          ? list.find((l) => l.id === initialLessonId)
+          : undefined;
+        setSelected(match ?? list[0] ?? null);
         setText("");
         setFeedback(null);
       })
       .catch(console.error);
-  }, [filterLevel]);
+  }, [filterLevel, initialLessonId]);
 
   useEffect(() => {
     api.listWritingSubmissions(profile.id).then(setHistory).catch(console.error);
@@ -85,6 +91,8 @@ export function WritingCoach({ profile, onProfileUpdated }: WritingCoachProps) {
         submittedText: text,
       });
       setFeedback(fb);
+      if (fb.overallScore >= 75) playCelebrationChime();
+      else playTryAgainTone();
       const [updatedProfile, subs] = await Promise.all([
         api.getProgressOverview(profile.id).then((o) => o.profile),
         api.listWritingSubmissions(profile.id),
@@ -112,7 +120,18 @@ export function WritingCoach({ profile, onProfileUpdated }: WritingCoachProps) {
               Phân cấp từ viết câu ngắn (Cấp 1) → viết đoạn văn (Cấp 2) → viết luận (Cấp 3) kèm sửa lỗi chi tiết & gợi ý nâng cấp từ vựng.
             </p>
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setFocusMode((v) => !v)}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                focusMode
+                  ? "border-amber-500 bg-amber-50 text-amber-900"
+                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              {focusMode ? "Mở danh sách bài" : "🎯 Chế độ Tập trung"}
+            </button>
             {(["cap1", "cap2", "cap3"] as const).map((lv) => (
               <button
                 key={lv}
@@ -129,7 +148,8 @@ export function WritingCoach({ profile, onProfileUpdated }: WritingCoachProps) {
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-2">
+        {!focusMode && (
+          <div className="mt-3 flex flex-wrap gap-2">
           {lessons.map((l) => {
             const done = progressMap[l.id];
             return (
@@ -155,7 +175,8 @@ export function WritingCoach({ profile, onProfileUpdated }: WritingCoachProps) {
               </button>
             );
           })}
-        </div>
+          </div>
+        )}
       </div>
 
       {selected && (

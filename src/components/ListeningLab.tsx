@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { api } from "../services/api";
 import { speakEnglish, speakText, stopSpeaking } from "../services/audio";
+import { playCelebrationChime, playTryAgainTone } from "../services/sfx";
 import { LEVEL_THEMES } from "../theme";
 import type { LessonProgressItem, LessonRecord, SchoolLevel, StudentProfile } from "../types";
 
@@ -36,12 +37,14 @@ interface ListeningContent {
 interface ListeningLabProps {
   profile: StudentProfile;
   defaultAccent: "en-US" | "en-GB";
+  initialLessonId?: string | null;
   onProfileUpdated: (p: StudentProfile) => void;
 }
 
 export function ListeningLab({
   profile,
   defaultAccent,
+  initialLessonId,
   onProfileUpdated,
 }: ListeningLabProps) {
   const theme = LEVEL_THEMES[profile.schoolLevel] ?? LEVEL_THEMES.cap1;
@@ -85,7 +88,12 @@ export function ListeningLab({
       .listLessons(lv, "listening")
       .then((list) => {
         setLessons(list);
-        if (list.length > 0) {
+        const match = initialLessonId
+          ? list.find((l) => l.id === initialLessonId)
+          : undefined;
+        if (match) {
+          selectLesson(match);
+        } else if (list.length > 0) {
           selectLesson(list[0]);
         } else {
           setSelected(null);
@@ -93,7 +101,7 @@ export function ListeningLab({
       })
       .catch(console.error);
     return () => stopSpeaking();
-  }, [filterLevel]);
+  }, [filterLevel, initialLessonId]);
 
   const selectLesson = (lesson: LessonRecord) => {
     stopSpeaking();
@@ -149,6 +157,8 @@ export function ListeningLab({
     if (!selected) return;
     setChecked(true);
     const score = calculateScore();
+    if (score >= 70) playCelebrationChime();
+    else playTryAgainTone();
     const xp = Math.max(15, Math.round(score / 3));
     try {
       const updated = await api.recordActivity({
@@ -187,11 +197,10 @@ export function ListeningLab({
               <button
                 key={lv}
                 onClick={() => setFilterLevel(lv)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                  filterLevel === lv
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${filterLevel === lv
                     ? `${theme.accentBg} text-white`
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                }`}
+                  }`}
               >
                 {lv === "all" ? "Tất cả" : lv.toUpperCase()}
               </button>
@@ -207,11 +216,10 @@ export function ListeningLab({
               <button
                 key={l.id}
                 onClick={() => selectLesson(l)}
-                className={`rounded-xl border px-3.5 py-2 text-left text-sm transition cursor-pointer ${
-                  selected?.id === l.id
+                className={`rounded-xl border px-3.5 py-2 text-left text-sm transition cursor-pointer ${selected?.id === l.id
                     ? "border-sky-500 bg-sky-50 font-semibold text-sky-900"
                     : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                }`}
+                  }`}
               >
                 <div className="flex items-center gap-1.5">
                   <span>{l.titleVi}</span>
@@ -253,11 +261,10 @@ export function ListeningLab({
                     <button
                       key={a}
                       onClick={() => setAccent(a)}
-                      className={`rounded-lg py-1.5 text-xs font-bold cursor-pointer ${
-                        accent === a
+                      className={`rounded-lg py-1.5 text-xs font-bold cursor-pointer ${accent === a
                           ? "bg-sky-600 text-white"
                           : "bg-white border border-slate-200 text-slate-700"
-                      }`}
+                        }`}
                     >
                       {a === "en-US" ? "🇺🇸 Anh - Mỹ" : "🇬🇧 Anh - Anh"}
                     </button>
@@ -274,11 +281,10 @@ export function ListeningLab({
                     <button
                       key={sp}
                       onClick={() => setSpeed(sp)}
-                      className={`rounded-lg py-1.5 text-xs font-bold cursor-pointer ${
-                        Math.abs(speed - sp) < 0.05
+                      className={`rounded-lg py-1.5 text-xs font-bold cursor-pointer ${Math.abs(speed - sp) < 0.05
                           ? "bg-sky-600 text-white"
                           : "bg-white border border-slate-200 text-slate-700"
-                      }`}
+                        }`}
                     >
                       {sp === 0.75 ? "0.75x Chậm" : sp === 1.0 ? "1.0x Chuẩn" : "1.25x Nhanh"}
                     </button>

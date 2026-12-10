@@ -1,9 +1,11 @@
 use crate::models::{
-    ActivityLog, AddVocabInput, AiSettings, ChatMessageRecord, CreateProfileInput, LessonRecord,
-    PlacementQuestion, ProgressOverview, RecordActivityInput, RoleplayHint, SkillStat,
-    StudentProfile, UpdateAiSettingsInput, VocabCard, WritingFeedback, WritingSubmissionRecord,
+    AchievementBadge, ActivityLog, AddVocabInput, AiSettings, AssessmentAttemptRecord,
+    ChatMessageRecord, CompetencyReport, CreateProfileInput, DailyActivityPoint, DailyQuestItem,
+    LessonProgressItem, LessonRecord, PlacementQuestion, ProfileExportBundle, ProgressOverview,
+    RecordActivityInput, RoleplayHint, SkillDiagnosticItem, SkillStat, StudentProfile,
+    SubmitAssessmentInput, UpdateAiSettingsInput, VocabCard, WritingFeedback,
+    WritingSubmissionRecord,
 };
-use crate::models::{DailyActivityPoint, LessonProgressItem, ProfileExportBundle};
 use crate::seed::{default_lessons, default_placement_questions, starter_vocab_for_level};
 use crate::srs::{compute_next_sm2, ReviewRating};
 use chrono::Utc;
@@ -140,6 +142,22 @@ impl Database {
                 prompt_title TEXT NOT NULL,
                 submitted_text TEXT NOT NULL,
                 feedback_json TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS assessment_attempts (
+                id TEXT PRIMARY KEY,
+                profile_id TEXT NOT NULL,
+                assessment_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                school_level TEXT NOT NULL,
+                total_questions INTEGER NOT NULL,
+                correct_count INTEGER NOT NULL,
+                score INTEGER NOT NULL,
+                skill_breakdown_json TEXT NOT NULL,
+                weak_skills_json TEXT NOT NULL,
+                summary_vi TEXT NOT NULL,
                 created_at TEXT NOT NULL,
                 FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
             );
@@ -1248,13 +1266,16 @@ impl Database {
             .collect::<Result<Vec<_>, _>>()
             .map_err(|e| e.to_string())?;
 
+        let assessment_attempts = self.list_assessment_attempts(profile_id)?;
+
         Ok(ProfileExportBundle {
-            version: "1.2.0".to_string(),
+            version: "1.3.0".to_string(),
             exported_at: Utc::now().to_rfc3339(),
             profile,
             vocab_cards,
             activity_logs,
             writing_submissions,
+            assessment_attempts,
         })
     }
 
@@ -1404,7 +1425,519 @@ impl Database {
                 .map_err(|e| e.to_string())?;
         }
 
+        for att in &bundle.assessment_attempts {
+            let sb_json = serde_json::to_string(&att.skill_breakdown).map_err(|e| e.to_string())?;
+            let ws_json = serde_json::to_string(&att.weak_skills).map_err(|e| e.to_string())?;
+            self.conn
+                .execute(
+                    "INSERT OR IGNORE INTO assessment_attempts (id, profile_id, assessment_id, title, school_level, total_questions, correct_count, score, skill_breakdown_json, weak_skills_json, summary_vi, created_at)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+                    params![
+                        att.id,
+                        target_id,
+                        att.assessment_id,
+                        att.title,
+                        att.school_level,
+                        att.total_questions,
+                        att.correct_count,
+                        att.score,
+                        sb_json,
+                        ws_json,
+                        att.summary_vi,
+                        att.created_at
+                    ],
+                )
+                .map_err(|e| e.to_string())?;
+        }
+
         self.get_profile(&target_id)
+    }
+
+    pub fn submit_assessment(
+        &self,
+        input: &SubmitAssessmentInput,
+    ) -> Result<AssessmentAttemptRecord, String> {
+        let id = format!("ast-{}", Uuid::new_v4());
+        let now = Utc::now().to_rfc3339();
+        let sb_json = serde_json::to_string(&input.skill_breakdown).map_err(|e| e.to_string())?;
+        let ws_json = serde_json::to_string(&input.weak_skills).map_err(|e| e.to_string())?;
+
+        self.conn
+            .execute(
+                "INSERT INTO assessment_attempts (id, profile_id, assessment_id, title, school_level, total_questions, correct_count, score, skill_breakdown_json, weak_skills_json, summary_vi, created_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+                params![
+                    id,
+                    input.profile_id,
+                    input.assessment_id,
+                    input.title,
+                    input.school_level,
+                    input.total_questions,
+                    input.correct_count,
+                    input.score,
+                    sb_json,
+                    ws_json,
+                    input.summary_vi,
+                    now
+                ],
+            )
+            .map_err(|e| e.to_string())?;
+
+        let xp = (20 + input.correct_count * 6).clamp(20, 90);
+        let _ = self.record_activity(&RecordActivityInput {
+            profile_id: input.profile_id.clone(),
+            skill: "reading".to_string(),
+            lesson_id: Some(input.assessment_id.clone()),
+            title: format!("Đánh giá năng lực: {}", input.title),
+            score: input.score,
+            xp_earned: xp,
+            duration_seconds: input.duration_seconds.unwrap_or(300),
+        });
+
+        Ok(AssessmentAttemptRecord {
+            id,
+            profile_id: input.profile_id.clone(),
+            assessment_id: input.assessment_id.clone(),
+            title: input.title.clone(),
+            school_level: input.school_level.clone(),
+            total_questions: input.total_questions,
+            correct_count: input.correct_count,
+            score: input.score,
+            skill_breakdown: input.skill_breakdown.clone(),
+            weak_skills: input.weak_skills.clone(),
+            summary_vi: input.summary_vi.clone(),
+            created_at: now,
+        })
+    }
+
+    pub fn list_assessment_attempts(
+        &self,
+        profile_id: &str,
+    ) -> Result<Vec<AssessmentAttemptRecord>, String> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT id, profile_id, assessment_id, title, school_level, total_questions, correct_count, score, skill_breakdown_json, weak_skills_json, summary_vi, created_at
+                 FROM assessment_attempts WHERE profile_id = ?1 ORDER BY created_at DESC LIMIT 20",
+            )
+            .map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map(params![profile_id], |r| {
+                let sb_raw: String = r.get(8)?;
+                let ws_raw: String = r.get(9)?;
+                let skill_breakdown: Vec<SkillStat> =
+                    serde_json::from_str(&sb_raw).unwrap_or_default();
+                let weak_skills: Vec<String> = serde_json::from_str(&ws_raw).unwrap_or_default();
+                Ok(AssessmentAttemptRecord {
+                    id: r.get(0)?,
+                    profile_id: r.get(1)?,
+                    assessment_id: r.get(2)?,
+                    title: r.get(3)?,
+                    school_level: r.get(4)?,
+                    total_questions: r.get(5)?,
+                    correct_count: r.get(6)?,
+                    score: r.get(7)?,
+                    skill_breakdown,
+                    weak_skills,
+                    summary_vi: r.get(10)?,
+                    created_at: r.get(11)?,
+                })
+            })
+            .map_err(|e| e.to_string())?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
+    }
+
+    pub fn get_competency_report(&self, profile_id: &str) -> Result<CompetencyReport, String> {
+        let overview = self.get_progress_overview(profile_id)?;
+        let profile = overview.profile.clone();
+        let progress = self.list_lesson_progress(profile_id)?;
+        let recent_assessments = self.list_assessment_attempts(profile_id)?;
+        let level_lessons = self.list_lessons(Some(&profile.school_level), None)?;
+
+        let completed_ids: std::collections::HashSet<String> =
+            progress.iter().map(|p| p.lesson_id.clone()).collect();
+
+        let skill_labels = [
+            ("listening", "Nghe hiểu"),
+            ("speaking", "Nói & Phát âm"),
+            ("reading", "Đọc hiểu"),
+            ("writing", "Viết"),
+            ("roleplay", "Giao tiếp AI"),
+        ];
+
+        let mut radar_axes: Vec<SkillDiagnosticItem> = Vec::new();
+        for (sk, label) in skill_labels {
+            let stat = overview
+                .skill_stats
+                .iter()
+                .find(|s| s.skill == sk)
+                .cloned()
+                .unwrap_or(SkillStat {
+                    skill: sk.to_string(),
+                    completed_count: 0,
+                    average_score: 0.0,
+                });
+
+            let score = stat.average_score.round() as i32;
+            let status = if stat.completed_count == 0 || score < 68 {
+                "needs_focus"
+            } else if score >= 85 {
+                "strong"
+            } else {
+                "steady"
+            };
+
+            let rec_lesson = level_lessons
+                .iter()
+                .find(|l| l.skill == sk && !completed_ids.contains(&l.id))
+                .or_else(|| level_lessons.iter().find(|l| l.skill == sk));
+
+            let weakness_note_vi = if stat.completed_count == 0 {
+                format!("Chưa có bài luyện {} gần đây — nên bắt đầu 1 bài ngắn.", label)
+            } else if score < 68 {
+                format!(
+                    "Điểm trung bình {} là {}/100 — cần luyện chậm và củng cố nền tảng.",
+                    label, score
+                )
+            } else if score < 85 {
+                format!(
+                    "Khá vững ({}/100) — tăng tốc độ & độ chính xác để đạt xuất sắc.",
+                    score
+                )
+            } else {
+                format!("Rất tốt ({}/100) — duy trì phong độ với bài nâng cao.", score)
+            };
+
+            radar_axes.push(SkillDiagnosticItem {
+                skill: sk.to_string(),
+                label_vi: label.to_string(),
+                score,
+                completed_count: stat.completed_count,
+                status: status.to_string(),
+                weakness_note_vi,
+                recommended_lesson_id: rec_lesson.map(|l| l.id.clone()),
+                recommended_lesson_title: rec_lesson.map(|l| l.title_vi.clone()),
+            });
+        }
+
+        let vocab_score = if overview.total_vocab > 0 {
+            ((overview.mastered_vocab as f64 / overview.total_vocab as f64) * 100.0)
+                .round()
+                .clamp(20.0, 100.0) as i32
+        } else {
+            0
+        };
+        let vocab_status = if overview.due_vocab >= 5 || vocab_score < 50 {
+            "needs_focus"
+        } else if vocab_score >= 80 {
+            "strong"
+        } else {
+            "steady"
+        };
+        radar_axes.push(SkillDiagnosticItem {
+            skill: "vocab".to_string(),
+            label_vi: "Từ vựng SRS".to_string(),
+            score: vocab_score,
+            completed_count: overview.mastered_vocab,
+            status: vocab_status.to_string(),
+            weakness_note_vi: if overview.due_vocab > 0 {
+                format!(
+                    "Hiện có {} thẻ đến hạn ôn hôm nay ({}/{} từ đã nhớ bền).",
+                    overview.due_vocab, overview.mastered_vocab, overview.total_vocab
+                )
+            } else {
+                format!(
+                    "Đã thuộc {}/{} thẻ từ vựng SRS rất đều đặn!",
+                    overview.mastered_vocab, overview.total_vocab
+                )
+            },
+            recommended_lesson_id: None,
+            recommended_lesson_title: Some("Ôn thẻ SRS (Quick Quiz / Gõ từ)".to_string()),
+        });
+
+        let active_scores: Vec<i32> = radar_axes
+            .iter()
+            .filter(|a| a.score > 0)
+            .map(|a| a.score)
+            .collect();
+        let overall_score = if active_scores.is_empty() {
+            0
+        } else {
+            (active_scores.iter().sum::<i32>() as f64 / active_scores.len() as f64).round() as i32
+        };
+
+        let estimated_cefr = match profile.school_level.as_str() {
+            "cap1" => {
+                if overall_score >= 85 {
+                    "A1+".to_string()
+                } else {
+                    profile.cefr_level.clone()
+                }
+            }
+            "cap2" => {
+                if overall_score >= 85 {
+                    "B1".to_string()
+                } else {
+                    profile.cefr_level.clone()
+                }
+            }
+            _ => {
+                if overall_score >= 88 {
+                    "B2+".to_string()
+                } else {
+                    profile.cefr_level.clone()
+                }
+            }
+        };
+
+        let today = Utc::now().format("%Y-%m-%d").to_string();
+        let today_skill_lessons: i32 = self
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM activity_logs WHERE profile_id = ?1 AND substr(created_at, 1, 10) = ?2 AND skill != 'roleplay'",
+                params![profile_id, today],
+                |r| r.get(0),
+            )
+            .unwrap_or(0);
+        let today_roleplay: i32 = self
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM activity_logs WHERE profile_id = ?1 AND substr(created_at, 1, 10) = ?2 AND skill = 'roleplay'",
+                params![profile_id, today],
+                |r| r.get(0),
+            )
+            .unwrap_or(0);
+        let today_vocab_reviews: i32 = self
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM vocab_cards WHERE profile_id = ?1 AND last_reviewed_at IS NOT NULL AND substr(last_reviewed_at, 1, 10) = ?2",
+                params![profile_id, today],
+                |r| r.get(0),
+            )
+            .unwrap_or(0);
+
+        let daily_quests = vec![
+            DailyQuestItem {
+                id: "dq-skill".to_string(),
+                title_vi: "Khởi động 1 bài kỹ năng hôm nay".to_string(),
+                description_vi: "Hoàn thành ít nhất 1 bài Nghe, Nói, Đọc hoặc Viết.".to_string(),
+                current: today_skill_lessons.min(1),
+                target: 1,
+                xp_reward: 30,
+                completed: today_skill_lessons >= 1,
+                target_tab: "path".to_string(),
+            },
+            DailyQuestItem {
+                id: "dq-vocab".to_string(),
+                title_vi: "Ôn 5 thẻ từ vựng SRS".to_string(),
+                description_vi: "Luyện Flashcard, Trắc nghiệm hoặc Gõ từ trong Sổ tay SRS."
+                    .to_string(),
+                current: today_vocab_reviews.min(5),
+                target: 5,
+                xp_reward: 25,
+                completed: today_vocab_reviews >= 5,
+                target_tab: "vocab".to_string(),
+            },
+            DailyQuestItem {
+                id: "dq-roleplay".to_string(),
+                title_vi: "Thực hành Giao tiếp AI hoặc Đánh giá năng lực".to_string(),
+                description_vi: "Tự tin nói tiếng Anh theo tình huống thực tế với Gia sư AI."
+                    .to_string(),
+                current: (today_roleplay + if !recent_assessments.is_empty() && recent_assessments[0].created_at.starts_with(&today) { 1 } else { 0 }).min(1),
+                target: 1,
+                xp_reward: 35,
+                completed: today_roleplay >= 1 || (!recent_assessments.is_empty() && recent_assessments[0].created_at.starts_with(&today)),
+                target_tab: "roleplay".to_string(),
+            },
+        ];
+
+        let completed_total: i32 = overview.skill_stats.iter().map(|s| s.completed_count).sum();
+        let speaking_cnt = overview
+            .skill_stats
+            .iter()
+            .find(|s| s.skill == "speaking")
+            .map(|s| s.completed_count)
+            .unwrap_or(0);
+        let writing_cnt = overview
+            .skill_stats
+            .iter()
+            .find(|s| s.skill == "writing")
+            .map(|s| s.completed_count)
+            .unwrap_or(0);
+        let roleplay_cnt = overview
+            .skill_stats
+            .iter()
+            .find(|s| s.skill == "roleplay")
+            .map(|s| s.completed_count)
+            .unwrap_or(0);
+
+        let achievements = vec![
+            AchievementBadge {
+                id: "ach-xp-50".into(),
+                icon: "🌱".into(),
+                title_vi: "Mầm Xanh Chăm Chỉ".into(),
+                description_vi: "Tích lũy từ 50 XP đầu tiên".into(),
+                category: "xp".into(),
+                unlocked: profile.xp >= 50,
+                progress: profile.xp.min(50),
+                target: 50,
+            },
+            AchievementBadge {
+                id: "ach-xp-250".into(),
+                icon: "🏆".into(),
+                title_vi: "Chiến Binh Ngôi Sao".into(),
+                description_vi: "Chinh phục 250 XP học tập".into(),
+                category: "xp".into(),
+                unlocked: profile.xp >= 250,
+                progress: profile.xp.min(250),
+                target: 250,
+            },
+            AchievementBadge {
+                id: "ach-xp-600".into(),
+                icon: "👑".into(),
+                title_vi: "Quán Quân BrightPath".into(),
+                description_vi: "Đạt 600 XP trở lên".into(),
+                category: "xp".into(),
+                unlocked: profile.xp >= 600,
+                progress: profile.xp.min(600),
+                target: 600,
+            },
+            AchievementBadge {
+                id: "ach-streak-3".into(),
+                icon: "🔥".into(),
+                title_vi: "Ngọn Lửa Bền Bỉ".into(),
+                description_vi: "Duy trì chuỗi học 3 ngày liên tiếp".into(),
+                category: "streak".into(),
+                unlocked: profile.streak_days >= 3,
+                progress: profile.streak_days.min(3),
+                target: 3,
+            },
+            AchievementBadge {
+                id: "ach-streak-7".into(),
+                icon: "⚡".into(),
+                title_vi: "Siêu Sao Tuần Vàng".into(),
+                description_vi: "Học đều đặn 7 ngày liên tiếp".into(),
+                category: "streak".into(),
+                unlocked: profile.streak_days >= 7,
+                progress: profile.streak_days.min(7),
+                target: 7,
+            },
+            AchievementBadge {
+                id: "ach-vocab-10".into(),
+                icon: "📚".into(),
+                title_vi: "Thủ Thư Từ Vựng".into(),
+                description_vi: "Thuộc bền vững 10 thẻ SRS".into(),
+                category: "vocab".into(),
+                unlocked: overview.mastered_vocab >= 10,
+                progress: overview.mastered_vocab.min(10),
+                target: 10,
+            },
+            AchievementBadge {
+                id: "ach-speak-3".into(),
+                icon: "🎙️".into(),
+                title_vi: "Giọng Đọc Tự Tin".into(),
+                description_vi: "Hoàn thành 3 lượt luyện Nói & Phát âm".into(),
+                category: "skill".into(),
+                unlocked: speaking_cnt >= 3,
+                progress: speaking_cnt.min(3),
+                target: 3,
+            },
+            AchievementBadge {
+                id: "ach-write-3".into(),
+                icon: "✍️".into(),
+                title_vi: "Cây Bút Sáng Tạo".into(),
+                description_vi: "Hoàn thành 3 bài Viết được chấm".into(),
+                category: "skill".into(),
+                unlocked: writing_cnt >= 3,
+                progress: writing_cnt.min(3),
+                target: 3,
+            },
+            AchievementBadge {
+                id: "ach-roleplay-3".into(),
+                icon: "💬".into(),
+                title_vi: "Nhà Giao Tiếp Nhí".into(),
+                description_vi: "Hoàn thành 3 buổi Giao tiếp AI".into(),
+                category: "skill".into(),
+                unlocked: roleplay_cnt >= 3,
+                progress: roleplay_cnt.min(3),
+                target: 3,
+            },
+            AchievementBadge {
+                id: "ach-assess-1".into(),
+                icon: "🎯".into(),
+                title_vi: "Vượt Thử Thách Năng Lực".into(),
+                description_vi: "Hoàn thành ít nhất 1 bài Kiểm tra Đánh giá Tổng hợp".into(),
+                category: "assessment".into(),
+                unlocked: !recent_assessments.is_empty(),
+                progress: recent_assessments.len().min(1) as i32,
+                target: 1,
+            },
+        ];
+
+        let mut strengths_vi: Vec<String> = radar_axes
+            .iter()
+            .filter(|a| a.status == "strong")
+            .map(|a| format!("{}: {} ({}/100 điểm)", a.label_vi, a.weakness_note_vi, a.score))
+            .collect();
+        if strengths_vi.is_empty() && overall_score > 0 {
+            if let Some(top) = radar_axes.iter().max_by_key(|a| a.score) {
+                if top.score > 0 {
+                    strengths_vi.push(format!(
+                        "{} đang dẫn đầu với mức điểm {}/100.",
+                        top.label_vi, top.score
+                    ));
+                }
+            }
+        }
+        if strengths_vi.is_empty() {
+            strengths_vi.push("Học sinh sẵn sàng khởi động lộ trình học và bài kiểm tra đầu tiên!".into());
+        }
+
+        let mut skill_gaps_vi: Vec<String> = radar_axes
+            .iter()
+            .filter(|a| a.status == "needs_focus")
+            .take(3)
+            .map(|a| format!("{}: {}", a.label_vi, a.weakness_note_vi))
+            .collect();
+        if skill_gaps_vi.is_empty() {
+            skill_gaps_vi.push("Các kỹ năng hiện đang phát triển cân bằng — tiếp tục duy trì chuỗi ngày học đều!".into());
+        }
+
+        let weekly_minutes: i32 = overview
+            .daily_activity
+            .iter()
+            .rev()
+            .take(7)
+            .map(|d| d.minutes)
+            .sum();
+
+        let parent_summary_vi = format!(
+            "Học sinh {} (Lớp {}, cấp {}, trình độ ước tính {}) đã hoàn thành {} bài luyện tập với {} phút học trong 7 ngày gần nhất, điểm năng lực trung bình {}/100 và {}/{} từ vựng SRS đã nhớ bền.",
+            profile.name,
+            profile.grade,
+            profile.school_level.to_uppercase(),
+            estimated_cefr,
+            completed_total,
+            weekly_minutes,
+            overall_score,
+            overview.mastered_vocab,
+            overview.total_vocab
+        );
+
+        Ok(CompetencyReport {
+            profile,
+            overall_score,
+            estimated_cefr,
+            weekly_minutes,
+            total_lessons_completed: completed_ids.len() as i32,
+            radar_axes,
+            strengths_vi,
+            skill_gaps_vi,
+            recent_assessments,
+            daily_quests,
+            achievements,
+            parent_summary_vi,
+        })
     }
 }
 
@@ -1421,9 +1954,9 @@ mod tests {
         let cap1_lessons = db.list_lessons(Some("cap1"), None).unwrap();
         let cap2_lessons = db.list_lessons(Some("cap2"), None).unwrap();
         let cap3_lessons = db.list_lessons(Some("cap3"), None).unwrap();
-        assert_eq!(cap1_lessons.len(), 33);
-        assert_eq!(cap2_lessons.len(), 33);
-        assert_eq!(cap3_lessons.len(), 33);
+        assert_eq!(cap1_lessons.len(), 40);
+        assert_eq!(cap2_lessons.len(), 40);
+        assert_eq!(cap3_lessons.len(), 40);
 
         let pt = db.list_placement_questions().unwrap();
         assert_eq!(pt.len(), 15);
@@ -1567,11 +2100,11 @@ mod tests {
     fn seeds_full_expanded_curriculum_counts_per_level_and_skill() {
         let db = Database::open_in_memory().unwrap();
         for lv in ["cap1", "cap2", "cap3"] {
-            assert!(db.list_lessons(Some(lv), Some("listening")).unwrap().len() >= 6);
-            assert!(db.list_lessons(Some(lv), Some("speaking")).unwrap().len() >= 6);
-            assert!(db.list_lessons(Some(lv), Some("reading")).unwrap().len() >= 6);
-            assert!(db.list_lessons(Some(lv), Some("writing")).unwrap().len() >= 6);
-            assert!(db.list_lessons(Some(lv), Some("roleplay")).unwrap().len() >= 7);
+            assert!(db.list_lessons(Some(lv), Some("listening")).unwrap().len() >= 8);
+            assert!(db.list_lessons(Some(lv), Some("speaking")).unwrap().len() >= 8);
+            assert!(db.list_lessons(Some(lv), Some("reading")).unwrap().len() >= 8);
+            assert!(db.list_lessons(Some(lv), Some("writing")).unwrap().len() >= 8);
+            assert!(db.list_lessons(Some(lv), Some("roleplay")).unwrap().len() >= 8);
         }
     }
 
@@ -1635,6 +2168,47 @@ mod tests {
         let imported = db2.import_profile_bundle(&parsed).unwrap();
         assert_eq!(imported.xp, overview.profile.xp);
         assert_eq!(db2.list_lesson_progress(&imported.id).unwrap()[0].best_score, 95);
+    }
+
+    #[test]
+    fn benchmark_assessment_and_competency_diagnostics_work() {
+        let db = Database::open_in_memory().unwrap();
+        let p = &db.list_profiles().unwrap()[0];
+
+        let attempt = db
+            .submit_assessment(&SubmitAssessmentInput {
+                profile_id: p.id.clone(),
+                assessment_id: "bench-cap1".into(),
+                title: "Kiểm tra Cấp 1".into(),
+                school_level: "cap1".into(),
+                total_questions: 8,
+                correct_count: 6,
+                score: 75,
+                skill_breakdown: vec![SkillStat {
+                    skill: "listening".into(),
+                    completed_count: 2,
+                    average_score: 50.0,
+                }],
+                weak_skills: vec!["listening".into()],
+                summary_vi: "Khá tốt, cần luyện thêm Nghe.".into(),
+                duration_seconds: Some(240),
+            })
+            .unwrap();
+        assert_eq!(attempt.score, 75);
+
+        let report = db.get_competency_report(&p.id).unwrap();
+        assert_eq!(report.radar_axes.len(), 6);
+        assert_eq!(report.daily_quests.len(), 3);
+        assert_eq!(report.achievements.len(), 10);
+        assert_eq!(report.recent_assessments.len(), 1);
+        assert!(report.achievements.iter().any(|a| a.id == "ach-assess-1" && a.unlocked));
+
+        let bundle = db.export_profile_bundle(&p.id).unwrap();
+        assert_eq!(bundle.assessment_attempts.len(), 1);
+
+        let db2 = Database::open_in_memory().unwrap();
+        let imported = db2.import_profile_bundle(&bundle).unwrap();
+        assert_eq!(db2.list_assessment_attempts(&imported.id).unwrap().len(), 1);
     }
 }
 

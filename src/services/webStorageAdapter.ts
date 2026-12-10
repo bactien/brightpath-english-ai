@@ -1,12 +1,17 @@
 import rawSeed from "./webSeedData.json";
 import type {
+  AchievementBadge,
   ActivityLog,
   AddVocabInput,
   AiSettingsPublic,
+  AssessmentAttemptRecord,
+  BenchmarkAssessment,
   ChatMessageRecord,
+  CompetencyReport,
   CreateCustomRoleplayInput,
   CreateProfileInput,
   DailyActivityPoint,
+  DailyQuestItem,
   LessonProgressItem,
   LessonRecord,
   PlacementQuestion,
@@ -18,9 +23,11 @@ import type {
   RoleplaySessionSummary,
   RoleplayTurnResponse,
   SchoolLevel,
+  SkillDiagnosticItem,
   SkillKind,
   SkillStat,
   StudentProfile,
+  SubmitAssessmentInput,
   TtsAudioResponse,
   TtsProviderKind,
   UpdateAiSettingsInput,
@@ -54,6 +61,7 @@ interface StoredAiSettings {
 const SEED = rawSeed as unknown as {
   lessons: LessonRecord[];
   placementQuestions: PlacementQuestion[];
+  benchmarkAssessments: BenchmarkAssessment[];
   starterVocab: Record<SchoolLevel, AddVocabInput[]>;
   vieneuVoices: VieneuVoiceInfo[];
 };
@@ -66,6 +74,7 @@ const KEYS = {
   customLessons: "bp_pwa_custom_lessons_v1",
   chat: "bp_pwa_chat_v1",
   writing: "bp_pwa_writing_v1",
+  assessments: "bp_pwa_assessments_v1",
 };
 
 const UNSAFE_WORDS = [
@@ -1184,13 +1193,17 @@ export const webStorageAdapter = {
     const writingSubmissions = readJson<WritingSubmissionRecord[]>(KEYS.writing, []).filter(
       (w) => w.profileId === profile.id
     );
+    const assessmentAttempts = readJson<AssessmentAttemptRecord[]>(KEYS.assessments, []).filter(
+      (a) => a.profileId === profile.id
+    );
     return {
-      version: "1.2.0",
+      version: "1.3.0",
       exportedAt: new Date().toISOString(),
       profile,
       vocabCards,
       activityLogs,
       writingSubmissions,
+      assessmentAttempts,
     };
   },
 
@@ -1252,7 +1265,251 @@ export const webStorageAdapter = {
     }
     writeJson(KEYS.writing, subs);
 
+    const attempts = readJson<AssessmentAttemptRecord[]>(KEYS.assessments, []);
+    const attemptIds = new Set(attempts.map((a) => a.id));
+    for (const a of bundle.assessmentAttempts ?? []) {
+      if (!attemptIds.has(a.id)) {
+        attempts.push({ ...a, profileId: targetId });
+        attemptIds.add(a.id);
+      }
+    }
+    writeJson(KEYS.assessments, attempts);
+
     return mergedProfile;
+  },
+
+  listBenchmarkAssessments: async (): Promise<BenchmarkAssessment[]> =>
+    SEED.benchmarkAssessments ?? [],
+
+  listAssessmentAttempts: async (profileId: string): Promise<AssessmentAttemptRecord[]> => {
+    const all = readJson<AssessmentAttemptRecord[]>(KEYS.assessments, []);
+    return all
+      .filter((a) => a.profileId === profileId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, 20);
+  },
+
+  submitAssessment: async (input: SubmitAssessmentInput): Promise<AssessmentAttemptRecord> => {
+    const all = readJson<AssessmentAttemptRecord[]>(KEYS.assessments, []);
+    const record: AssessmentAttemptRecord = {
+      id: makeId("ast"),
+      profileId: input.profileId,
+      assessmentId: input.assessmentId,
+      title: input.title,
+      schoolLevel: input.schoolLevel,
+      totalQuestions: input.totalQuestions,
+      correctCount: input.correctCount,
+      score: input.score,
+      skillBreakdown: input.skillBreakdown,
+      weakSkills: input.weakSkills,
+      summaryVi: input.summaryVi,
+      createdAt: new Date().toISOString(),
+    };
+    all.unshift(record);
+    writeJson(KEYS.assessments, all);
+    const xpEarned = Math.min(90, Math.max(20, 20 + input.correctCount * 6));
+    await webStorageAdapter.recordActivity({
+      profileId: input.profileId,
+      skill: "reading",
+      lessonId: input.assessmentId,
+      title: `Đánh giá năng lực: ${input.title}`,
+      score: input.score,
+      xpEarned,
+      durationSeconds: input.durationSeconds ?? 300,
+    });
+    return record;
+  },
+
+  getCompetencyReport: async (profileId: string): Promise<CompetencyReport> => {
+    const overview = await webStorageAdapter.getProgressOverview(profileId);
+    const profile = overview.profile;
+    const progress = await webStorageAdapter.listLessonProgress(profile.id);
+    const recentAssessments = await webStorageAdapter.listAssessmentAttempts(profile.id);
+    const levelLessons = await webStorageAdapter.listLessons(profile.schoolLevel);
+    const completedIds = new Set(progress.map((p) => p.lessonId));
+
+    const skillMeta: Array<{ skill: SkillKind; label: string }> = [
+      { skill: "listening", label: "Nghe hiểu" },
+      { skill: "speaking", label: "Nói & Phát âm" },
+      { skill: "reading", label: "Đọc hiểu" },
+      { skill: "writing", label: "Viết" },
+      { skill: "roleplay", label: "Giao tiếp AI" },
+    ];
+
+    const radarAxes: SkillDiagnosticItem[] = skillMeta.map(({ skill, label }) => {
+      const stat = overview.skillStats.find((s) => s.skill === skill) ?? {
+        skill,
+        completedCount: 0,
+        averageScore: 0,
+      };
+      const score = Math.round(stat.averageScore);
+      const status =
+        stat.completedCount === 0 || score < 68
+          ? "needs_focus"
+          : score >= 85
+            ? "strong"
+            : "steady";
+      const rec =
+        levelLessons.find((l) => l.skill === skill && !completedIds.has(l.id)) ??
+        levelLessons.find((l) => l.skill === skill);
+
+      const weaknessNoteVi =
+        stat.completedCount === 0
+          ? `Chưa có bài luyện ${label} gần đây — nên bắt đầu 1 bài ngắn.`
+          : score < 68
+            ? `Điểm trung bình ${label} là ${score}/100 — cần luyện chậm và củng cố nền tảng.`
+            : score < 85
+              ? `Khá vững (${score}/100) — tăng tốc độ & độ chính xác để đạt xuất sắc.`
+              : `Rất tốt (${score}/100) — duy trì phong độ với bài nâng cao.`;
+
+      return {
+        skill,
+        labelVi: label,
+        score,
+        completedCount: stat.completedCount,
+        status,
+        weaknessNoteVi,
+        recommendedLessonId: rec?.id ?? null,
+        recommendedLessonTitle: rec?.titleVi ?? null,
+      };
+    });
+
+    const vocabScore =
+      overview.totalVocab > 0
+        ? Math.min(100, Math.max(20, Math.round((overview.masteredVocab / overview.totalVocab) * 100)))
+        : 0;
+    radarAxes.push({
+      skill: "vocab",
+      labelVi: "Từ vựng SRS",
+      score: vocabScore,
+      completedCount: overview.masteredVocab,
+      status: overview.dueVocab >= 5 || vocabScore < 50 ? "needs_focus" : vocabScore >= 80 ? "strong" : "steady",
+      weaknessNoteVi:
+        overview.dueVocab > 0
+          ? `Hiện có ${overview.dueVocab} thẻ đến hạn ôn hôm nay (${overview.masteredVocab}/${overview.totalVocab} từ đã nhớ bền).`
+          : `Đã thuộc ${overview.masteredVocab}/${overview.totalVocab} thẻ từ vựng SRS rất đều đặn!`,
+      recommendedLessonId: null,
+      recommendedLessonTitle: "Ôn thẻ SRS (Quick Quiz / Gõ từ)",
+    });
+
+    const activeScores = radarAxes.filter((a) => a.score > 0).map((a) => a.score);
+    const overallScore =
+      activeScores.length > 0
+        ? Math.round(activeScores.reduce((a, b) => a + b, 0) / activeScores.length)
+        : 0;
+
+    const estimatedCefr =
+      profile.schoolLevel === "cap1"
+        ? overallScore >= 85
+          ? "A1+"
+          : profile.cefrLevel
+        : profile.schoolLevel === "cap2"
+          ? overallScore >= 85
+            ? "B1"
+            : profile.cefrLevel
+          : overallScore >= 88
+            ? "B2+"
+            : profile.cefrLevel;
+
+    const today = new Date().toISOString().slice(0, 10);
+    const allLogs = readJson<ActivityLog[]>(KEYS.logs, []).filter((l) => l.profileId === profile.id);
+    const allCards = readJson<VocabCard[]>(KEYS.vocab, []).filter((c) => c.profileId === profile.id);
+    const todaySkills = allLogs.filter((l) => l.createdAt.startsWith(today) && l.skill !== "roleplay").length;
+    const todayRoleplay = allLogs.filter((l) => l.createdAt.startsWith(today) && l.skill === "roleplay").length;
+    const todayVocab = allCards.filter((c) => c.lastReviewedAt?.startsWith(today)).length;
+    const assessedToday = recentAssessments[0]?.createdAt.startsWith(today) ?? false;
+
+    const dailyQuests: DailyQuestItem[] = [
+      {
+        id: "dq-skill",
+        titleVi: "Khởi động 1 bài kỹ năng hôm nay",
+        descriptionVi: "Hoàn thành ít nhất 1 bài Nghe, Nói, Đọc hoặc Viết.",
+        current: Math.min(1, todaySkills),
+        target: 1,
+        xpReward: 30,
+        completed: todaySkills >= 1,
+        targetTab: "path",
+      },
+      {
+        id: "dq-vocab",
+        titleVi: "Ôn 5 thẻ từ vựng SRS",
+        descriptionVi: "Luyện Flashcard, Trắc nghiệm hoặc Gõ từ trong Sổ tay SRS.",
+        current: Math.min(5, todayVocab),
+        target: 5,
+        xpReward: 25,
+        completed: todayVocab >= 5,
+        targetTab: "vocab",
+      },
+      {
+        id: "dq-roleplay",
+        titleVi: "Thực hành Giao tiếp AI hoặc Đánh giá năng lực",
+        descriptionVi: "Tự tin nói tiếng Anh theo tình huống thực tế với Gia sư AI.",
+        current: Math.min(1, todayRoleplay + (assessedToday ? 1 : 0)),
+        target: 1,
+        xpReward: 35,
+        completed: todayRoleplay >= 1 || assessedToday,
+        targetTab: "roleplay",
+      },
+    ];
+
+    const speakingCnt = overview.skillStats.find((s) => s.skill === "speaking")?.completedCount ?? 0;
+    const writingCnt = overview.skillStats.find((s) => s.skill === "writing")?.completedCount ?? 0;
+    const roleplayCnt = overview.skillStats.find((s) => s.skill === "roleplay")?.completedCount ?? 0;
+    const completedTotal = overview.skillStats.reduce((acc, s) => acc + s.completedCount, 0);
+
+    const achievements: AchievementBadge[] = [
+      { id: "ach-xp-50", icon: "🌱", titleVi: "Mầm Xanh Chăm Chỉ", descriptionVi: "Tích lũy từ 50 XP đầu tiên", category: "xp", unlocked: profile.xp >= 50, progress: Math.min(50, profile.xp), target: 50 },
+      { id: "ach-xp-250", icon: "🏆", titleVi: "Chiến Binh Ngôi Sao", descriptionVi: "Chinh phục 250 XP học tập", category: "xp", unlocked: profile.xp >= 250, progress: Math.min(250, profile.xp), target: 250 },
+      { id: "ach-xp-600", icon: "👑", titleVi: "Quán Quân BrightPath", descriptionVi: "Đạt 600 XP trở lên", category: "xp", unlocked: profile.xp >= 600, progress: Math.min(600, profile.xp), target: 600 },
+      { id: "ach-streak-3", icon: "🔥", titleVi: "Ngọn Lửa Bền Bỉ", descriptionVi: "Duy trì chuỗi học 3 ngày liên tiếp", category: "streak", unlocked: profile.streakDays >= 3, progress: Math.min(3, profile.streakDays), target: 3 },
+      { id: "ach-streak-7", icon: "⚡", titleVi: "Siêu Sao Tuần Vàng", descriptionVi: "Học đều đặn 7 ngày liên tiếp", category: "streak", unlocked: profile.streakDays >= 7, progress: Math.min(7, profile.streakDays), target: 7 },
+      { id: "ach-vocab-10", icon: "📚", titleVi: "Thủ Thư Từ Vựng", descriptionVi: "Thuộc bền vững 10 thẻ SRS", category: "vocab", unlocked: overview.masteredVocab >= 10, progress: Math.min(10, overview.masteredVocab), target: 10 },
+      { id: "ach-speak-3", icon: "🎙️", titleVi: "Giọng Đọc Tự Tin", descriptionVi: "Hoàn thành 3 lượt luyện Nói & Phát âm", category: "skill", unlocked: speakingCnt >= 3, progress: Math.min(3, speakingCnt), target: 3 },
+      { id: "ach-write-3", icon: "✍️", titleVi: "Cây Bút Sáng Tạo", descriptionVi: "Hoàn thành 3 bài Viết được chấm", category: "skill", unlocked: writingCnt >= 3, progress: Math.min(3, writingCnt), target: 3 },
+      { id: "ach-roleplay-3", icon: "💬", titleVi: "Nhà Giao Tiếp Nhí", descriptionVi: "Hoàn thành 3 buổi Giao tiếp AI", category: "skill", unlocked: roleplayCnt >= 3, progress: Math.min(3, roleplayCnt), target: 3 },
+      { id: "ach-assess-1", icon: "🎯", titleVi: "Vượt Thử Thách Năng Lực", descriptionVi: "Hoàn thành ít nhất 1 bài Kiểm tra Đánh giá Tổng hợp", category: "assessment", unlocked: recentAssessments.length > 0, progress: Math.min(1, recentAssessments.length), target: 1 },
+    ];
+
+    const strengthsVi = radarAxes
+      .filter((a) => a.status === "strong")
+      .map((a) => `${a.labelVi}: ${a.weaknessNoteVi} (${a.score}/100 điểm)`);
+    if (strengthsVi.length === 0) {
+      const top = [...radarAxes].sort((a, b) => b.score - a.score)[0];
+      if (top && top.score > 0) {
+        strengthsVi.push(`${top.labelVi} đang dẫn đầu với mức điểm ${top.score}/100.`);
+      } else {
+        strengthsVi.push("Học sinh sẵn sàng khởi động lộ trình học và bài kiểm tra đầu tiên!");
+      }
+    }
+
+    const skillGapsVi = radarAxes
+      .filter((a) => a.status === "needs_focus")
+      .slice(0, 3)
+      .map((a) => `${a.labelVi}: ${a.weaknessNoteVi}`);
+    if (skillGapsVi.length === 0) {
+      skillGapsVi.push("Các kỹ năng hiện đang phát triển cân bằng — tiếp tục duy trì chuỗi ngày học đều!");
+    }
+
+    const weeklyMinutes = (overview.dailyActivity ?? [])
+      .slice(-7)
+      .reduce((sum, d) => sum + d.minutes, 0);
+
+    const parentSummaryVi = `Học sinh ${profile.name} (Lớp ${profile.grade}, cấp ${profile.schoolLevel.toUpperCase()}, trình độ ước tính ${estimatedCefr}) đã hoàn thành ${completedTotal} bài luyện tập với ${weeklyMinutes} phút học trong 7 ngày gần nhất, điểm năng lực trung bình ${overallScore}/100 và ${overview.masteredVocab}/${overview.totalVocab} từ vựng SRS đã nhớ bền.`;
+
+    return {
+      profile,
+      overallScore,
+      estimatedCefr,
+      weeklyMinutes,
+      totalLessonsCompleted: completedIds.size,
+      radarAxes,
+      strengthsVi,
+      skillGapsVi,
+      recentAssessments,
+      dailyQuests,
+      achievements,
+      parentSummaryVi,
+    };
   },
 };
 

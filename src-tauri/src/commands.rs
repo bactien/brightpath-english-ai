@@ -1,13 +1,15 @@
 use crate::ai::AiService;
 use crate::db::Database;
 use crate::models::{
-    AddVocabInput, AiSettingsPublic, ChatMessageRecord, CreateCustomRoleplayInput,
-    CreateProfileInput, LessonProgressItem, LessonRecord, PlacementQuestion, ProfileExportBundle,
-    ProgressOverview, PronunciationFeedback, ReadingWordLookup, RecordActivityInput,
-    RoleplaySessionSummary, RoleplayTurnInput, RoleplayTurnResponse, StudentProfile,
+    AddVocabInput, AiSettingsPublic, AssessmentAttemptRecord, BenchmarkAssessment,
+    ChatMessageRecord, CompetencyReport, CreateCustomRoleplayInput, CreateProfileInput,
+    LessonProgressItem, LessonRecord, PlacementQuestion, ProfileExportBundle, ProgressOverview,
+    PronunciationFeedback, ReadingWordLookup, RecordActivityInput, RoleplaySessionSummary,
+    RoleplayTurnInput, RoleplayTurnResponse, StudentProfile, SubmitAssessmentInput,
     TtsAudioResponse, UpdateAiSettingsInput, VieneuVoiceInfo, VocabCard, WritingFeedback,
     WritingSubmissionRecord,
 };
+use crate::seed::default_benchmark_assessments;
 use std::sync::Mutex;
 use tauri::State;
 
@@ -529,5 +531,37 @@ pub fn import_profile_bundle(
         .map_err(|e| format!("File JSON đồng bộ không đúng định dạng: {}", e))?;
     let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
     db.import_profile_bundle(&bundle)
+}
+
+#[tauri::command]
+pub fn list_benchmark_assessments() -> Result<Vec<BenchmarkAssessment>, String> {
+    Ok(default_benchmark_assessments())
+}
+
+#[tauri::command]
+pub fn submit_assessment(
+    state: State<'_, AppState>,
+    input: SubmitAssessmentInput,
+) -> Result<AssessmentAttemptRecord, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.submit_assessment(&input)
+}
+
+#[tauri::command]
+pub fn list_assessment_attempts(
+    state: State<'_, AppState>,
+    profile_id: String,
+) -> Result<Vec<AssessmentAttemptRecord>, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.list_assessment_attempts(&profile_id)
+}
+
+#[tauri::command]
+pub fn get_competency_report(
+    state: State<'_, AppState>,
+    profile_id: String,
+) -> Result<CompetencyReport, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.get_competency_report(&profile_id)
 }
 

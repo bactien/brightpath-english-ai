@@ -15,6 +15,7 @@ import {
   speakText,
   WavMicRecorder,
 } from "../services/audio";
+import { playCelebrationChime, playTryAgainTone } from "../services/sfx";
 import { LEVEL_THEMES } from "../theme";
 import type {
   LessonProgressItem,
@@ -34,12 +35,14 @@ interface SpeakingSentence {
 interface SpeakingStudioProps {
   profile: StudentProfile;
   defaultAccent: "en-US" | "en-GB";
+  initialLessonId?: string | null;
   onProfileUpdated: (p: StudentProfile) => void;
 }
 
 export function SpeakingStudio({
   profile,
   defaultAccent,
+  initialLessonId,
   onProfileUpdated,
 }: SpeakingStudioProps) {
   const theme = LEVEL_THEMES[profile.schoolLevel] ?? LEVEL_THEMES.cap1;
@@ -84,12 +87,15 @@ export function SpeakingStudio({
       .listLessons(filterLevel, "speaking")
       .then((list) => {
         setLessons(list);
-        setSelectedLesson(list[0] ?? null);
+        const match = initialLessonId
+          ? list.find((l) => l.id === initialLessonId)
+          : undefined;
+        setSelectedLesson(match ?? list[0] ?? null);
         setSentenceIdx(0);
         setFeedback(null);
       })
       .catch(console.error);
-  }, [filterLevel]);
+  }, [filterLevel, initialLessonId]);
 
   const sentences =
     ((selectedLesson?.content as { sentences?: SpeakingSentence[] })?.sentences ??
@@ -148,6 +154,8 @@ export function SpeakingStudio({
         audioBase64: recordedWavB64 ?? undefined,
       });
       setFeedback(fb);
+      if (fb.accuracyScore >= 75) playCelebrationChime();
+      else playTryAgainTone();
       if (fb.transcript && !transcriptInput.trim()) {
         setTranscriptInput(fb.transcript);
       }

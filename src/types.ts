@@ -172,6 +172,7 @@ export interface ProfileExportBundle {
   vocabCards: VocabCard[];
   activityLogs: ActivityLog[];
   writingSubmissions: WritingSubmissionRecord[];
+  assessmentAttempts?: AssessmentAttemptRecord[];
 }
 
 export interface ProgressOverview {
@@ -316,4 +317,104 @@ export interface TtsAudioResponse {
   rate: number;
   accent: string;
   providerUsed: string;
+}
+
+export interface BenchmarkQuestion {
+  id: string;
+  skill: string;
+  promptEn: string;
+  promptVi: string;
+  audioScript: string | null;
+  passage: string | null;
+  options: string[];
+  correctIndex: number;
+  explanationVi: string;
+}
+
+export interface BenchmarkAssessment {
+  id: string;
+  schoolLevel: SchoolLevel;
+  title: string;
+  titleVi: string;
+  cefrTarget: string;
+  descriptionVi: string;
+  durationMinutes: number;
+  questions: BenchmarkQuestion[];
+}
+
+export interface SubmitAssessmentInput {
+  profileId: string;
+  assessmentId: string;
+  title: string;
+  schoolLevel: SchoolLevel;
+  totalQuestions: number;
+  correctCount: number;
+  score: number;
+  skillBreakdown: SkillStat[];
+  weakSkills: string[];
+  summaryVi: string;
+  durationSeconds?: number;
+}
+
+export interface AssessmentAttemptRecord {
+  id: string;
+  profileId: string;
+  assessmentId: string;
+  title: string;
+  schoolLevel: SchoolLevel;
+  totalQuestions: number;
+  correctCount: number;
+  score: number;
+  skillBreakdown: SkillStat[];
+  weakSkills: string[];
+  summaryVi: string;
+  createdAt: string;
+}
+
+export interface DailyQuestItem {
+  id: string;
+  titleVi: string;
+  descriptionVi: string;
+  current: number;
+  target: number;
+  xpReward: number;
+  completed: boolean;
+  targetTab: string;
+}
+
+export interface AchievementBadge {
+  id: string;
+  icon: string;
+  titleVi: string;
+  descriptionVi: string;
+  category: string;
+  unlocked: boolean;
+  progress: number;
+  target: number;
+}
+
+export interface SkillDiagnosticItem {
+  skill: string;
+  labelVi: string;
+  score: number;
+  completedCount: number;
+  status: "strong" | "steady" | "needs_focus" | string;
+  weaknessNoteVi: string;
+  recommendedLessonId: string | null;
+  recommendedLessonTitle: string | null;
+}
+
+export interface CompetencyReport {
+  profile: StudentProfile;
+  overallScore: number;
+  estimatedCefr: string;
+  weeklyMinutes: number;
+  totalLessonsCompleted: number;
+  radarAxes: SkillDiagnosticItem[];
+  strengthsVi: string[];
+  skillGapsVi: string[];
+  recentAssessments: AssessmentAttemptRecord[];
+  dailyQuests: DailyQuestItem[];
+  achievements: AchievementBadge[];
+  parentSummaryVi: string;
 }

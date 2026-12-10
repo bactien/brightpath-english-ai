@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { api } from "../services/api";
 import { speakEnglish, speakText } from "../services/audio";
+import { playCelebrationChime, playTryAgainTone } from "../services/sfx";
 import { LEVEL_THEMES } from "../theme";
 import type {
   LessonProgressItem,
@@ -37,12 +38,14 @@ interface ReadingContent {
 interface ReadingRoomProps {
   profile: StudentProfile;
   defaultAccent: "en-US" | "en-GB";
+  initialLessonId?: string | null;
   onProfileUpdated: (p: StudentProfile) => void;
 }
 
 export function ReadingRoom({
   profile,
   defaultAccent,
+  initialLessonId,
   onProfileUpdated,
 }: ReadingRoomProps) {
   const theme = LEVEL_THEMES[profile.schoolLevel] ?? LEVEL_THEMES.cap1;
@@ -62,6 +65,7 @@ export function ReadingRoom({
   const [newTopic, setNewTopic] = useState("");
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
+  const [focusMode, setFocusMode] = useState(false);
   const [progressMap, setProgressMap] = useState<Record<string, LessonProgressItem>>({});
 
   const refreshProgress = () => {
@@ -87,7 +91,12 @@ export function ReadingRoom({
       .listLessons(lv, "reading")
       .then((list) => {
         setLessons(list);
-        if (list.length > 0) {
+        const match = initialLessonId
+          ? list.find((l) => l.id === initialLessonId)
+          : undefined;
+        if (match) {
+          chooseLesson(match);
+        } else if (list.length > 0) {
           chooseLesson(list[0]);
         } else {
           setSelected(null);
@@ -98,7 +107,7 @@ export function ReadingRoom({
 
   useEffect(() => {
     loadLessons(filterLevel);
-  }, [filterLevel]);
+  }, [filterLevel, initialLessonId]);
 
   const chooseLesson = (lesson: LessonRecord) => {
     setSelected(lesson);
@@ -164,6 +173,8 @@ export function ReadingRoom({
     const qs = content.questions ?? [];
     const correctCount = qs.filter((q, idx) => answers[idx] === q.correctIndex).length;
     const score = qs.length > 0 ? Math.round((correctCount / qs.length) * 100) : 100;
+    if (score >= 70) playCelebrationChime();
+    else playTryAgainTone();
     try {
       const updated = await api.recordActivity({
         profileId: profile.id,
@@ -232,7 +243,18 @@ export function ReadingRoom({
               Nhấp vào <strong>bất kỳ từ tiếng Anh nào</strong> trong đoạn văn để nghe phát âm, tra nghĩa và lưu ngay vào sổ tay SRS.
             </p>
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setFocusMode((v) => !v)}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                focusMode
+                  ? "border-emerald-500 bg-emerald-50 text-emerald-800"
+                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              {focusMode ? "Mở danh sách bài" : "🎯 Chế độ Tập trung"}
+            </button>
             {(["cap1", "cap2", "cap3"] as const).map((lv) => (
               <button
                 key={lv}
@@ -249,7 +271,9 @@ export function ReadingRoom({
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-2">
+        {!focusMode && (
+          <>
+            <div className="mt-3 flex flex-wrap gap-2">
           {lessons.map((l) => {
             const done = progressMap[l.id];
             return (
@@ -295,6 +319,8 @@ export function ReadingRoom({
         </div>
         {genError && (
           <p className="mt-2 text-xs font-medium text-amber-700">{genError}</p>
+        )}
+          </>
         )}
       </div>
 
