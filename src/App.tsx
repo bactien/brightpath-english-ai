@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CompetencyReportView } from "./components/CompetencyReportView";
 import { DashboardView, type ActiveTab } from "./components/DashboardView";
+import { GuidedTutorView } from "./components/GuidedTutorView";
 import { LearningPathView } from "./components/LearningPathView";
 import { ListeningLab } from "./components/ListeningLab";
 import { MiniGamesHub } from "./components/MiniGamesHub";
@@ -196,6 +197,15 @@ export function App() {
               profile={activeProfile}
               onOpenLesson={(skill, lessonId) => handleOpenLesson(skill, lessonId)}
               onNavigateTab={(tab) => setActiveTab(tab)}
+              onProfileUpdated={handleProfileUpdated}
+            />
+          )}
+
+          {activeTab === "tutor" && (
+            <GuidedTutorView
+              profile={activeProfile}
+              competency={competency}
+              defaultAccent={settings.defaultAccent}
               onProfileUpdated={handleProfileUpdated}
             />
           )}

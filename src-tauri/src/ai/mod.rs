@@ -3,8 +3,10 @@ pub mod ollama;
 pub mod openai;
 pub mod vieneu;
 
+use crate::guided_tutor::{evaluate_guided_tutor_turn_offline, parse_guided_tutor_json};
 use crate::models::{
-    AiSettings, ChatMessageRecord, CreateCustomRoleplayInput, LessonRecord, PronunciationFeedback,
+    AiSettings, ChatMessageRecord, CreateCustomRoleplayInput, GuidedTutorStep, GuidedTutorTrack,
+    GuidedTutorTurnInput, GuidedTutorTurnResponse, LessonRecord, PronunciationFeedback,
     ReadingWordLookup, RoleplayHint, RoleplaySessionSummary, RoleplayTurnInput,
     RoleplayTurnResponse, TtsAudioResponse, UsefulPhraseItem, WordPronunciationScore,
     WritingCorrection, WritingCriteria, WritingFeedback,
@@ -294,6 +296,153 @@ impl AiService {
                 parse_roleplay_json(&val, &student_text, &label)
             }
             Err(err) => generate_offline_roleplay_turn(&normalized_input, history, Some(err)),
+        }
+    }
+
+    pub async fn guided_tutor_turn(
+        &self,
+        settings: &AiSettings,
+        input: &GuidedTutorTurnInput,
+        track: &GuidedTutorTrack,
+    ) -> GuidedTutorTurnResponse {
+        let step_idx = (input.step_index.max(1) as usize).min(track.steps.len().max(1));
+        let current_step = &track.steps[step_idx - 1];
+        let next_step = track.steps.get(step_idx);
+
+        let mut student_text = input.user_message.trim().to_string();
+        if !student_text.is_empty() {
+            let safety = check_child_safety(&student_text, &input.school_level);
+            if !safety.allowed {
+                return evaluate_guided_tutor_turn_offline(
+                    input,
+                    current_step,
+                    next_step,
+                    "safety-guard",
+                );
+            }
+        }
+
+        // Gemini multimodal direct WAV audio 1-on-1 teacher analysis
+        if settings.provider == "gemini" && !settings.gemini_api_key.trim().is_empty() {
+            if let Some(ref audio_b64) = input.audio_base64 {
+                if !audio_b64.is_empty() {
+                    let sys = build_tutor_system_prompt(&input.school_level, "guided_voice_teacher");
+                    let prompt = build_guided_tutor_prompt(input, track, current_step, true);
+                    let mime = input
+                        .audio_mime_type
+                        .as_deref()
+                        .unwrap_or("audio/wav");
+
+                    match gemini::generate_with_audio(
+                        &self.client,
+                        &settings.gemini_api_key,
+                        &settings.gemini_model,
+                        &sys,
+                        &prompt,
+                        audio_b64,
+                        mime,
+                    )
+                    .await
+                    {
+                        Ok(raw) => {
+                            if let Ok(val) = extract_json_value(&raw) {
+                                let transcript = val["transcript"]
+                                    .as_str()
+                                    .unwrap_or(&student_text)
+                                    .trim()
+                                    .to_string();
+                                if !transcript.is_empty() {
+                                    let safety = check_child_safety(&transcript, &input.school_level);
+                                    if !safety.allowed {
+                                        let mut unsafe_input = input.clone();
+                                        unsafe_input.user_message = transcript;
+                                        return evaluate_guided_tutor_turn_offline(
+                                            &unsafe_input,
+                                            current_step,
+                                            next_step,
+                                            "safety-guard",
+                                        );
+                                    }
+                                }
+                                let mut normalized = input.clone();
+                                if !transcript.is_empty() {
+                                    normalized.user_message = transcript;
+                                }
+                                let fallback = evaluate_guided_tutor_turn_offline(
+                                    &normalized,
+                                    current_step,
+                                    next_step,
+                                    &format!("gemini-voice:{}", settings.gemini_model),
+                                );
+                                return parse_guided_tutor_json(
+                                    &val,
+                                    fallback,
+                                    current_step,
+                                    next_step,
+                                    &format!("gemini-voice:{}", settings.gemini_model),
+                                );
+                            }
+                        }
+                        Err(_) => {
+                            // Fall through to text/offline baseline cleanly
+                        }
+                    }
+                }
+            }
+        }
+
+        // OpenAI Whisper STT when audio is provided without transcript
+        let mut stt_used = false;
+        if settings.provider == "openai"
+            && !settings.openai_api_key.trim().is_empty()
+            && student_text.is_empty()
+        {
+            if let Some(ref audio_b64) = input.audio_base64 {
+                if !audio_b64.is_empty() {
+                    if let Ok(transcribed) = openai::transcribe_wav(
+                        &self.client,
+                        &settings.openai_base_url,
+                        &settings.openai_api_key,
+                        audio_b64,
+                    )
+                    .await
+                    {
+                        if !transcribed.trim().is_empty() {
+                            student_text = transcribed;
+                            stt_used = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        let mut normalized_input = input.clone();
+        normalized_input.user_message = student_text.clone();
+
+        let fallback = evaluate_guided_tutor_turn_offline(
+            &normalized_input,
+            current_step,
+            next_step,
+            &settings.provider,
+        );
+
+        if settings.provider == "offline" || student_text.is_empty() {
+            return fallback;
+        }
+
+        let sys = build_tutor_system_prompt(&input.school_level, "guided_voice_teacher");
+        let user_prompt = build_guided_tutor_prompt(&normalized_input, track, current_step, false);
+
+        match self.call_llm_json(settings, &sys, &user_prompt).await {
+            Ok((val, used)) => {
+                let label = if stt_used {
+                    format!("whisper+{}", used)
+                } else {
+                    used
+                };
+                parse_guided_tutor_json(&val, fallback, current_step, next_step, &label)
+            }
+            Err(_) => fallback,
         }
     }
 
@@ -1193,6 +1342,65 @@ Return ONLY a JSON object with exact keys:
     )
 }
 
+fn build_guided_tutor_prompt(
+    input: &GuidedTutorTurnInput,
+    track: &GuidedTutorTrack,
+    current_step: &GuidedTutorStep,
+    with_audio: bool,
+) -> String {
+    let expected = if input.expected_phrase_en.trim().is_empty() {
+        current_step.target_phrase_en.as_str()
+    } else {
+        input.expected_phrase_en.as_str()
+    };
+
+    let spoken_instruction = if with_audio && input.user_message.trim().is_empty() {
+        "[Listen carefully to the student's attached audio recording, transcribe word-for-word, and evaluate ending sounds /s/, /z/, /t/, /d/, /ed/, /th/, word stress, and natural rhythm]".to_string()
+    } else {
+        input.user_message.clone()
+    };
+
+    format!(
+        r#"You are a 1-on-1 Live AI English Teacher guiding a Vietnamese student ({level}) through a 4-step lesson roadmap.
+Track: {track_title} ({cefr})
+Current Step ({step_idx}/4 - {phase}): {step_title}
+Mode: {mode}
+Expected / Target Sentence: "{expected}"
+Student utterance: "{spoken}"
+
+Analyze every single word carefully like a real human English tutor (focusing on Vietnamese learner pitfalls: dropped ending consonants /s/, /z/, /t/, /ed/, /θ/, flat intonation, missing articles/prepositions).
+Return ONLY valid JSON with these exact keys:
+{{
+  "transcript": "Exact English words the student said",
+  "accuracyScore": 0-100,
+  "fluencyScore": 0-100,
+  "wordScores": [
+    {{ "word": "example", "status": "exact" | "close" | "missing" | "stress_issue", "ipa": "/ɪɡˈzæmpəl/", "tipVi": "Short Vietnamese tip or null" }}
+  ],
+  "pronunciationTipsVi": ["1-2 concrete Vietnamese pronunciation/intonation fixes"],
+  "correctedEn": "Grammatically correct English sentence if student had grammar errors, else null",
+  "nativeUpgradeEn": "A polished, natural/professional native-speaker phrasing appropriate for {level}",
+  "nativeWhyVi": "1 concise Vietnamese sentence explaining why native speakers phrase it this way",
+  "teacherReplyEn": "Warm teacher feedback in English encouraging the student (and prompting next action)",
+  "teacherReplyVi": "Clear Vietnamese explanation matching {level} (always friendly and pedagogical)",
+  "shouldRetry": true or false (true ONLY if pronunciation/clarity accuracy < 75 on attempt 1 and not already in respeak mode)
+}}"#,
+        level = input.school_level,
+        track_title = track.title,
+        cefr = track.cefr,
+        step_idx = current_step.step_index,
+        phase = current_step.phase,
+        step_title = current_step.title_vi,
+        mode = if input.is_respeak_mode {
+            "Re-speak Native Upgrade Verification"
+        } else {
+            "Teacher-Led Step Practice"
+        },
+        expected = expected,
+        spoken = spoken_instruction
+    )
+}
+
 fn parse_roleplay_json(
     val: &Value,
     fallback_transcript: &str,
@@ -1401,6 +1609,37 @@ mod tests {
         ));
         assert!(tts.fallback_web_speech);
         assert_eq!(tts.provider_used, "webspeech");
+    }
+
+    #[test]
+    fn guided_tutor_turn_offline_and_safety_work() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let svc = AiService::new();
+        let settings = AiSettings::default();
+        let track = crate::guided_tutor::list_guided_tutor_tracks("cap1")
+            .into_iter()
+            .next()
+            .unwrap();
+        let res = rt.block_on(svc.guided_tutor_turn(
+            &settings,
+            &GuidedTutorTurnInput {
+                session_id: "s1".into(),
+                profile_id: "p1".into(),
+                school_level: "cap1".into(),
+                track_id: track.id.clone(),
+                step_index: 1,
+                attempt_in_step: 1,
+                is_respeak_mode: false,
+                expected_phrase_en: track.steps[0].target_phrase_en.clone(),
+                user_message: track.steps[0].target_phrase_en.clone(),
+                audio_base64: None,
+                audio_mime_type: None,
+            },
+            &track,
+        ));
+        assert_eq!(res.accuracy_score, 100);
+        assert!(res.step_completed);
+        assert_eq!(res.next_step_index, 2);
     }
 }
 

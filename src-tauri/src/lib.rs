@@ -1,6 +1,7 @@
 pub mod ai;
 pub mod commands;
 pub mod db;
+pub mod guided_tutor;
 pub mod models;
 pub mod phonetics;
 pub mod roleplay_offline;
@@ -74,6 +75,11 @@ pub fn run() {
             commands::resolve_mistake_note,
             commands::get_mascot_config,
             commands::save_mascot_config,
+            commands::list_guided_tutor_tracks,
+            commands::start_guided_tutor_session,
+            commands::submit_guided_tutor_turn,
+            commands::complete_guided_tutor_session,
+            commands::list_guided_tutor_sessions,
         ])
         .run(tauri::generate_context!())
         .expect("Lỗi khi khởi chạy BrightPath English AI");

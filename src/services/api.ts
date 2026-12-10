@@ -9,8 +9,15 @@ import type {
   BenchmarkAssessment,
   ChatMessageRecord,
   CompetencyReport,
+  CompleteGuidedTutorInput,
   CreateCustomRoleplayInput,
   CreateProfileInput,
+  GuidedTutorSessionRecord,
+  GuidedTutorSessionStartResponse,
+  GuidedTutorSummary,
+  GuidedTutorTrack,
+  GuidedTutorTurnInput,
+  GuidedTutorTurnResponse,
   LessonProgressItem,
   LessonRecord,
   MascotProfileConfig,
@@ -24,6 +31,7 @@ import type {
   RoleplayTurnResponse,
   SchoolLevel,
   SkillKind,
+  StartGuidedTutorInput,
   StudentProfile,
   SubmitAssessmentInput,
   TtsAudioResponse,
@@ -340,4 +348,29 @@ export const api = {
     isTauriRuntime()
       ? invoke<MascotProfileConfig>("save_mascot_config", { config })
       : webStorageAdapter.saveMascotConfig(config),
+
+  listGuidedTutorTracks: (schoolLevel: SchoolLevel) =>
+    isTauriRuntime()
+      ? invoke<GuidedTutorTrack[]>("list_guided_tutor_tracks", { schoolLevel })
+      : webStorageAdapter.listGuidedTutorTracks(schoolLevel),
+
+  startGuidedTutorSession: (input: StartGuidedTutorInput) =>
+    isTauriRuntime()
+      ? invoke<GuidedTutorSessionStartResponse>("start_guided_tutor_session", { input })
+      : webStorageAdapter.startGuidedTutorSession(input),
+
+  submitGuidedTutorTurn: (input: GuidedTutorTurnInput) =>
+    isTauriRuntime()
+      ? invoke<GuidedTutorTurnResponse>("submit_guided_tutor_turn", { input })
+      : webStorageAdapter.submitGuidedTutorTurn(input),
+
+  completeGuidedTutorSession: (input: CompleteGuidedTutorInput) =>
+    isTauriRuntime()
+      ? invoke<GuidedTutorSummary>("complete_guided_tutor_session", { input })
+      : webStorageAdapter.completeGuidedTutorSession(input),
+
+  listGuidedTutorSessions: (profileId: string) =>
+    isTauriRuntime()
+      ? invoke<GuidedTutorSessionRecord[]>("list_guided_tutor_sessions", { profileId })
+      : webStorageAdapter.listGuidedTutorSessions(profileId),
 };

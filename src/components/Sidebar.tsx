@@ -3,6 +3,7 @@ import {
   BookOpen,
   Compass,
   Gamepad2,
+  GraduationCap,
   Headphones,
   LayoutDashboard,
   Layers,
@@ -39,6 +40,7 @@ interface SidebarProps {
 const NAV_ITEMS: Array<{ id: ActiveTab; label: string; shortLabel: string; icon: typeof LayoutDashboard }> = [
   { id: "dashboard", label: "Tổng quan & Nhiệm vụ", shortLabel: "Tổng quan", icon: LayoutDashboard },
   { id: "path", label: "Lộ trình học K-12", shortLabel: "Lộ trình", icon: MapIcon },
+  { id: "tutor", label: "Gia sư 1-kèm-1 (Voice)", shortLabel: "Gia sư AI", icon: GraduationCap },
   { id: "games", label: "Trò chơi Mini-Games", shortLabel: "Trò chơi", icon: Gamepad2 },
   { id: "assessment", label: "Năng lực & Kiểm tra", shortLabel: "Năng lực", icon: Radar },
   { id: "placement", label: "Kiểm tra xếp lớp", shortLabel: "Xếp lớp", icon: Compass },
@@ -51,7 +53,7 @@ const NAV_ITEMS: Array<{ id: ActiveTab; label: string; shortLabel: string; icon:
   { id: "settings", label: "Phụ huynh & Cài đặt", shortLabel: "Cài đặt", icon: Settings },
 ];
 
-const MOBILE_PRIMARY_TABS: ActiveTab[] = ["dashboard", "path", "games", "roleplay"];
+const MOBILE_PRIMARY_TABS: ActiveTab[] = ["dashboard", "path", "tutor", "roleplay"];
 
 export function Sidebar({
   activeTab,
@@ -96,7 +98,7 @@ export function Sidebar({
               BrightPath English
             </div>
             <div className="text-[11px] font-semibold text-slate-500">
-              {runtime === "desktop-tauri" ? "Desktop AI v1.4" : "Mobile / Web PWA"}
+              {runtime === "desktop-tauri" ? "Desktop AI v1.5" : "Mobile / Web PWA"}
             </div>
           </div>
         </div>

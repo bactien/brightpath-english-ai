@@ -1,4 +1,8 @@
 import rawSeed from "./webSeedData.json";
+import {
+  buildCustomGuidedTrackWeb,
+  evaluateGuidedTurnOfflineWeb,
+} from "./guidedTutor";
 import type {
   AchievementBadge,
   ActivityLog,
@@ -10,10 +14,18 @@ import type {
   ChatMessageRecord,
   CompetencyReport,
   CompetencySnapshot,
+  CompleteGuidedTutorInput,
   CreateCustomRoleplayInput,
   CreateProfileInput,
   DailyActivityPoint,
   DailyQuestItem,
+  GuidedTutorSessionRecord,
+  GuidedTutorSessionStartResponse,
+  GuidedTutorSummary,
+  GuidedTutorTrack,
+  GuidedTutorTurnInput,
+  GuidedTutorTurnResponse,
+  GuidedTutorWordScore,
   LessonProgressItem,
   LessonRecord,
   MascotProfileConfig,
@@ -30,6 +42,7 @@ import type {
   SkillDiagnosticItem,
   SkillKind,
   SkillStat,
+  StartGuidedTutorInput,
   StudentProfile,
   SubmitAssessmentInput,
   TtsAudioResponse,
@@ -68,6 +81,7 @@ const SEED = rawSeed as unknown as {
   benchmarkAssessments: BenchmarkAssessment[];
   starterVocab: Record<SchoolLevel, AddVocabInput[]>;
   vieneuVoices: VieneuVoiceInfo[];
+  guidedTutorTracks?: GuidedTutorTrack[];
 };
 
 const KEYS = {
@@ -82,6 +96,8 @@ const KEYS = {
   mistakes: "bp_pwa_mistakes_v1",
   snapshots: "bp_pwa_snapshots_v1",
   mascot: "bp_pwa_mascot_v1",
+  tutorSessions: "bp_pwa_guided_tutor_sessions_v1",
+  customTutorTracks: "bp_pwa_guided_tutor_custom_tracks_v1",
 };
 
 const UNSAFE_WORDS = [
@@ -1692,6 +1708,290 @@ export const webStorageAdapter = {
       recentMistakes,
       vietnameseErrorSummary,
       sevenDayPlanVi,
+    };
+  },
+
+  listGuidedTutorTracks: async (schoolLevel: SchoolLevel): Promise<GuidedTutorTrack[]> =>
+    (SEED.guidedTutorTracks ?? []).filter((t) => t.schoolLevel === schoolLevel),
+
+  listGuidedTutorSessions: async (profileId: string): Promise<GuidedTutorSessionRecord[]> =>
+    readJson<GuidedTutorSessionRecord[]>(KEYS.tutorSessions, [])
+      .filter((s) => s.profileId === profileId)
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+      .slice(0, 20),
+
+  startGuidedTutorSession: async (
+    input: StartGuidedTutorInput
+  ): Promise<GuidedTutorSessionStartResponse> => {
+    const levelTracks = (SEED.guidedTutorTracks ?? []).filter(
+      (t) => t.schoolLevel === input.schoolLevel
+    );
+    let track: GuidedTutorTrack | undefined;
+
+    if (input.customTopic && input.customTopic.trim()) {
+      if (!isSafeText(input.customTopic)) {
+        throw new Error(
+          "Chủ đề này chưa phù hợp với môi trường học tập K-12. Bạn hãy chọn chủ đề học tập hoặc giao tiếp tích cực nhé!"
+        );
+      }
+      track = buildCustomGuidedTrackWeb(input.schoolLevel, input.customTopic);
+      const customList = readJson<GuidedTutorTrack[]>(KEYS.customTutorTracks, []);
+      customList.unshift(track);
+      writeJson(KEYS.customTutorTracks, customList.slice(0, 20));
+    } else if (input.trackId) {
+      track = levelTracks.find((t) => t.id === input.trackId);
+    }
+
+    if (!track) {
+      track = levelTracks[0] ?? buildCustomGuidedTrackWeb(input.schoolLevel, "Everyday English");
+    }
+
+    const session: GuidedTutorSessionRecord = {
+      id: makeId("gts"),
+      profileId: input.profileId,
+      trackId: track.id,
+      topicTitle: track.title,
+      schoolLevel: input.schoolLevel,
+      currentStep: 1,
+      avgAccuracy: 0,
+      phrasesMastered: [],
+      status: "active",
+      createdAt: new Date().toISOString(),
+      completedAt: null,
+    };
+    const sessions = readJson<GuidedTutorSessionRecord[]>(KEYS.tutorSessions, []);
+    sessions.unshift(session);
+    writeJson(KEYS.tutorSessions, sessions.slice(0, 50));
+
+    const personaMap = {
+      cap1: {
+        name: "Cô Mai (Gia sư Tiểu học thân thiện)",
+        en: `Hello! Today we'll practice '${track.title}' in 4 easy steps. Listen to me first and repeat happily!`,
+        vi: `Chào con! Cô Mai đã chia chủ đề '${track.topicVi}' thành 4 chặng thật dễ. Con nghe cô đọc mẫu rồi nói theo nhé!`,
+        speed: 0.8,
+      },
+      cap2: {
+        name: "Gia sư Alex (THCS Coach)",
+        en: `Hey! Welcome to '${track.title}'. I've mapped out 4 quick steps—we'll polish your pronunciation and upgrade your phrasing!`,
+        vi: `Chào bạn! Mình cùng luyện '${track.topicVi}' qua 4 bước ngắn: nói mẫu, chỉnh từng từ, đối đáp và nâng cấp bản xứ!`,
+        speed: 0.95,
+      },
+      cap3: {
+        name: "Coach Claire (THPT Academic & Executive Coach)",
+        en: `Welcome to your 1-on-1 coaching session on '${track.title}'. Let's sharpen pronunciation precision and native-level phrasing.`,
+        vi: `Chào mừng bạn đến với buổi Coaching 1-kèm-1 về '${track.topicVi}'. Mục tiêu là trau chuốt phát âm, ngữ điệu và cách diễn đạt chuẩn bản xứ.`,
+        speed: 1.0,
+      },
+    }[input.schoolLevel];
+
+    return {
+      session,
+      track,
+      teacherPersonaName: personaMap.name,
+      teacherIntroEn: personaMap.en,
+      teacherIntroVi: personaMap.vi,
+      recommendedSpeed: personaMap.speed,
+    };
+  },
+
+  submitGuidedTutorTurn: async (
+    input: GuidedTutorTurnInput
+  ): Promise<GuidedTutorTurnResponse> => {
+    if (input.userMessage.trim() && !isSafeText(input.userMessage)) {
+      const levelTracks = (SEED.guidedTutorTracks ?? []).filter(
+        (t) => t.schoolLevel === input.schoolLevel
+      );
+      const track = levelTracks[0] ?? buildCustomGuidedTrackWeb(input.schoolLevel, "Everyday English");
+      return evaluateGuidedTurnOfflineWeb(input, track, "safety-guard");
+    }
+
+    const customList = readJson<GuidedTutorTrack[]>(KEYS.customTutorTracks, []);
+    const allTracks = [...customList, ...(SEED.guidedTutorTracks ?? [])];
+    const track =
+      allTracks.find((t) => t.id === input.trackId) ??
+      allTracks.find((t) => t.schoolLevel === input.schoolLevel) ??
+      buildCustomGuidedTrackWeb(input.schoolLevel, "Everyday English");
+
+    const cur = {
+      ...defaultStoredSettings(),
+      ...readJson<Partial<StoredAiSettings>>(KEYS.settings, {}),
+    };
+
+    const stepDef =
+      track.steps[Math.max(0, Math.min(track.steps.length - 1, input.stepIndex - 1))];
+    const nextStep = track.steps[input.stepIndex] ?? null;
+
+    let response = evaluateGuidedTurnOfflineWeb(input, track, "mobile-offline");
+
+    if (cur.provider === "gemini" && cur.geminiApiKey.trim() && input.audioBase64) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+          cur.geminiModel || "gemini-2.5-flash"
+        )}:generateContent?key=${encodeURIComponent(cur.geminiApiKey.trim())}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  {
+                    text: `You are a 1-on-1 K-12 English Voice Teacher (${input.schoolLevel}). Step ${input.stepIndex}/4 (${stepDef.phase}). Target: "${input.expectedPhraseEn || stepDef.targetPhraseEn}". Student transcript hint: "${input.userMessage}". Listen closely to the audio and return ONLY JSON: {"transcript":"...","accuracyScore":0-100,"fluencyScore":0-100,"wordScores":[{"word":"...","status":"exact|close|missing|stress_issue","ipa":"/.../","tipVi":"..."}],"pronunciationTipsVi":["..."],"correctedEn":null,"nativeUpgradeEn":"...","nativeWhyVi":"...","teacherReplyEn":"...","teacherReplyVi":"...","shouldRetry":false}`,
+                  },
+                  {
+                    inlineData: {
+                      mimeType: input.audioMimeType || "audio/wav",
+                      data: input.audioBase64,
+                    },
+                  },
+                ],
+              },
+            ],
+            generationConfig: { temperature: 0.2, responseMimeType: "application/json" },
+          }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+          };
+          const raw = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+          const parsed = JSON.parse(raw) as Record<string, unknown>;
+          const transcript = String(parsed.transcript || input.userMessage || "").trim();
+          const shouldRetry = Boolean(parsed.shouldRetry);
+          const wordScores = Array.isArray(parsed.wordScores)
+            ? (parsed.wordScores as GuidedTutorWordScore[])
+            : response.wordScores;
+          response = {
+            ...response,
+            transcript,
+            accuracyScore: Number(parsed.accuracyScore ?? response.accuracyScore),
+            fluencyScore: Number(parsed.fluencyScore ?? response.fluencyScore),
+            wordScores: wordScores.length > 0 ? wordScores : response.wordScores,
+            pronunciationTipsVi: Array.isArray(parsed.pronunciationTipsVi)
+              ? (parsed.pronunciationTipsVi as string[])
+              : response.pronunciationTipsVi,
+            correctedEn: parsed.correctedEn ? String(parsed.correctedEn) : null,
+            nativeUpgradeEn: String(parsed.nativeUpgradeEn || response.nativeUpgradeEn),
+            nativeWhyVi: String(parsed.nativeWhyVi || response.nativeWhyVi),
+            teacherReplyEn: String(parsed.teacherReplyEn || response.teacherReplyEn),
+            teacherReplyVi: String(parsed.teacherReplyVi || response.teacherReplyVi),
+            shouldRetry,
+            stepCompleted: !shouldRetry,
+            nextStepIndex: shouldRetry ? stepDef.stepIndex : nextStep?.stepIndex ?? stepDef.stepIndex,
+            sessionCompleted: !shouldRetry && !nextStep,
+            nextTargetPhraseEn: shouldRetry
+              ? stepDef.targetPhraseEn
+              : nextStep?.targetPhraseEn ?? null,
+            nextTargetIpa: shouldRetry ? stepDef.targetIpa : nextStep?.targetIpa ?? null,
+            providerUsed: `gemini-voice:${cur.geminiModel}`,
+          };
+        }
+      } catch {
+        // Keep deterministic offline baseline
+      }
+    } else if (cur.provider !== "offline" && input.userMessage.trim()) {
+      const llm = await callDirectLlmJson(
+        cur,
+        `You are a 1-on-1 Live English Teacher for Vietnamese ${input.schoolLevel} learners.`,
+        `Step ${input.stepIndex}/4 (${stepDef.phase}). Expected: "${input.expectedPhraseEn || stepDef.targetPhraseEn}". Student said: "${input.userMessage}". Return ONLY JSON with keys: transcript, accuracyScore, fluencyScore, wordScores ([{word,status,ipa,tipVi}]), pronunciationTipsVi ([string]), correctedEn (string|null), nativeUpgradeEn, nativeWhyVi, teacherReplyEn, teacherReplyVi, shouldRetry (boolean).`
+      );
+      if (llm) {
+        const v = llm.val;
+        const shouldRetry = Boolean(v.shouldRetry);
+        response = {
+          ...response,
+          transcript: String(v.transcript || input.userMessage),
+          accuracyScore: Number(v.accuracyScore ?? response.accuracyScore),
+          fluencyScore: Number(v.fluencyScore ?? response.fluencyScore),
+          wordScores: Array.isArray(v.wordScores)
+            ? (v.wordScores as GuidedTutorWordScore[])
+            : response.wordScores,
+          pronunciationTipsVi: Array.isArray(v.pronunciationTipsVi)
+            ? (v.pronunciationTipsVi as string[])
+            : response.pronunciationTipsVi,
+          correctedEn: v.correctedEn ? String(v.correctedEn) : null,
+          nativeUpgradeEn: String(v.nativeUpgradeEn || response.nativeUpgradeEn),
+          nativeWhyVi: String(v.nativeWhyVi || response.nativeWhyVi),
+          teacherReplyEn: String(v.teacherReplyEn || response.teacherReplyEn),
+          teacherReplyVi: String(v.teacherReplyVi || response.teacherReplyVi),
+          shouldRetry,
+          stepCompleted: !shouldRetry,
+          nextStepIndex: shouldRetry ? stepDef.stepIndex : nextStep?.stepIndex ?? stepDef.stepIndex,
+          sessionCompleted: !shouldRetry && !nextStep,
+          nextTargetPhraseEn: shouldRetry
+            ? stepDef.targetPhraseEn
+            : nextStep?.targetPhraseEn ?? null,
+          nextTargetIpa: shouldRetry ? stepDef.targetIpa : nextStep?.targetIpa ?? null,
+          providerUsed: llm.used,
+        };
+      }
+    }
+
+    const sessions = readJson<GuidedTutorSessionRecord[]>(KEYS.tutorSessions, []);
+    const sIdx = sessions.findIndex((s) => s.id === input.sessionId);
+    if (sIdx >= 0) {
+      const mastered = new Set(sessions[sIdx].phrasesMastered);
+      if (!response.shouldRetry && response.nativeUpgradeEn) {
+        mastered.add(response.nativeUpgradeEn);
+      }
+      sessions[sIdx] = {
+        ...sessions[sIdx],
+        currentStep: response.nextStepIndex,
+        avgAccuracy: response.accuracyScore,
+        phrasesMastered: Array.from(mastered),
+      };
+      writeJson(KEYS.tutorSessions, sessions);
+    }
+
+    return response;
+  },
+
+  completeGuidedTutorSession: async (
+    input: CompleteGuidedTutorInput
+  ): Promise<GuidedTutorSummary> => {
+    const sessions = readJson<GuidedTutorSessionRecord[]>(KEYS.tutorSessions, []);
+    const sIdx = sessions.findIndex((s) => s.id === input.sessionId);
+    const topicTitle =
+      sIdx >= 0 ? sessions[sIdx].topicTitle : "Luyện nói cùng Gia sư AI 1-kèm-1";
+
+    if (sIdx >= 0) {
+      sessions[sIdx] = {
+        ...sessions[sIdx],
+        status: "completed",
+        currentStep: 4,
+        avgAccuracy: input.avgAccuracy,
+        phrasesMastered: input.phrasesMastered,
+        completedAt: new Date().toISOString(),
+      };
+      writeJson(KEYS.tutorSessions, sessions);
+    }
+
+    const xpEarned = input.avgAccuracy >= 85 ? 60 : input.avgAccuracy >= 70 ? 45 : 30;
+    const profile = await webStorageAdapter.recordActivity({
+      profileId: input.profileId,
+      skill: "speaking",
+      lessonId: `tutor:${input.sessionId}`,
+      title: `Gia sư 1-kèm-1: ${topicTitle}`,
+      score: input.avgAccuracy,
+      xpEarned,
+      durationSeconds: Math.max(60, input.durationSeconds),
+    });
+
+    const coachSummaryVi =
+      input.avgAccuracy >= 85
+        ? `Xuất sắc! Em đạt độ chính xác phát âm ${input.avgAccuracy}/100 và chinh phục ${input.phrasesMastered.length} câu nói chuẩn bản xứ.`
+        : input.avgAccuracy >= 68
+          ? `Tiến bộ rất rõ (${input.avgAccuracy}/100)! Hãy lưu các câu bản xứ vừa học vào SRS để ôn lại ngày mai.`
+          : `Hoàn thành bước đầu (${input.avgAccuracy}/100)! Em nghe lại mẫu chậm 0.75x thêm 1 lượt để tròn âm cuối nhé.`;
+
+    return {
+      sessionId: input.sessionId,
+      avgAccuracy: input.avgAccuracy,
+      xpEarned,
+      phrasesMastered: input.phrasesMastered,
+      coachSummaryVi,
+      profile,
     };
   },
 };

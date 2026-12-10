@@ -1,7 +1,8 @@
 use crate::models::{
     AchievementBadge, ActivityLog, AddMistakeNoteInput, AddVocabInput, AiSettings,
     AssessmentAttemptRecord, ChatMessageRecord, CompetencyReport, CompetencySnapshot,
-    CreateProfileInput, DailyActivityPoint, DailyQuestItem, LessonProgressItem, LessonRecord,
+    CompleteGuidedTutorInput, CreateProfileInput, DailyActivityPoint, DailyQuestItem,
+    GuidedTutorSessionRecord, GuidedTutorSummary, LessonProgressItem, LessonRecord,
     MascotProfileConfig, MistakeNoteRecord, PlacementQuestion, ProfileExportBundle,
     ProgressOverview, RecordActivityInput, RoleplayHint, SkillDiagnosticItem, SkillStat,
     StudentProfile, SubmitAssessmentInput, UpdateAiSettingsInput, VocabCard, WritingFeedback,
@@ -194,6 +195,21 @@ impl Database {
                 equipped_accessory TEXT NOT NULL DEFAULT 'none',
                 unlocked_json TEXT NOT NULL DEFAULT '["none"]',
                 theme_accent TEXT NOT NULL DEFAULT 'default',
+                FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS guided_tutor_sessions (
+                id TEXT PRIMARY KEY,
+                profile_id TEXT NOT NULL,
+                track_id TEXT NOT NULL,
+                topic_title TEXT NOT NULL,
+                school_level TEXT NOT NULL,
+                current_step INTEGER NOT NULL DEFAULT 1,
+                avg_accuracy INTEGER NOT NULL DEFAULT 0,
+                phrases_mastered_json TEXT NOT NULL DEFAULT '[]',
+                status TEXT NOT NULL DEFAULT 'active',
+                created_at TEXT NOT NULL,
+                completed_at TEXT,
                 FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
             );
             "#,
@@ -2345,6 +2361,184 @@ impl Database {
             seven_day_plan_vi,
         })
     }
+
+    pub fn create_guided_tutor_session(
+        &self,
+        profile_id: &str,
+        track_id: &str,
+        topic_title: &str,
+        school_level: &str,
+    ) -> Result<GuidedTutorSessionRecord, String> {
+        let id = format!("gts-{}", Uuid::new_v4());
+        let now = Utc::now().to_rfc3339();
+        self.conn
+            .execute(
+                "INSERT INTO guided_tutor_sessions (id, profile_id, track_id, topic_title, school_level, current_step, avg_accuracy, phrases_mastered_json, status, created_at, completed_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, 1, 0, '[]', 'active', ?6, NULL)",
+                params![id, profile_id, track_id, topic_title, school_level, now],
+            )
+            .map_err(|e| format!("Lỗi tạo buổi học Gia sư: {}", e))?;
+
+        Ok(GuidedTutorSessionRecord {
+            id,
+            profile_id: profile_id.to_string(),
+            track_id: track_id.to_string(),
+            topic_title: topic_title.to_string(),
+            school_level: school_level.to_string(),
+            current_step: 1,
+            avg_accuracy: 0,
+            phrases_mastered: vec![],
+            status: "active".to_string(),
+            created_at: now,
+            completed_at: None,
+        })
+    }
+
+    pub fn update_guided_tutor_progress(
+        &self,
+        session_id: &str,
+        current_step: i32,
+        avg_accuracy: i32,
+        mastered_phrase: Option<&str>,
+    ) -> Result<(), String> {
+        let existing_raw: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT phrases_mastered_json FROM guided_tutor_sessions WHERE id = ?1",
+                params![session_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(|e| e.to_string())?;
+
+        if let Some(raw) = existing_raw {
+            let mut phrases: Vec<String> = serde_json::from_str(&raw).unwrap_or_default();
+            if let Some(p) = mastered_phrase {
+                let clean = p.trim();
+                if !clean.is_empty() && !phrases.iter().any(|x| x.eq_ignore_ascii_case(clean)) {
+                    phrases.push(clean.to_string());
+                }
+            }
+            let phrases_json = serde_json::to_string(&phrases).unwrap_or_else(|_| "[]".to_string());
+            self.conn
+                .execute(
+                    "UPDATE guided_tutor_sessions SET current_step = ?1, avg_accuracy = ?2, phrases_mastered_json = ?3 WHERE id = ?4",
+                    params![current_step.clamp(1, 4), avg_accuracy.clamp(0, 100), phrases_json, session_id],
+                )
+                .map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+
+    pub fn complete_guided_tutor_session(
+        &self,
+        input: &CompleteGuidedTutorInput,
+    ) -> Result<GuidedTutorSummary, String> {
+        let now = Utc::now().to_rfc3339();
+        let topic_title: String = self
+            .conn
+            .query_row(
+                "SELECT topic_title FROM guided_tutor_sessions WHERE id = ?1",
+                params![input.session_id],
+                |r| r.get(0),
+            )
+            .unwrap_or_else(|_| "Luyện nói cùng Gia sư AI 1-kèm-1".to_string());
+
+        let phrases_json =
+            serde_json::to_string(&input.phrases_mastered).unwrap_or_else(|_| "[]".to_string());
+        let avg_acc = input.avg_accuracy.clamp(0, 100);
+
+        self.conn
+            .execute(
+                "UPDATE guided_tutor_sessions SET status = 'completed', current_step = 4, avg_accuracy = ?1, phrases_mastered_json = ?2, completed_at = ?3 WHERE id = ?4",
+                params![avg_acc, phrases_json, now, input.session_id],
+            )
+            .map_err(|e| e.to_string())?;
+
+        let xp_earned = if avg_acc >= 85 {
+            60
+        } else if avg_acc >= 70 {
+            45
+        } else {
+            30
+        };
+
+        let updated_profile = self.record_activity(&RecordActivityInput {
+            profile_id: input.profile_id.clone(),
+            skill: "speaking".to_string(),
+            lesson_id: Some(format!("tutor:{}", input.session_id)),
+            title: format!("Gia sư 1-kèm-1: {}", topic_title),
+            score: avg_acc,
+            xp_earned,
+            duration_seconds: input.duration_seconds.max(60),
+        })?;
+        let _ = self.record_competency_snapshot(&input.profile_id);
+
+        let coach_summary_vi = if avg_acc >= 85 {
+            format!(
+                "Xuất sắc! Em đạt độ chính xác phát âm {}/100 và chinh phục {} câu nói chuẩn bản xứ.",
+                avg_acc,
+                input.phrases_mastered.len()
+            )
+        } else if avg_acc >= 68 {
+            format!(
+                "Tiến bộ rất rõ ({}/100)! Hãy bấm lưu các câu bản xứ vừa học vào SRS để ôn lại ngày mai.",
+                avg_acc
+            )
+        } else {
+            format!(
+                "Hoàn thành tốt bước đầu ({}/100)! Em thử nghe mẫu chậm 0.75x thêm 1 vòng nữa để bật âm cuối tròn hơn nhé.",
+                avg_acc
+            )
+        };
+
+        Ok(GuidedTutorSummary {
+            session_id: input.session_id.clone(),
+            avg_accuracy: avg_acc,
+            xp_earned,
+            phrases_mastered: input.phrases_mastered.clone(),
+            coach_summary_vi,
+            profile: updated_profile,
+        })
+    }
+
+    pub fn list_guided_tutor_sessions(
+        &self,
+        profile_id: &str,
+    ) -> Result<Vec<GuidedTutorSessionRecord>, String> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT id, profile_id, track_id, topic_title, school_level, current_step, avg_accuracy, phrases_mastered_json, status, created_at, completed_at
+                 FROM guided_tutor_sessions
+                 WHERE profile_id = ?1
+                 ORDER BY created_at DESC
+                 LIMIT 20",
+            )
+            .map_err(|e| e.to_string())?;
+
+        let rows = stmt
+            .query_map(params![profile_id], |r| {
+                let phrases_raw: String = r.get(7)?;
+                let phrases_mastered: Vec<String> =
+                    serde_json::from_str(&phrases_raw).unwrap_or_default();
+                Ok(GuidedTutorSessionRecord {
+                    id: r.get(0)?,
+                    profile_id: r.get(1)?,
+                    track_id: r.get(2)?,
+                    topic_title: r.get(3)?,
+                    school_level: r.get(4)?,
+                    current_step: r.get(5)?,
+                    avg_accuracy: r.get(6)?,
+                    phrases_mastered,
+                    status: r.get(8)?,
+                    created_at: r.get(9)?,
+                    completed_at: r.get(10)?,
+                })
+            })
+            .map_err(|e| e.to_string())?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
+    }
 }
 
 #[cfg(test)]
@@ -2671,6 +2865,43 @@ mod tests {
 
         db.resolve_mistake_note(&m1.id).unwrap();
         assert_eq!(db.list_mistake_notes(&p.id, false).unwrap().len(), 0);
+    }
+
+    #[test]
+    fn guided_tutor_session_lifecycle_updates_progress_and_xp() {
+        let db = Database::open_in_memory().unwrap();
+        let p = &db.list_profiles().unwrap()[0];
+
+        let s = db
+            .create_guided_tutor_session(&p.id, "gt-c1-1", "Self-Intro", "cap1")
+            .unwrap();
+        assert_eq!(s.status, "active");
+        assert_eq!(s.current_step, 1);
+
+        db.update_guided_tutor_progress(
+            &s.id,
+            2,
+            88,
+            Some("Hey, I'm Minh, and I'm really into drawing!"),
+        )
+        .unwrap();
+
+        let summary = db
+            .complete_guided_tutor_session(&CompleteGuidedTutorInput {
+                session_id: s.id.clone(),
+                profile_id: p.id.clone(),
+                avg_accuracy: 90,
+                phrases_mastered: vec!["Hey, I'm Minh, and I'm really into drawing!".into()],
+                duration_seconds: 180,
+            })
+            .unwrap();
+        assert_eq!(summary.xp_earned, 60);
+        assert_eq!(summary.profile.xp, 60);
+
+        let sessions = db.list_guided_tutor_sessions(&p.id).unwrap();
+        assert_eq!(sessions.len(), 1);
+        assert_eq!(sessions[0].status, "completed");
+        assert_eq!(sessions[0].phrases_mastered.len(), 1);
     }
 }
 

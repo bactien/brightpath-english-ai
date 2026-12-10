@@ -463,3 +463,120 @@ export interface CompetencyReport {
   vietnameseErrorSummary?: string[];
   sevenDayPlanVi?: string[];
 }
+
+export type GuidedTutorPhase = "warmup" | "drill" | "dialogue" | "polish";
+
+export interface GuidedTutorStep {
+  stepIndex: number;
+  phase: GuidedTutorPhase | string;
+  titleVi: string;
+  teacherPromptEn: string;
+  teacherPromptVi: string;
+  targetPhraseEn: string;
+  targetIpa: string;
+  nativeUpgradeEn: string;
+  nativeWhyVi: string;
+  modelHintEn: string;
+}
+
+export interface GuidedTutorTrack {
+  id: string;
+  schoolLevel: SchoolLevel;
+  title: string;
+  topicVi: string;
+  focusSkillVi: string;
+  cefr: string;
+  estimatedMinutes: number;
+  steps: GuidedTutorStep[];
+}
+
+export interface StartGuidedTutorInput {
+  profileId: string;
+  schoolLevel: SchoolLevel;
+  trackId?: string;
+  customTopic?: string;
+  autoPickWeakness?: boolean;
+}
+
+export interface GuidedTutorSessionRecord {
+  id: string;
+  profileId: string;
+  trackId: string;
+  topicTitle: string;
+  schoolLevel: SchoolLevel;
+  currentStep: number;
+  avgAccuracy: number;
+  phrasesMastered: string[];
+  status: string;
+  createdAt: string;
+  completedAt?: string | null;
+}
+
+export interface GuidedTutorSessionStartResponse {
+  session: GuidedTutorSessionRecord;
+  track: GuidedTutorTrack;
+  teacherPersonaName: string;
+  teacherIntroEn: string;
+  teacherIntroVi: string;
+  recommendedSpeed: number;
+}
+
+export type GuidedTutorWordStatus = "exact" | "close" | "missing" | "stress_issue";
+
+export interface GuidedTutorWordScore {
+  word: string;
+  status: GuidedTutorWordStatus | string;
+  ipa?: string | null;
+  tipVi?: string | null;
+}
+
+export interface GuidedTutorTurnInput {
+  sessionId: string;
+  profileId: string;
+  schoolLevel: SchoolLevel;
+  trackId: string;
+  stepIndex: number;
+  attemptInStep: number;
+  isRespeakMode: boolean;
+  expectedPhraseEn: string;
+  userMessage: string;
+  audioBase64?: string;
+  audioMimeType?: string;
+}
+
+export interface GuidedTutorTurnResponse {
+  transcript: string;
+  accuracyScore: number;
+  fluencyScore: number;
+  wordScores: GuidedTutorWordScore[];
+  pronunciationTipsVi: string[];
+  correctedEn?: string | null;
+  nativeUpgradeEn: string;
+  nativeWhyVi: string;
+  teacherReplyEn: string;
+  teacherReplyVi: string;
+  nextTargetPhraseEn?: string | null;
+  nextTargetIpa?: string | null;
+  shouldRetry: boolean;
+  stepCompleted: boolean;
+  nextStepIndex: number;
+  sessionCompleted: boolean;
+  providerUsed: string;
+}
+
+export interface CompleteGuidedTutorInput {
+  sessionId: string;
+  profileId: string;
+  avgAccuracy: number;
+  phrasesMastered: string[];
+  durationSeconds: number;
+}
+
+export interface GuidedTutorSummary {
+  sessionId: string;
+  avgAccuracy: number;
+  xpEarned: number;
+  phrasesMastered: string[];
+  coachSummaryVi: string;
+  profile: StudentProfile;
+}

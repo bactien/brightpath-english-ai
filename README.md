@@ -7,14 +7,18 @@
 - **Website giới thiệu & tải phần mềm (Vercel):** https://brightpath-english-ai.vercel.app
 - **Phiên bản Mobile Web / PWA (chạy & cài đặt trên iPhone / Android):** https://brightpath-english-ai.vercel.app/app/
 - **Mã nguồn GitHub:** https://github.com/bactien/brightpath-english-ai
-- **Trang tải bản phát hành (GitHub Releases v1.4.0):** https://github.com/bactien/brightpath-english-ai/releases/tag/v1.4.0
-  - Bộ cài đặt Windows (NSIS): `BrightPath-English-AI-1.4.0-Windows-Setup.exe`
-  - Bản Portable không cần cài: `BrightPath-English-AI-1.4.0-Windows-Portable.zip`
+- **Trang tải bản phát hành (GitHub Releases v1.5.0):** https://github.com/bactien/brightpath-english-ai/releases/tag/v1.5.0
+  - Bộ cài đặt Windows (NSIS): `BrightPath-English-AI-1.5.0-Windows-Setup.exe`
+  - Bản Portable không cần cài: `BrightPath-English-AI-1.5.0-Windows-Portable.zip`
   - Kiểm tra toàn vẹn: `SHA256SUMS.txt`
 
 ## Tính năng chính
 
-1. **Mini-Games, Xưởng Mascot, Lộ trình 6 Chặng & Kho bài học K-12 (144 bài học tích hợp sẵn):**
+1. **Gia sư Tiếng Anh Giọng nói 1-kèm-1 Dẫn dắt theo Lộ trình (`GuidedTutorView` — mới ở `v1.5.0`):**
+   - **Tự chia Lộ trình 4 Chặng Vi mô (Micro-Roadmap):** Khởi động & Câu mẫu → Nói theo từng từ → Hội thoại dẫn dắt → Nâng cấp Bản xứ & Tổng kết (có sẵn **15 lộ trình mẫu** cho Cấp 1–2–3, nút **Tự chọn theo điểm yếu**, và tạo **Chủ đề tự chọn** có kiểm duyệt an toàn K-12).
+   - **Nghe từng câu từng chữ & Vòng lặp "Sửa như Người Bản Xứ":** Hỗ trợ Push-to-Talk (`Space`), chế độ Rảnh tay VAD, ngắt lời Barge-in, Gemini Multimodal Audio / Whisper STT / bộ phân tích ngữ âm Offline; trả về **Thẻ Phản hồi 4 Tầng** (chấm màu từng từ + IPA, mẹo chỉnh âm cuối, sửa ngữ pháp `correctedEn`, nâng cấp bản xứ `nativeUpgradeEn` + giải thích vì sao người bản xứ nói vậy, cùng nút **Nghe chậm 0.75x**, **Nói lại câu này ngay** và **Lưu Sổ tay Lỗi & SRS**).
+   - Đồng bộ đầy đủ trên Windows Desktop (`SQLite` bảng `guided_tutor_sessions`) và Mobile Web / PWA (`/app/`).
+2. **Mini-Games, Xưởng Mascot, Lộ trình 6 Chặng & Kho bài học K-12 (144 bài học tích hợp sẵn):**
    - **Kho Trò chơi Tương tác (`MiniGamesHub`):** *Ghép Cặp Từ – Nghĩa*, *Xếp Câu Thông Minh* (tap-to-order thân thiện chuột & cảm ứng) và *Phản Xạ Nghe 60 Giây* tích combo XP.
    - **Bản đồ Lộ trình học (`LearningPathView`):** Tổ chức tuần tự thành **6 Chặng/cấp** kèm **Thử thách Tốt nghiệp Chặng**, bạn đồng hành **Mascot Companion** kèm **Xưởng Phụ kiện mở khóa bằng XP/Streak**, **3 Nhiệm vụ Hàng ngày**, **10 Huy hiệu Thành tích**, cỡ chữ tùy chỉnh (Nhỏ/Vừa/Lớn) và SFX phản hồi.
    - **Theo dõi & Đánh giá Năng lực Chuyên sâu (`CompetencyReportView`):** 3 Đề Kiểm tra Năng lực Tổng hợp (10 câu/đề, kèm câu nghe audio), **Biểu đồ Radar 6 trục**, **Biểu đồ Đường Xu hướng Tiến bộ theo thời gian (`competency_snapshots`)**, **Sổ tay Lỗi → SRS (`mistake_notes`)**, chẩn đoán đặc thù học sinh Việt Nam, kế hoạch 7 ngày tới và xuất **Báo cáo Phụ huynh (.html / In PDF)**.
@@ -85,7 +89,7 @@ Sau khi build xong:
 - File chạy trực tiếp (kèm `WebView2Loader.dll` cùng thư mục):
   `src-tauri\target\release\brightpath-english-ai.exe`
 - Bộ cài đặt Windows (NSIS Setup):
-  `src-tauri\target\release\bundle\nsis\BrightPath English AI_1.4.0_x64-setup.exe`
+  `src-tauri\target\release\bundle\nsis\BrightPath English AI_1.5.0_x64-setup.exe`
 
 ### Build phiên bản Mobile PWA & Hướng dẫn build Android APK (Tauri v2)
 ```powershell

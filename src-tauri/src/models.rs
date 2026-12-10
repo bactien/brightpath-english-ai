@@ -684,3 +684,136 @@ pub struct CompetencyReport {
     #[serde(default)]
     pub seven_day_plan_vi: Vec<String>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GuidedTutorStep {
+    pub step_index: i32,
+    pub phase: String,
+    pub title_vi: String,
+    pub teacher_prompt_en: String,
+    pub teacher_prompt_vi: String,
+    pub target_phrase_en: String,
+    pub target_ipa: String,
+    pub native_upgrade_en: String,
+    pub native_why_vi: String,
+    pub model_hint_en: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GuidedTutorTrack {
+    pub id: String,
+    pub school_level: String,
+    pub title: String,
+    pub topic_vi: String,
+    pub focus_skill_vi: String,
+    pub cefr: String,
+    pub estimated_minutes: i32,
+    pub steps: Vec<GuidedTutorStep>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StartGuidedTutorInput {
+    pub profile_id: String,
+    pub school_level: String,
+    pub track_id: Option<String>,
+    pub custom_topic: Option<String>,
+    pub auto_pick_weakness: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GuidedTutorSessionRecord {
+    pub id: String,
+    pub profile_id: String,
+    pub track_id: String,
+    pub topic_title: String,
+    pub school_level: String,
+    pub current_step: i32,
+    pub avg_accuracy: i32,
+    pub phrases_mastered: Vec<String>,
+    pub status: String,
+    pub created_at: String,
+    pub completed_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GuidedTutorSessionStartResponse {
+    pub session: GuidedTutorSessionRecord,
+    pub track: GuidedTutorTrack,
+    pub teacher_persona_name: String,
+    pub teacher_intro_en: String,
+    pub teacher_intro_vi: String,
+    pub recommended_speed: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GuidedTutorWordScore {
+    pub word: String,
+    pub status: String,
+    pub ipa: Option<String>,
+    pub tip_vi: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GuidedTutorTurnInput {
+    pub session_id: String,
+    pub profile_id: String,
+    pub school_level: String,
+    pub track_id: String,
+    pub step_index: i32,
+    pub attempt_in_step: i32,
+    pub is_respeak_mode: bool,
+    pub expected_phrase_en: String,
+    pub user_message: String,
+    pub audio_base64: Option<String>,
+    pub audio_mime_type: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GuidedTutorTurnResponse {
+    pub transcript: String,
+    pub accuracy_score: i32,
+    pub fluency_score: i32,
+    pub word_scores: Vec<GuidedTutorWordScore>,
+    pub pronunciation_tips_vi: Vec<String>,
+    pub corrected_en: Option<String>,
+    pub native_upgrade_en: String,
+    pub native_why_vi: String,
+    pub teacher_reply_en: String,
+    pub teacher_reply_vi: String,
+    pub next_target_phrase_en: Option<String>,
+    pub next_target_ipa: Option<String>,
+    pub should_retry: bool,
+    pub step_completed: bool,
+    pub next_step_index: i32,
+    pub session_completed: bool,
+    pub provider_used: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompleteGuidedTutorInput {
+    pub session_id: String,
+    pub profile_id: String,
+    pub avg_accuracy: i32,
+    pub phrases_mastered: Vec<String>,
+    pub duration_seconds: i32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GuidedTutorSummary {
+    pub session_id: String,
+    pub avg_accuracy: i32,
+    pub xp_earned: i32,
+    pub phrases_mastered: Vec<String>,
+    pub coach_summary_vi: String,
+    pub profile: StudentProfile,
+}

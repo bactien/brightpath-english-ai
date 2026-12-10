@@ -6,6 +6,7 @@ import {
   Compass,
   Flame,
   Gamepad2,
+  GraduationCap,
   Headphones,
   Layers,
   Lock,
@@ -29,6 +30,7 @@ import { MASCOT_ACCESSORIES, MascotCompanion } from "./MascotCompanion";
 export type ActiveTab =
   | "dashboard"
   | "path"
+  | "tutor"
   | "games"
   | "assessment"
   | "placement"
@@ -220,6 +222,13 @@ export function DashboardView({
               >
                 <MapIcon className="h-4 w-4 text-sky-600" />
                 Lộ trình học
+              </button>
+              <button
+                onClick={() => onNavigate("tutor")}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-300 px-3.5 py-2 text-xs font-extrabold text-slate-950 shadow-sm transition hover:bg-emerald-200 cursor-pointer"
+              >
+                <GraduationCap className="h-4 w-4 text-emerald-900" />
+                Gia sư 1-kèm-1
               </button>
               <button
                 onClick={() => onNavigate("games")}

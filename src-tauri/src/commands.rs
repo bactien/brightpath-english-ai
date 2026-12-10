@@ -1,13 +1,20 @@
 use crate::ai::AiService;
 use crate::db::Database;
+use crate::guided_tutor::{
+    build_custom_guided_track, find_guided_tutor_track, list_guided_tutor_tracks as list_gt_tracks,
+    pick_track_for_weakness,
+};
 use crate::models::{
     AddMistakeNoteInput, AddVocabInput, AiSettingsPublic, AssessmentAttemptRecord,
-    BenchmarkAssessment, ChatMessageRecord, CompetencyReport, CreateCustomRoleplayInput,
-    CreateProfileInput, LessonProgressItem, LessonRecord, MascotProfileConfig, MistakeNoteRecord,
-    PlacementQuestion, ProfileExportBundle, ProgressOverview, PronunciationFeedback,
-    ReadingWordLookup, RecordActivityInput, RoleplaySessionSummary, RoleplayTurnInput,
-    RoleplayTurnResponse, StudentProfile, SubmitAssessmentInput, TtsAudioResponse,
-    UpdateAiSettingsInput, VieneuVoiceInfo, VocabCard, WritingFeedback, WritingSubmissionRecord,
+    BenchmarkAssessment, ChatMessageRecord, CompetencyReport, CompleteGuidedTutorInput,
+    CreateCustomRoleplayInput, CreateProfileInput, GuidedTutorSessionRecord,
+    GuidedTutorSessionStartResponse, GuidedTutorSummary, GuidedTutorTrack, GuidedTutorTurnInput,
+    GuidedTutorTurnResponse, LessonProgressItem, LessonRecord, MascotProfileConfig,
+    MistakeNoteRecord, PlacementQuestion, ProfileExportBundle, ProgressOverview,
+    PronunciationFeedback, ReadingWordLookup, RecordActivityInput, RoleplaySessionSummary,
+    RoleplayTurnInput, RoleplayTurnResponse, StartGuidedTutorInput, StudentProfile,
+    SubmitAssessmentInput, TtsAudioResponse, UpdateAiSettingsInput, VieneuVoiceInfo, VocabCard,
+    WritingFeedback, WritingSubmissionRecord,
 };
 use crate::seed::default_benchmark_assessments;
 use std::sync::Mutex;
@@ -606,5 +613,143 @@ pub fn save_mascot_config(
 ) -> Result<MascotProfileConfig, String> {
     let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
     db.save_mascot_config(&config)
+}
+
+#[tauri::command]
+pub fn list_guided_tutor_tracks(school_level: String) -> Result<Vec<GuidedTutorTrack>, String> {
+    Ok(list_gt_tracks(&school_level))
+}
+
+#[tauri::command]
+pub fn start_guided_tutor_session(
+    state: State<'_, AppState>,
+    input: StartGuidedTutorInput,
+) -> Result<GuidedTutorSessionStartResponse, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+
+    let track = if let Some(ref custom_topic) = input.custom_topic {
+        if !custom_topic.trim().is_empty() {
+            build_custom_guided_track(&input.school_level, custom_topic)?
+        } else if let Some(ref tid) = input.track_id {
+            find_guided_tutor_track(tid)
+                .unwrap_or_else(|| pick_track_for_weakness(&input.school_level, None))
+        } else {
+            pick_track_for_weakness(&input.school_level, None)
+        }
+    } else if input.auto_pick_weakness.unwrap_or(false) {
+        let mistakes = db
+            .list_mistake_notes(&input.profile_id, false)
+            .unwrap_or_default();
+        let hint = mistakes
+            .first()
+            .map(|m| format!("{} {}", m.item_text, m.note_vi));
+        pick_track_for_weakness(&input.school_level, hint.as_deref())
+    } else if let Some(ref tid) = input.track_id {
+        find_guided_tutor_track(tid)
+            .unwrap_or_else(|| pick_track_for_weakness(&input.school_level, None))
+    } else {
+        pick_track_for_weakness(&input.school_level, None)
+    };
+
+    let session = db.create_guided_tutor_session(
+        &input.profile_id,
+        &track.id,
+        &track.title,
+        &input.school_level,
+    )?;
+
+    let (teacher_persona_name, teacher_intro_en, teacher_intro_vi, recommended_speed) =
+        match input.school_level.as_str() {
+            "cap1" => (
+                "Cô Mai (Gia sư Tiểu học thân thiện)",
+                format!("Hello! Today we'll practice '{}' in 4 easy steps. Listen to me first and repeat happily!", track.title),
+                format!("Chào con! Cô Mai đã chia chủ đề '{}' thành 4 chặng thật dễ. Con nghe cô đọc mẫu rồi nói theo nhé!", track.topic_vi),
+                0.8,
+            ),
+            "cap2" => (
+                "Gia sư Alex (THCS Coach)",
+                format!("Hey! Welcome to '{}'. I've mapped out 4 quick steps—we'll polish your pronunciation and upgrade your phrasing to sound natural!", track.title),
+                format!("Chào bạn! Mình cùng luyện '{}' qua 4 bước ngắn: nói mẫu, chỉnh từng từ, đối đáp và nâng cấp bản xứ!", track.topic_vi),
+                0.95,
+            ),
+            _ => (
+                "Coach Claire (THPT Academic & Executive Coach)",
+                format!("Welcome to your 1-on-1 coaching session on '{}'. Let's sharpen pronunciation precision, tone, and native-level phrasing across 4 steps.", track.title),
+                format!("Chào mừng bạn đến với buổi Coaching 1-kèm-1 về '{}'. Mục tiêu là trau chuốt phát âm, ngữ điệu và cách diễn đạt chuẩn bản xứ.", track.topic_vi),
+                1.0,
+            ),
+        };
+
+    Ok(GuidedTutorSessionStartResponse {
+        session,
+        track,
+        teacher_persona_name: teacher_persona_name.to_string(),
+        teacher_intro_en,
+        teacher_intro_vi,
+        recommended_speed,
+    })
+}
+
+#[tauri::command]
+pub async fn submit_guided_tutor_turn(
+    state: State<'_, AppState>,
+    input: GuidedTutorTurnInput,
+) -> Result<GuidedTutorTurnResponse, String> {
+    let (settings, track) = {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        let settings = db.get_settings()?;
+        let found = find_guided_tutor_track(&input.track_id).or_else(|| {
+            db.list_guided_tutor_sessions(&input.profile_id)
+                .ok()
+                .and_then(|list| list.into_iter().find(|s| s.id == input.session_id))
+                .and_then(|s| {
+                    let topic = s
+                        .topic_title
+                        .strip_prefix("Chủ đề tự chọn: ")
+                        .unwrap_or(&s.topic_title)
+                        .to_string();
+                    build_custom_guided_track(&input.school_level, &topic).ok()
+                })
+        });
+        let track = found.unwrap_or_else(|| pick_track_for_weakness(&input.school_level, None));
+        (settings, track)
+    };
+
+    let response = state.ai.guided_tutor_turn(&settings, &input, &track).await;
+
+    {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        let mastered = if !response.should_retry {
+            Some(response.native_upgrade_en.as_str())
+        } else {
+            None
+        };
+        let _ = db.update_guided_tutor_progress(
+            &input.session_id,
+            response.next_step_index,
+            response.accuracy_score,
+            mastered,
+        );
+    }
+
+    Ok(response)
+}
+
+#[tauri::command]
+pub fn complete_guided_tutor_session(
+    state: State<'_, AppState>,
+    input: CompleteGuidedTutorInput,
+) -> Result<GuidedTutorSummary, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.complete_guided_tutor_session(&input)
+}
+
+#[tauri::command]
+pub fn list_guided_tutor_sessions(
+    state: State<'_, AppState>,
+    profile_id: String,
+) -> Result<Vec<GuidedTutorSessionRecord>, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.list_guided_tutor_sessions(&profile_id)
 }
 

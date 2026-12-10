@@ -1,11 +1,11 @@
 export const RELEASE_CONFIG = {
   appName: "BrightPath English AI",
-  version: "1.4.0",
+  version: "1.5.0",
   githubOwner: "bactien",
   githubRepo: "brightpath-english-ai",
-  releaseTag: "v1.4.0",
-  setupAssetName: "BrightPath-English-AI-1.4.0-Windows-Setup.exe",
-  portableAssetName: "BrightPath-English-AI-1.4.0-Windows-Portable.zip",
+  releaseTag: "v1.5.0",
+  setupAssetName: "BrightPath-English-AI-1.5.0-Windows-Setup.exe",
+  portableAssetName: "BrightPath-English-AI-1.5.0-Windows-Portable.zip",
   checksumAssetName: "SHA256SUMS.txt",
   mobilePwaPath: "/app/",
 };
