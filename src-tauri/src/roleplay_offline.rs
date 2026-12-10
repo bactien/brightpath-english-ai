@@ -841,6 +841,149 @@ pub fn generate_offline_roleplay_turn(
                 ],
             ),
         },
+        "gr1-roleplay-int" => match user_turns {
+            0 => (
+                "Good morning! I am so happy to hear that! What color is your school bag or pencil today?",
+                "Chào buổi sáng con! Cô rất vui khi nghe vậy! Hôm nay cặp sách hoặc bút chì của con màu gì thế?",
+                vec![
+                    hint("My school bag is blue.", "Cặp sách của con màu xanh dương ạ."),
+                    hint("I have a red pencil!", "Con có một chiếc bút chì đỏ ạ!"),
+                ],
+            ),
+            1 => (
+                "Lovely color! Look at your stickers—do you like apples or bananas for snack time?",
+                "Màu đẹp quá! Con nhìn nhãn dán này—giờ ăn nhẹ con thích táo hay chuối nào?",
+                vec![
+                    hint("I like apples! Thank you, teacher!", "Con thích táo ạ! Con cảm ơn cô!"),
+                    hint("Have a nice day, teacher!", "Chúc cô một ngày vui vẻ ạ!"),
+                ],
+            ),
+            _ => (
+                "Have a wonderful school day! Walk happily into class!",
+                "Chúc con một ngày đi học thật vui! Vào lớp ngoan nhé!",
+                vec![hint("Goodbye teacher!", "Tạm biệt cô ạ!")],
+            ),
+        },
+        "gr2-roleplay-int" => match user_turns {
+            0 => (
+                "Wow, that's cool! Can you also swim or ride a bike in the park? What can't you do yet?",
+                "Chà, siêu thế! Cậu có biết bơi hay đạp xe trong công viên không? Còn việc gì cậu chưa biết làm nhỉ?",
+                vec![
+                    hint("I can ride a bike, but I can't swim yet.", "Tớ biết đi xe đạp, nhưng chưa biết bơi."),
+                    hint("Can you sing English songs, Leo?", "Leo có biết hát bài tiếng Anh không?"),
+                ],
+            ),
+            _ => (
+                "Yes, I can sing! Let's practice together after school tomorrow—see you!",
+                "Tớ hát được đấy! Ngày mai tan học tụi mình cùng tập nhé—hẹn gặp lại!",
+                vec![hint("See you tomorrow, Leo!", "Hẹn mai gặp lại nhé Leo!")],
+            ),
+        },
+        "gr3-roleplay-int" => match user_turns {
+            0 => (
+                "Here you go! Would you like them in blue or yellow? Anything else like a ruler or crayons?",
+                "Của con đây! Con thích màu xanh hay màu vàng? Con cần thêm thước kẻ hay sáp màu không?",
+                vec![
+                    hint("I would like a green ruler, please!", "Con muốn lấy thêm một thước kẻ xanh lá ạ!"),
+                    hint("How many crayons are in that box?", "Hộp kia có bao nhiêu cây sáp màu ạ?"),
+                ],
+            ),
+            _ => (
+                "There are twelve crayons! Thank you for visiting Happy Stationery, see you soon!",
+                "Có mười hai cây sáp màu con nhé! Cảm ơn con đã ghé tiệm sách, hẹn gặp lại!",
+                vec![hint("Thank you so much! Goodbye!", "Con cảm ơn cô rất nhiều! Tạm biệt ạ!")],
+            ),
+        },
+        "gr4-roleplay-int" => match user_turns {
+            0 => (
+                "I'd love to! Board games are super fun because we can laugh together. Would you like some juice first?",
+                "Tớ thích lắm! Cờ bàn vui cực kỳ vì tụi mình được cười thỏa thích. Cậu uống chút nước ép trước nhé?",
+                vec![
+                    hint("Yes, please! What time do you need to go home?", "Dạ có ạ! Mấy giờ cậu phải về nhà thế?"),
+                    hint("I like orange juice because it's fresh!", "Tớ thích nước cam vì nó tươi mát!"),
+                ],
+            ),
+            _ => (
+                "I go home at five thirty! Let's start our game right now—your turn first!",
+                "Năm giờ rưỡi tớ về! Bắt đầu chơi ngay thôi—lượt cậu đi trước đấy!",
+                vec![hint("Awesome! Let's roll the dice!", "Tuyệt! Cùng tung xúc xắc nào!")],
+            ),
+        },
+        "gr5-roleplay-int" => match user_turns {
+            0 => (
+                "That sounds unforgettable! Looking ahead to Grade 6, what habit or subject are you planning to focus on?",
+                "Nghe thật khó quên! Hướng tới Lớp 6, em dự định tập trung vào thói quen hay môn học nào?",
+                vec![
+                    hint("Next year I am going to join the English club and read more books.", "Năm tới em dự định tham gia CLB tiếng Anh và đọc nhiều sách hơn."),
+                    hint("Students should sleep early and prepare carefully before Grade 6.", "Học sinh nên ngủ sớm và chuẩn bị kỹ trước khi lên Lớp 6."),
+                ],
+            ),
+            _ => (
+                "Wise advice! With that positive mindset, you are going to shine in Grade 6!",
+                "Lời khuyên rất chín chắn! Với tinh thần tích cực này, em sẽ tỏa sáng ở Lớp 6!",
+                vec![hint("Thank you, Mr. Ryan!", "Em cảm ơn thầy Ryan rất nhiều!")],
+            ),
+        },
+        "gr6-roleplay-int" => match user_turns {
+            0 => (
+                "Thanks! And what are the rules in the library or science lab—anything we mustn't do?",
+                "Cảm ơn bạn! Thế nội quy thư viện hay phòng thí nghiệm có điều gì không được làm không?",
+                vec![
+                    hint("We mustn't bring food or talk loudly inside the library.", "Chúng ta không được mang đồ ăn hoặc nói to trong thư viện."),
+                    hint("If you join the eco club, you will meet helpful seniors!", "Nếu bạn vào CLB Xanh, bạn sẽ gặp các anh chị rất nhiệt tình!"),
+                ],
+            ),
+            _ => (
+                "Got it—I'll remember those rules and sign up right away! Thanks for the warm tour!",
+                "Mình nhớ rồi—mình sẽ tuân thủ nội quy và đăng ký CLB ngay! Cảm ơn bạn đã dẫn đường nhé!",
+                vec![hint("You're welcome! Enjoy your first week!", "Không có gì đâu! Chúc bạn tuần học đầu vui vẻ!")],
+            ),
+        },
+        "gr7-roleplay-int" => match user_turns {
+            0 => (
+                "Oh, I'd love to see water puppetry! How did villagers perform it in the past compared to today?",
+                "Ồ, mình rất muốn xem múa rối nước! Ngày xưa người dân biểu diễn khác với ngày nay thế nào?",
+                vec![
+                    hint("Villagers used to perform on rice fields, whereas today shows happen in theaters.", "Ngày xưa dân làng từng diễn trên ruộng lúa, còn ngày nay diễn trong nhà hát."),
+                    hint("Although instruments look simple, the music sounds amazing, doesn't it?", "Dù nhạc cụ giản dị nhưng âm thanh rất tuyệt, đúng không?"),
+                ],
+            ),
+            _ => (
+                "Fascinating! Thank you for being such a great cultural guide today!",
+                "Thú vị quá! Cảm ơn bạn hôm nay đã làm hướng dẫn viên văn hóa tuyệt vời!",
+                vec![hint("Anytime, Natasha! Enjoy Vietnam!", "Lúc nào cũng sẵn sàng Natasha ơi! Chúc bạn vui ở Việt Nam!")],
+            ),
+        },
+        "gr8-roleplay-int" => match user_turns {
+            0 => (
+                "Great combination! Since we started yesterday, which part of the checklist have you already finished?",
+                "Kết hợp rất hay! Từ hôm qua bắt đầu tới giờ, cậu đã làm xong phần nào của danh sách rồi?",
+                vec![
+                    hint("I have already drafted five safety tips since last night.", "Từ tối qua mình đã soạn xong năm mẹo an toàn rồi."),
+                    hint("Our teacher told us that clear illustrations help younger kids understand faster.", "Cô giáo bảo rằng hình minh họa rõ ràng giúp các em nhỏ hiểu nhanh hơn."),
+                ],
+            ),
+            _ => (
+                "Perfect! Let's finalize the layout tonight so we're ready ahead of Friday!",
+                "Hoàn hảo! Tối nay tụi mình hoàn thiện bố cục để sẵn sàng trước thứ Sáu nhé!",
+                vec![hint("Sounds like a solid plan!", "Kế hoạch quá chuẩn!")],
+            ),
+        },
+        "gr9-roleplay-int" => match user_turns {
+            0 => (
+                "Wonderful heritage example! If your school launched a Youth Heritage Club next term, how would you deal with busy Grade 9 exam schedules?",
+                "Ví dụ di sản rất hay! Nếu kỳ tới trường mở CLB Di sản Trẻ, em sẽ xử lý lịch ôn thi Lớp 9 bận rộn thế nào?",
+                vec![
+                    hint("If we hosted short weekend workshops, students could look after local heritage without exam burnout.", "Nếu tổ chức hoạt động ngắn cuối tuần, học sinh vừa giữ gìn di sản vừa không bị kiệt sức thi cử."),
+                    hint("Practical stories help students look forward to relaxing breaks while revising!", "Những câu chuyện thực tế giúp học sinh hào hứng thư giãn giữa giờ ôn thi!"),
+                ],
+            ),
+            _ => (
+                "Thoughtful, balanced, and impressive English fluency! Best wishes for your Grade 10 entrance exam!",
+                "Suy nghĩ chín chắn, cân bằng và tiếng Anh rất trôi chảy! Chúc em thi vào Lớp 10 đạt kết quả rực rỡ!",
+                vec![hint("Thank you very much, Ms. Libby!", "Em cảm ơn cô Libby rất nhiều ạ!")],
+            ),
+        },
         _ => match user_turns {
             0 => (
                 "Thanks for starting! Could you tell me more details about your main idea or question in this situation?",

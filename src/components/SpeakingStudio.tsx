@@ -16,6 +16,7 @@ import {
   speakText,
   WavMicRecorder,
 } from "../services/audio";
+import { filterLessonsByGradeAndTier, getTierMeta, type GradeFilter, type TierFilter } from "../services/curriculum";
 import { playCelebrationChime, playTryAgainTone } from "../services/sfx";
 import { LEVEL_THEMES } from "../theme";
 import type {
@@ -25,6 +26,7 @@ import type {
   SchoolLevel,
   StudentProfile,
 } from "../types";
+import { GradeTierFilter } from "./GradeTierFilter";
 
 interface SpeakingSentence {
   text: string;
@@ -64,6 +66,8 @@ export function SpeakingStudio({
   const [savedWeakMsg, setSavedWeakMsg] = useState<string | null>(null);
 
   const recorderRef = useRef<WavMicRecorder | null>(null);
+  const [gradeFilter, setGradeFilter] = useState<GradeFilter>("all");
+  const [tierFilter, setTierFilter] = useState<TierFilter>("all");
   const [progressMap, setProgressMap] = useState<Record<string, LessonProgressItem>>({});
 
   const refreshProgress = () => {
@@ -98,6 +102,17 @@ export function SpeakingStudio({
       })
       .catch(console.error);
   }, [filterLevel, initialLessonId]);
+
+  const filteredLessons = filterLessonsByGradeAndTier(lessons, gradeFilter, tierFilter);
+
+  useEffect(() => {
+    if (filteredLessons.length === 0) return;
+    if (!selectedLesson || !filteredLessons.some((l) => l.id === selectedLesson.id)) {
+      setSelectedLesson(filteredLessons[0]);
+      setSentenceIdx(0);
+      setFeedback(null);
+    }
+  }, [gradeFilter, tierFilter, lessons]);
 
   const sentences =
     ((selectedLesson?.content as { sentences?: SpeakingSentence[] })?.sentences ??
@@ -233,9 +248,23 @@ export function SpeakingStudio({
           </div>
         </div>
 
+        <GradeTierFilter
+          gradeFilter={gradeFilter}
+          tierFilter={tierFilter}
+          profileGrade={profile.grade}
+          onChangeGrade={(g) => {
+            setGradeFilter(g);
+            if (typeof g === "number") {
+              setFilterLevel(g <= 5 ? "cap1" : "cap2");
+            }
+          }}
+          onChangeTier={setTierFilter}
+        />
+
         <div className="mt-3 flex flex-wrap gap-2">
-          {lessons.map((l) => {
+          {filterLessonsByGradeAndTier(lessons, gradeFilter, tierFilter).map((l) => {
             const done = progressMap[l.id];
+            const tm = getTierMeta(l.difficultyTier);
             return (
               <button
                 key={l.id}
@@ -251,6 +280,7 @@ export function SpeakingStudio({
                 }`}
               >
                 <span>{l.titleVi}</span>
+                <span className={`rounded border px-1.5 py-0 text-[10px] font-bold ${tm.badgeCls}`}>{tm.labelVi}</span>
                 {done && (
                   <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
                     ✓ {done.bestScore}%
@@ -326,14 +356,28 @@ export function SpeakingStudio({
             {/* Shadowing Model Audio */}
             <div className="flex flex-wrap gap-2">
               <button
-                onClick={() => speakEnglish(currentSentence.text, defaultAccent, 0.75)}
+                onClick={() =>
+                  speakEnglish(
+                    currentSentence.text,
+                    defaultAccent,
+                    0.75,
+                    selectedLesson?.voicePreset ?? undefined
+                  )
+                }
                 className="inline-flex items-center gap-1.5 rounded-xl bg-amber-100 px-3.5 py-2 text-xs font-bold text-amber-900 hover:bg-amber-200 cursor-pointer"
               >
                 <Volume2 className="h-4 w-4" />
                 Nghe chậm 0.75x (Shadowing)
               </button>
               <button
-                onClick={() => speakEnglish(currentSentence.text, defaultAccent, 1.0)}
+                onClick={() =>
+                  speakEnglish(
+                    currentSentence.text,
+                    defaultAccent,
+                    1.0,
+                    selectedLesson?.voicePreset ?? undefined
+                  )
+                }
                 className="inline-flex items-center gap-1.5 rounded-xl bg-sky-100 px-3.5 py-2 text-xs font-bold text-sky-900 hover:bg-sky-200 cursor-pointer"
               >
                 <Volume2 className="h-4 w-4" />

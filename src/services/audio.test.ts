@@ -5,8 +5,10 @@ import {
   downsampleBuffer,
   encodeWav16kMono,
   mergeFloat32,
+  parseNativeDialogueLines,
   prepareTtsText,
   speakBilingualSequence,
+  speakNativeDialogue,
   splitBilingualSegments,
   stopSpeaking,
   stripEmotionTags,
@@ -195,5 +197,36 @@ describe("Bilingual TTS text preparation", () => {
     expect(mockAudio.playbackRate).toBe(0.75);
     expect(mockAudio.preservesPitch).toBe(true);
     expect(mockAudio.webkitPreservesPitch).toBe(true);
+  });
+
+  it("parses multi-speaker English dialogues with distinct native voices and tracks active speaker", async () => {
+    const script = [
+      "Emma: Hello Tom! Ready for our English club?",
+      "Tom: Hi Emma! Let's practice together today.",
+    ].join("\n");
+    const lines = parseNativeDialogueLines(script, "en-US");
+    expect(lines).toHaveLength(2);
+    expect(lines[0].speaker).toBe("Emma");
+    expect(lines[1].speaker).toBe("Tom");
+    expect(lines[0].voicePreset).not.toBe(lines[1].voicePreset);
+
+    const narrative = parseNativeDialogueLines("One sunny morning in Hanoi.\nLan walked to school.", "en-GB", "en-GB-LibbyNeural");
+    expect(narrative).toHaveLength(1);
+    expect(narrative[0].voicePreset).toBe("en-GB-LibbyNeural");
+
+    const seenSpeakers: Array<string | null> = [];
+    const res = await speakNativeDialogue(
+      script,
+      {
+        accent: "en-US",
+        rate: 0.9,
+        onSpeakerChange: (sp) => seenSpeakers.push(sp),
+      },
+      async () => {}
+    );
+    expect(res.cancelled).toBe(false);
+    expect(res.playedCount).toBe(2);
+    expect(res.speakerCount).toBe(2);
+    expect(seenSpeakers).toEqual(["Emma", "Tom", null]);
   });
 });

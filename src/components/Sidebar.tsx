@@ -100,7 +100,7 @@ export function Sidebar({
               BrightPath English
             </div>
             <div className="text-[11px] font-semibold text-slate-500">
-              {runtime === "desktop-tauri" ? "Desktop AI v1.7.0" : "Mobile / Web PWA"}
+              {runtime === "desktop-tauri" ? "Desktop AI v2.0.0" : "Mobile / Web PWA v2.0"}
             </div>
           </div>
         </div>

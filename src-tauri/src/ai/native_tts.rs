@@ -195,6 +195,11 @@ pub fn select_native_voice(
     }
 
     let configured = settings.native_voice_en.trim();
+    if let Some(explicit) = voice_role {
+        if explicit.contains("Neural") {
+            return explicit.to_string();
+        }
+    }
     if !configured.is_empty() && !configured.eq_ignore_ascii_case("auto") {
         return configured.to_string();
     }
@@ -208,6 +213,62 @@ pub fn select_native_voice(
         (_, Some("academic")) => "en-US-AndrewMultilingualNeural".to_string(),
         _ => "en-US-AriaNeural".to_string(),
     }
+}
+
+/// Assigns distinct native Edge Neural voices across dialogue speakers (`en-US`, `en-GB`, `en-AU`).
+pub fn select_dialogue_voice(
+    speaker_name: &str,
+    default_accent: &str,
+    speaker_index: usize,
+) -> String {
+    let lower = speaker_name.trim().to_lowercase();
+    let is_male = [
+        "tom", "nam", "minh", "hung", "phong", "ryan", "guy", "ben", "alex", "david", "john",
+        "mr.", "dad", "father", "brother", "grandpa", "uncle", "peter", "nick", "tony", "leo",
+        "william", "andrew",
+    ]
+    .iter()
+    .any(|hint| lower == *hint || lower.starts_with(hint) || lower.contains(&format!(" {}", hint)));
+
+    if is_male {
+        match (default_accent, speaker_index % 3) {
+            ("en-GB", 0) => "en-GB-RyanNeural".to_string(),
+            ("en-GB", 1) => "en-US-GuyNeural".to_string(),
+            ("en-GB", _) => "en-AU-WilliamNeural".to_string(),
+            (_, 0) => "en-US-GuyNeural".to_string(),
+            (_, 1) => "en-GB-RyanNeural".to_string(),
+            _ => "en-US-AndrewMultilingualNeural".to_string(),
+        }
+    } else {
+        match (default_accent, speaker_index % 4) {
+            ("en-GB", 0) => "en-GB-SoniaNeural".to_string(),
+            ("en-GB", 1) => "en-US-AriaNeural".to_string(),
+            ("en-GB", 2) => "en-GB-LibbyNeural".to_string(),
+            ("en-GB", _) => "en-AU-NatashaNeural".to_string(),
+            (_, 0) => "en-US-AriaNeural".to_string(),
+            (_, 1) => "en-GB-SoniaNeural".to_string(),
+            (_, 2) => "en-US-JennyNeural".to_string(),
+            _ => "en-AU-NatashaNeural".to_string(),
+        }
+    }
+}
+
+/// Builds clean Edge Neural SSML with prosody rate percentage (default `+0%`).
+pub fn build_edge_ssml(text: &str, voice_short_name: &str, rate_percent: i32) -> String {
+    let locale = locale_from_voice(voice_short_name);
+    let clamped = rate_percent.clamp(-40, 40);
+    let rate_str = if clamped >= 0 {
+        format!("+{}%", clamped)
+    } else {
+        format!("{}%", clamped)
+    };
+    format!(
+        "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='{}'><voice name='{}'><prosody pitch='+0Hz' rate='{}' volume='+0%'>{}</prosody></voice></speak>",
+        locale,
+        voice_short_name,
+        rate_str,
+        escape_xml(text)
+    )
 }
 
 /// Generates Microsoft Edge Read Aloud `Sec-MS-GEC` SHA-256 token for a given Unix timestamp (seconds).
@@ -321,13 +382,7 @@ async fn synthesize_once(
         .map_err(|e| format!("Lỗi gửi speech.config: {}", e))?;
 
     let req_id = Uuid::new_v4().simple().to_string();
-    let locale = locale_from_voice(voice_short_name);
-    let ssml = format!(
-        "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='{}'><voice name='{}'><prosody pitch='+0Hz' rate='+0%' volume='+0%'>{}</prosody></voice></speak>",
-        locale,
-        voice_short_name,
-        escape_xml(text)
-    );
+    let ssml = build_edge_ssml(text, voice_short_name, 0);
     let ssml_msg = format!(
         "X-RequestId:{}\r\nContent-Type:application/ssml+xml\r\nPath:ssml\r\n\r\n{}",
         req_id, ssml
@@ -430,6 +485,24 @@ mod tests {
         assert_eq!(t1.len(), 64);
         assert!(t1.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_lowercase()));
         assert_eq!(t1, t2);
+    }
+
+    #[test]
+    fn supports_explicit_neural_voice_multi_speaker_dialogue_and_ssml_prosody() {
+        let s = AiSettings::default();
+        assert_eq!(
+            select_native_voice(&s, Some("en"), "en-US", Some("en-GB-RyanNeural")),
+            "en-GB-RyanNeural"
+        );
+        let female_us = select_dialogue_voice("Emma", "en-US", 0);
+        let male_gb = select_dialogue_voice("Tom", "en-US", 1);
+        assert_eq!(female_us, "en-US-AriaNeural");
+        assert_eq!(male_gb, "en-GB-RyanNeural");
+
+        let ssml = build_edge_ssml("Hello & welcome!", "en-GB-SoniaNeural", -15);
+        assert!(ssml.contains("xml:lang='en-GB'"));
+        assert!(ssml.contains("rate='-15%'"));
+        assert!(ssml.contains("Hello &amp; welcome!"));
     }
 }
 

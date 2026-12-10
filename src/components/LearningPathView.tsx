@@ -19,11 +19,13 @@ import {
 import { api } from "../services/api";
 import {
   buildUnitCheckpointQuestions,
+  computeGradeLearningPath,
   computeLearningPath,
   getFreeExploreKey,
   type ComputedLearningUnit,
   type UnitCheckpointQuestion,
 } from "../services/learningPath";
+import { getTierMeta } from "../services/curriculum";
 import { playCelebrationChime, playClickPop, playTryAgainTone } from "../services/sfx";
 import { LEVEL_THEMES } from "../theme";
 import type { LessonProgressItem, LessonRecord, SchoolLevel, SkillKind, StudentProfile } from "../types";
@@ -31,7 +33,7 @@ import type { LessonProgressItem, LessonRecord, SchoolLevel, SkillKind, StudentP
 interface LearningPathViewProps {
   profile: StudentProfile;
   onOpenLesson: (skill: SkillKind, lessonId: string) => void;
-  onNavigateTab: (tab: "placement" | "assessment") => void;
+  onNavigateTab: (tab: "placement" | "assessment" | "grammar" | "vocab") => void;
   onProfileUpdated?: (p: StudentProfile) => void;
 }
 
@@ -53,6 +55,12 @@ export function LearningPathView({
   onProfileUpdated,
 }: LearningPathViewProps) {
   const theme = LEVEL_THEMES[profile.schoolLevel] ?? LEVEL_THEMES.cap1;
+  const [pathMode, setPathMode] = useState<"grade" | "level">(
+    profile.grade >= 1 && profile.grade <= 9 ? "grade" : "level"
+  );
+  const [viewGrade, setViewGrade] = useState<number>(
+    Math.min(9, Math.max(1, profile.grade))
+  );
   const [viewLevel, setViewLevel] = useState<SchoolLevel>(profile.schoolLevel);
   const [lessons, setLessons] = useState<LessonRecord[]>([]);
   const [progress, setProgress] = useState<LessonProgressItem[]>([]);
@@ -72,17 +80,22 @@ export function LearningPathView({
 
   useEffect(() => {
     setViewLevel(profile.schoolLevel);
+    setViewGrade(Math.min(9, Math.max(1, profile.grade)));
+    setPathMode(profile.grade >= 1 && profile.grade <= 9 ? "grade" : "level");
     try {
       setFreeExplore(localStorage.getItem(getFreeExploreKey(profile.id)) === "true");
     } catch {
       setFreeExplore(false);
     }
-  }, [profile.id, profile.schoolLevel]);
+  }, [profile.id, profile.schoolLevel, profile.grade]);
+
+  const effectiveFetchLevel: SchoolLevel =
+    pathMode === "grade" ? (viewGrade <= 5 ? "cap1" : "cap2") : viewLevel;
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    Promise.all([api.listLessons(viewLevel), api.listLessonProgress(profile.id)])
+    Promise.all([api.listLessons(effectiveFetchLevel), api.listLessonProgress(profile.id)])
       .then(([ls, prog]) => {
         if (!cancelled) {
           setLessons(ls);
@@ -96,11 +109,14 @@ export function LearningPathView({
     return () => {
       cancelled = true;
     };
-  }, [profile.id, viewLevel]);
+  }, [profile.id, effectiveFetchLevel]);
 
   const units = useMemo(
-    () => computeLearningPath(viewLevel, lessons, progress, freeExplore),
-    [viewLevel, lessons, progress, freeExplore]
+    () =>
+      pathMode === "grade"
+        ? computeGradeLearningPath(viewGrade, lessons, progress, freeExplore)
+        : computeLearningPath(viewLevel, lessons, progress, freeExplore),
+    [pathMode, viewGrade, viewLevel, lessons, progress, freeExplore]
   );
 
   const toggleFreeExplore = () => {
@@ -176,24 +192,98 @@ export function LearningPathView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {(["cap1", "cap2", "cap3"] as const).map((lv) => (
-              <button
-                key={lv}
-                type="button"
-                onClick={() => {
-                  playClickPop();
-                  setViewLevel(lv);
-                }}
-                className={`rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer transition ${
-                  viewLevel === lv
-                    ? `${theme.accentBg} text-white shadow-sm`
-                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                }`}
-              >
-                {lv === "cap1" ? "Cấp 1" : lv === "cap2" ? "Cấp 2" : "Cấp 3"}
-              </button>
-            ))}
+            <button
+              type="button"
+              onClick={() => {
+                playClickPop();
+                setPathMode("grade");
+              }}
+              className={`rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer transition ${
+                pathMode === "grade"
+                  ? `${theme.accentBg} text-white shadow-sm`
+                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              }`}
+            >
+              🎯 Theo Khối Lớp (1–9)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playClickPop();
+                setPathMode("level");
+              }}
+              className={`rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer transition ${
+                pathMode === "level"
+                  ? `${theme.accentBg} text-white shadow-sm`
+                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              }`}
+            >
+              🗺️ Theo 6 Chặng Cấp học
+            </button>
           </div>
+        </div>
+
+        {/* Grade 1-9 or Level Selector */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          {pathMode === "grade" ? (
+            <>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => {
+                      playClickPop();
+                      setViewGrade(g);
+                    }}
+                    className={`rounded-xl px-3 py-1.5 text-xs font-bold cursor-pointer transition ${
+                      viewGrade === g
+                        ? `${theme.accentBg} text-white shadow-sm`
+                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    }`}
+                  >
+                    Lớp {g}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab("grammar")}
+                  className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                >
+                  📘 Ngữ pháp Lớp {viewGrade}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab("vocab")}
+                  className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100 cursor-pointer"
+                >
+                  🃏 Bộ từ SRS Lớp {viewGrade}
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              {(["cap1", "cap2", "cap3"] as const).map((lv) => (
+                <button
+                  key={lv}
+                  type="button"
+                  onClick={() => {
+                    playClickPop();
+                    setViewLevel(lv);
+                  }}
+                  className={`rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer transition ${
+                    viewLevel === lv
+                      ? `${theme.accentBg} text-white shadow-sm`
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
+                >
+                  {lv === "cap1" ? "Cấp 1" : lv === "cap2" ? "Cấp 2" : "Cấp 3"}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Summary & Controls */}
@@ -201,7 +291,9 @@ export function LearningPathView({
           <div className="space-y-1 flex-1">
             <div className="flex items-center justify-between text-xs font-bold text-slate-700">
               <span>
-                Tiến độ cấp {viewLevel.toUpperCase()}: {totalCompleted}/{totalLessons} bài ({overallPct}%)
+                {pathMode === "grade"
+                  ? `Tiến độ Lớp ${viewGrade} (Cơ bản → Nâng cao): ${totalCompleted}/${totalLessons} bài (${overallPct}%)`
+                  : `Tiến độ cấp ${viewLevel.toUpperCase()}: ${totalCompleted}/${totalLessons} bài (${overallPct}%)`}
               </span>
               <span className="inline-flex items-center gap-1 text-amber-600">
                 <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
@@ -360,6 +452,15 @@ export function LearningPathView({
                           <span className="text-[10px] font-semibold text-slate-400">
                             {step.lesson.cefr}
                           </span>
+                          {step.lesson.difficultyTier && (
+                            <span
+                              className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${
+                                getTierMeta(step.lesson.difficultyTier).badgeCls
+                              }`}
+                            >
+                              {getTierMeta(step.lesson.difficultyTier).labelVi}
+                            </span>
+                          )}
                         </div>
                         <div className="truncate text-xs font-bold text-slate-900">
                           {step.lesson.titleVi}

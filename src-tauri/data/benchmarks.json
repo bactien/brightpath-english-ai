@@ -1,0 +1,1766 @@
+[
+  {
+    "cefrTarget": "Pre-A1 → A1",
+    "descriptionVi": "Gồm 10 câu đa kỹ năng: Nghe phát âm/hội thoại ngắn, Từ vựng chủ đề quen thuộc, Ngữ pháp cơ bản, Đọc hiểu & Sắp xếp câu.",
+    "durationMinutes": 8,
+    "id": "bench-cap1",
+    "questions": [
+      {
+        "audioScript": "Hi! I'm Lan. I keep my red ruler inside my blue school bag, and my notebook stays on the desk.",
+        "correctIndex": 1,
+        "explanationVi": "Lan nói rõ: 'I keep my red ruler inside my blue school bag'.",
+        "id": "b1-q1",
+        "options": [
+          "On the bed",
+          "Inside her blue school bag",
+          "Under the chair",
+          "In the kitchen"
+        ],
+        "passage": null,
+        "promptEn": "Listen carefully: Where does Lan put her red ruler?",
+        "promptVi": "Nghe audio và trả lời: Bạn Lan để chiếc thước kẻ màu đỏ ở đâu?",
+        "skill": "listening"
+      },
+      {
+        "audioScript": "Look at the gray clouds today! It is windy and rainy, so please put on your yellow raincoat before going out.",
+        "correctIndex": 2,
+        "explanationVi": "Đoạn nghe nhắc đến mây xám, trời mưa gió và dặn mặc 'yellow raincoat'.",
+        "id": "b1-q2",
+        "options": [
+          "Sunny — wear a cap",
+          "Snowy — wear gloves",
+          "Rainy — wear a yellow raincoat",
+          "Hot — eat ice cream"
+        ],
+        "passage": null,
+        "promptEn": "Listen and choose the correct weather & clothing advice:",
+        "promptVi": "Nghe audio: Hôm nay trời thế nào và bạn nhỏ cần mặc gì?",
+        "skill": "listening"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 1,
+        "explanationVi": "'Giraffe' là hươu cao cổ — nổi bật với chiếc cổ rất dài.",
+        "id": "b1-q3",
+        "options": [
+          "Monkey",
+          "Giraffe",
+          "Rabbit",
+          "Frog"
+        ],
+        "passage": null,
+        "promptEn": "Which word describes an animal with a very long neck at the zoo?",
+        "promptVi": "Từ nào chỉ bạn thú có chiếc cổ rất dài ở sở thú?",
+        "skill": "vocabulary"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 0,
+        "explanationVi": "'balcony' (ban công) là nơi đặt các chậu hoa cây cảnh.",
+        "id": "b1-q4",
+        "options": [
+          "balcony",
+          "helmet",
+          "crayons",
+          "envelope"
+        ],
+        "passage": null,
+        "promptEn": "Dad helps wipe the table, and I water flowers on the ______. What is a fun home chore place?",
+        "promptVi": "Điền từ phù hợp: Bố lau bàn, còn mình tưới hoa ở ngoài ______.",
+        "skill": "vocabulary"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 2,
+        "explanationVi": "Với số nhiều 'three monkeys' ta dùng 'There are' + danh từ thêm 's'.",
+        "id": "b1-q5",
+        "options": [
+          "There are three playful monkey on the tree.",
+          "There is three playful monkeys on the tree.",
+          "There are three playful monkeys in the tree.",
+          "There am three playful monkeys on the tree."
+        ],
+        "passage": null,
+        "promptEn": "Choose the correct sentence:",
+        "promptVi": "Chọn câu đúng ngữ pháp nhất:",
+        "skill": "grammar"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 1,
+        "explanationVi": "Chủ ngữ số nhiều 'my sister and I' (= we) ở hiện tại đơn đi với động từ nguyên mẫu 'play'.",
+        "id": "b1-q6",
+        "options": [
+          "plays",
+          "play",
+          "playing",
+          "played"
+        ],
+        "passage": null,
+        "promptEn": "Every Sunday morning, my sister and I ______ badminton in the park.",
+        "promptVi": "Chia động từ đúng cho thói quen hàng tuần:",
+        "skill": "grammar"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 1,
+        "explanationVi": "Đoạn văn viết Pip lấy rêu mềm và cành khô để dựng lại tổ ấm cho chú chim xanh non.",
+        "id": "b1-q7",
+        "options": [
+          "To cook breakfast",
+          "To rebuild the baby bluebird's nest",
+          "To make a toy car",
+          "To swim in the river"
+        ],
+        "passage": "Pip heard tiny chirps near the river. A baby bluebird had lost its nest. Pip hopped swiftly to fetch soft moss and dry twigs so Squirrel could help rebuild the bird's cozy home.",
+        "promptEn": "Why did Pip the rabbit collect soft moss and dry twigs?",
+        "promptVi": "Đọc đoạn ngắn và trả lời: Chú thỏ Pip nhặt rêu mềm và cành khô để làm gì?",
+        "skill": "reading"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 1,
+        "explanationVi": "'May I ..., please?' là mẫu câu hỏi mượn cực kỳ lịch sự và chuẩn xác.",
+        "id": "b1-q8",
+        "options": [
+          "Give me race car now!",
+          "May I play with your shiny race car, please?",
+          "I very like car your.",
+          "How many money is toy?"
+        ],
+        "passage": null,
+        "promptEn": "Which polite sentence best asks to borrow a friend's toy?",
+        "promptVi": "Câu viết nào lịch sự và đúng nhất để hỏi mượn đồ chơi của bạn?",
+        "skill": "writing"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 1,
+        "explanationVi": "Các bạn nhỏ reo hò đón 'the joyful lion dance' (múa lân vui nhộn).",
+        "id": "b1-q9",
+        "options": [
+          "Snowball fight",
+          "The joyful lion dance",
+          "Rocket launch",
+          "Football match"
+        ],
+        "passage": "Under the full moon, kids carried five-point star lanterns. Grandma cut sweet lotus-seed mooncakes while everyone cheered loudly for the joyful lion dance!",
+        "promptEn": "On Mid-Autumn night, why were children excited after Grandma cut mooncakes?",
+        "promptVi": "Đọc ngắn và trả lời: Sau khi bà cắt bánh trung thu, các bạn nhỏ reo hò đón tiết mục nào?",
+        "skill": "reading"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 0,
+        "explanationVi": "'reusable cloth bags' nghĩa là túi vải dùng lại nhiều lần.",
+        "id": "b1-q10",
+        "options": [
+          "reusable",
+          "broken",
+          "rusty",
+          "heavy"
+        ],
+        "passage": null,
+        "promptEn": "Instead of single-use plastic bags, kids carry ______ cloth bags to protect sea turtles.",
+        "promptVi": "Chọn tính từ nghĩa 'có thể tái sử dụng nhiều lần' để bảo vệ rùa biển:",
+        "skill": "vocabulary"
+      }
+    ],
+    "schoolLevel": "cap1",
+    "title": "K-12 Explorer Check: Primary Starters → Movers",
+    "titleVi": "Kiểm tra Năng lực Tổng hợp Cấp 1 (Chuẩn Cambridge Starters–Movers)"
+  },
+  {
+    "cefrTarget": "A2 → B1",
+    "descriptionVi": "10 câu đánh giá cân bằng Nghe hiểu, Từ vựng đời sống/môi trường, Ngữ pháp (Thì, Điều kiện, Bị động), Đọc hiểu & Diễn đạt tự nhiên.",
+    "durationMinutes": 10,
+    "id": "bench-cap2",
+    "questions": [
+      {
+        "audioScript": "During a 25-minute Pomodoro study block, place your phone face down in another room so notifications cannot break your concentration.",
+        "correctIndex": 1,
+        "explanationVi": "Cố vấn khuyên đặt điện thoại úp xuống ở phòng khác trong suốt 25 phút tập trung.",
+        "id": "b2-q1",
+        "options": [
+          "Keep gaming notifications on",
+          "Place the phone face down in another room",
+          "Check messages every five minutes",
+          "Watch short clips while reading"
+        ],
+        "passage": null,
+        "promptEn": "Listen: What does the audio coach suggest students do with their phones during a 25-minute Pomodoro block?",
+        "promptVi": "Nghe audio và chọn lời khuyên đúng về thói quen học Pomodoro:",
+        "skill": "listening"
+      },
+      {
+        "audioScript": "I started cycling to school every Tuesday and Thursday morning. Not only does it cut carbon emissions, but it also leaves me refreshed before first period.",
+        "correctIndex": 1,
+        "explanationVi": "Bạn học sinh nêu 2 lợi ích: giảm phát thải ('cut carbon emissions') và tỉnh táo sảng khoái ('leaves me refreshed').",
+        "id": "b2-q2",
+        "options": [
+          "Because buses are broken",
+          "To lower emissions and feel refreshed for class",
+          "To skip morning exercises",
+          "Because school moved farther"
+        ],
+        "passage": null,
+        "promptEn": "Listen: Why does the student switch from bus to cycling twice a week?",
+        "promptVi": "Nghe audio: Bạn học sinh đi xe đạp 2 buổi/tuần vì lợi ích gì?",
+        "skill": "listening"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 1,
+        "explanationVi": "'natural wonder' nghĩa là kỳ quan thiên nhiên.",
+        "id": "b2-q3",
+        "options": [
+          "notification",
+          "wonder",
+          "commuter",
+          "bystander"
+        ],
+        "passage": null,
+        "promptEn": "Ha Long Bay is recognized globally as a breathtaking natural ______.",
+        "promptVi": "Chọn danh từ phù hợp nghĩa 'kỳ quan thiên nhiên':",
+        "skill": "vocabulary"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 1,
+        "explanationVi": "'aromatic' nghĩa là có hương thơm thảo mộc/gia vị ngào ngạt.",
+        "id": "b2-q4",
+        "options": [
+          "pickled",
+          "aromatic",
+          "crowded",
+          "autonomous"
+        ],
+        "passage": null,
+        "promptEn": "Which adjective best fits fresh pho broth flavored with star anise and cinnamon?",
+        "promptVi": "Tính từ nào miêu tả mùi thơm ngào ngạt của gia vị phở?",
+        "skill": "vocabulary"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 1,
+        "explanationVi": "Câu điều kiện loại 2 diễn tả giả định ở hiện tại: If + S + V2/ed ('rode'), S + would + V.",
+        "id": "b2-q5",
+        "options": [
+          "ride",
+          "rode",
+          "will ride",
+          "are riding"
+        ],
+        "passage": null,
+        "promptEn": "If more students ______ bicycles to school, city traffic noise would decrease noticeably.",
+        "promptVi": "Hoàn thành câu điều kiện loại 2:",
+        "skill": "grammar"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 1,
+        "explanationVi": "'yet' (= tuy nhiên / nhưng) nối hợp lý hai vế đối lập.",
+        "id": "b2-q6",
+        "options": [
+          "because",
+          "yet",
+          "unless",
+          "so that"
+        ],
+        "passage": null,
+        "promptEn": "My teammate finished the science poster early, ______ we still rehearsed our presentation twice.",
+        "promptVi": "Chọn liên từ tương phản nối hai mệnh đề:",
+        "skill": "grammar"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 1,
+        "explanationVi": "Đoạn văn viết: 'blend global baking techniques with local market freshness'.",
+        "id": "b2-q7",
+        "options": [
+          "Fast shipping and frozen noodles",
+          "Global baking techniques with fresh local ingredients",
+          "Sweet desserts and hot soup",
+          "Museum recipes and spice imports"
+        ],
+        "passage": "Crispy baguettes filled with pickled carrots, fresh herbs, and grilled pork show how Vietnamese cooks creatively blend global baking techniques with local market freshness and affordability.",
+        "promptEn": "According to the mini-passage, how does Vietnamese banh mi blend two traditions?",
+        "promptVi": "Đọc đoạn ngắn và trả lời: Bánh mì Việt kết hợp hai truyền thống nào?",
+        "skill": "reading"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 1,
+        "explanationVi": "Cụm 'I'd love to contribute...' tự nhiên, lịch sự và đúng chuẩn A2–B1.",
+        "id": "b2-q8",
+        "options": [
+          "I very like join your Press Club.",
+          "I'd love to contribute photo stories to our school Press Club.",
+          "I want give me press pass soon.",
+          "Join club is good for me very much."
+        ],
+        "passage": null,
+        "promptEn": "Which sentence expresses polite preference most naturally in English?",
+        "promptVi": "Câu viết nào diễn đạt mong muốn tự nhiên, lịch sự nhất?",
+        "skill": "writing"
+      },
+      {
+        "audioScript": "For a sudden nosebleed, sit upright and lean slightly forward rather than tilting your head backward, then inform the school nurse.",
+        "correctIndex": 1,
+        "explanationVi": "Hướng dẫn y tế học đường khuyên ngồi thẳng và hơi cúi về trước.",
+        "id": "b2-q9",
+        "options": [
+          "Tilt head far backward",
+          "Sit upright and lean slightly forward",
+          "Run fast around the yard",
+          "Lie flat without help"
+        ],
+        "passage": null,
+        "promptEn": "Listen: During a sudden nosebleed, what posture is safest?",
+        "promptVi": "Nghe hướng dẫn sơ cứu: Khi bị chảy máu cam nên ngồi tư thế nào?",
+        "skill": "listening"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 0,
+        "explanationVi": "'sturdy' nghĩa là cứng cáp, chắc chắn và bền lâu.",
+        "id": "b2-q10",
+        "options": [
+          "sturdy",
+          "fragile",
+          "silent",
+          "pickled"
+        ],
+        "passage": null,
+        "promptEn": "Middle-school volunteers planted herbs in ______ plastic jugs that last for months.",
+        "promptVi": "Chọn tính từ mang nghĩa 'chắc chắn, bền bỉ':",
+        "skill": "vocabulary"
+      }
+    ],
+    "schoolLevel": "cap2",
+    "title": "Junior Achiever Assessment: Cambridge KET → PET Ready",
+    "titleVi": "Kiểm tra Năng lực Tổng hợp Cấp 2 (Định hướng A2–B1 THCS)"
+  },
+  {
+    "cefrTarget": "B1 → B2+",
+    "descriptionVi": "10 câu đánh giá năng lực nghe bài giảng, từ vựng học thuật, ngữ pháp phức hợp, đọc suy luận & viết Paraphrasing.",
+    "durationMinutes": 12,
+    "id": "bench-cap3",
+    "questions": [
+      {
+        "audioScript": "Placing fresh fruit salad at eye level in a school cafeteria increased student consumption by nearly thirty percent, without banning any alternative items.",
+        "correctIndex": 1,
+        "explanationVi": "Bài giảng nêu rõ lượng tiêu thụ tăng gần 30% mà không cần cấm lựa chọn khác.",
+        "id": "b3-q1",
+        "options": [
+          "Fruit sales dropped by half",
+          "Student fruit consumption rose by nearly 30%",
+          "Fries were completely banned",
+          "Lunch breaks became longer"
+        ],
+        "passage": null,
+        "promptEn": "Listen: What happened when fresh fruit salad was placed at eye level in the cafeteria?",
+        "promptVi": "Nghe trích đoạn bài giảng: Đặt salad trái cây ngang tầm mắt mang lại kết quả gì?",
+        "skill": "listening"
+      },
+      {
+        "audioScript": "When laptops are built with modular batteries and replaceable ports, users can extend device lifespan by years instead of generating toxic e-waste.",
+        "correctIndex": 1,
+        "explanationVi": "Linh kiện mô-đun giúp thay thế dễ dàng, kéo dài tuổi thọ thiết bị và giảm rác thải điện tử.",
+        "id": "b3-q2",
+        "options": [
+          "It makes devices heavier",
+          "It helps extend lifespan and cut e-waste",
+          "It eliminates software updates",
+          "It doubles screen brightness"
+        ],
+        "passage": null,
+        "promptEn": "Listen: Why do sustainable design researchers highlight modularity?",
+        "promptVi": "Nghe audio: Tại sao thiết kế mô-đun quan trọng trong kinh tế tuần hoàn?",
+        "skill": "listening"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 0,
+        "explanationVi": "'fleeting' (thoáng qua, chóng tàn) đối lập trực tiếp với 'durable' (bền vững).",
+        "id": "b3-q3",
+        "options": [
+          "fleeting",
+          "intangible",
+          "resilient",
+          "compelling"
+        ],
+        "passage": null,
+        "promptEn": "Rather than chasing ______ online trends, deep reading builds durable analytical judgment.",
+        "promptVi": "Chọn tính từ học thuật trái nghĩa với 'durable' (bền vững):",
+        "skill": "vocabulary"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 0,
+        "explanationVi": "'mitigate' nghĩa là làm dịu bớt, giảm nhẹ mức độ nghiêm trọng của hiện tượng tiêu cực.",
+        "id": "b3-q4",
+        "options": [
+          "mitigate",
+          "exaggerate",
+          "discard",
+          "assimilate"
+        ],
+        "passage": null,
+        "promptEn": "To ______ urban heat islands, planners combine tree canopies with reflective roofs.",
+        "promptVi": "Chọn động từ mang nghĩa 'làm giảm nhẹ tác động':",
+        "skill": "vocabulary"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 1,
+        "explanationVi": "Khi 'Not only' đứng đầu câu, vế 1 đảo trợ động từ lên trước chủ ngữ: 'Not only do circular blueprints lower...'.",
+        "id": "b3-q5",
+        "options": [
+          "circular blueprints",
+          "do circular blueprints",
+          "circular blueprints do",
+          "doing circular blueprints"
+        ],
+        "passage": null,
+        "promptEn": "Not only ______ lower carbon waste, but repairability policies also save students money.",
+        "promptVi": "Chọn cấu trúc đảo ngữ đúng sau 'Not only':",
+        "skill": "grammar"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 1,
+        "explanationVi": "Theo sau là một mệnh đề đầy đủ (S + V), nên dùng liên từ 'Although' thay vì giới từ 'Despite'.",
+        "id": "b3-q6",
+        "options": [
+          "Despite",
+          "Although",
+          "Therefore",
+          "Because of"
+        ],
+        "passage": null,
+        "promptEn": "______ intermittent solar output remains a technical challenge, smart grids increasingly balance demand.",
+        "promptVi": "Chọn liên từ nhượng bộ học thuật đúng:",
+        "skill": "grammar"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 1,
+        "explanationVi": "Đoạn văn nêu rõ công chúng quen đọc miễn phí tức thì trong khi điều tra chuyên sâu tốn rất nhiều thời gian và chi phí.",
+        "id": "b3-q7",
+        "options": [
+          "Primary sources never respond",
+          "Users expect free instant access despite high investigative costs",
+          "Articles are too short for ads",
+          "Print media banned digital links"
+        ],
+        "passage": "Slow journalism steps back from instant headlines to verify primary sources and trace social impact. Yet it faces a funding paradox: audiences expect free immediate clicks even though investigative reporting demands weeks of patient fieldwork.",
+        "promptEn": "What tension makes slow journalism economically challenging?",
+        "promptVi": "Đọc đoạn trích và suy luận nghịch lý của báo chí chiều sâu:",
+        "skill": "reading"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 1,
+        "explanationVi": "Sử dụng cụm danh từ học thuật ('financial literacy', 'impulsive digital spending', 'adolescents') và động từ 'curb' chuẩn xác B2+.",
+        "id": "b3-q8",
+        "options": [
+          "Schools must force kids not to touch online shops forever.",
+          "Integrating financial literacy into secondary curricula can substantially curb impulsive digital spending among adolescents.",
+          "Because teens are very fast buyers, money classes are nice things.",
+          "Online shops are bad, so students should never use cards."
+        ],
+        "passage": null,
+        "promptEn": "Which academic paraphrase best upgrades: 'Schools should teach money skills because teens buy things too fast online'?",
+        "promptVi": "Chọn câu Paraphrase chuẩn văn phong học thuật B2+ nhất:",
+        "skill": "writing"
+      },
+      {
+        "audioScript": "By 2025, smart storage hubs captured surplus midday megawatts and discharged clean electricity smoothly throughout peak evening demand between 6 PM and 9 PM.",
+        "correctIndex": 1,
+        "explanationVi": "Trạm pin lưu trữ tích điện dư ban trưa và phát đều đặn vào giờ cao điểm 18h–21h.",
+        "id": "b3-q9",
+        "options": [
+          "They shut down all solar panels",
+          "They captured surplus midday power and discharged it during 6–9 PM peaks",
+          "They doubled coal generation",
+          "They lowered hospital demand"
+        ],
+        "passage": null,
+        "promptEn": "Listen: How did smart storage hubs solve midday surplus solar energy by 2025?",
+        "promptVi": "Nghe số liệu năng lượng: Đến năm 2025, trạm lưu trữ thông minh giải quyết điện dư buổi trưa thế nào?",
+        "skill": "listening"
+      },
+      {
+        "audioScript": null,
+        "correctIndex": 1,
+        "explanationVi": "Người đánh giá chịu trách nhiệm giữ quyền kiểm tra cuối và phủ quyết các ngoại lệ nhạy cảm.",
+        "id": "b3-q10",
+        "options": [
+          "It skips all software testing",
+          "Accountable humans keep final override authority over questionable cases",
+          "It hides grading rules forever",
+          "It replaces teachers with scripts"
+        ],
+        "passage": "Automated rules may amplify subtle training biases; therefore, accountable human reviewers retain authority to override questionable edge cases.",
+        "promptEn": "Why does 'human-in-the-loop' governance keep AI fair?",
+        "promptVi": "Đọc ngắn và suy luận vai trò quản trị 'có con người giám sát':",
+        "skill": "reading"
+      }
+    ],
+    "schoolLevel": "cap3",
+    "title": "Senior Academic Mastery: THPT QG & IELTS Foundation (B1–B2+)",
+    "titleVi": "Kiểm tra Năng lực Học thuật Cấp 3 (Chuẩn B1–B2+)"
+  },
+  {
+    "id": "bench-g1",
+    "schoolLevel": "cap1",
+    "title": "Grade 1 Comprehensive Benchmark (Pre-A1)",
+    "titleVi": "Kiểm tra Năng lực Tiếng Anh Lớp 1",
+    "cefrTarget": "Pre-A1",
+    "descriptionVi": "Đánh giá toàn diện Mạo từ a/an, số nhiều, màu sắc, nghe từ khóa & đọc ngắn Lớp 1.",
+    "durationMinutes": 10,
+    "questions": [
+      {
+        "id": "bg1-l1",
+        "skill": "listening",
+        "promptEn": "Listen: What color is Lan's school bag?",
+        "promptVi": "Nghe đoạn hội thoại Lớp 1 và chọn đáp án đúng:",
+        "audioText": "Hello! My name is Lan. I have a blue school bag. Inside my bag, I have two pencils, one red ruler, and a new notebook. I love going to school every morning!",
+        "passageEn": null,
+        "options": [
+          "Red",
+          "Blue",
+          "Yellow",
+          "Green"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Lan nói: 'I have a blue school bag' -> màu xanh dương (Blue)."
+      },
+      {
+        "id": "bg1-l2",
+        "skill": "listening",
+        "promptEn": "Listen: How many pencils are inside her bag?",
+        "promptVi": "Nghe đoạn hội thoại Lớp 1 và chọn đáp án đúng:",
+        "audioText": "Hello! My name is Lan. I have a blue school bag. Inside my bag, I have two pencils, one red ruler, and a new notebook. I love going to school every morning!",
+        "passageEn": null,
+        "options": [
+          "One pencil",
+          "Two pencils",
+          "Three pencils",
+          "Four pencils"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Lan nói: 'I have two pencils' -> hai chiếc bút chì."
+      },
+      {
+        "id": "bg1-r3",
+        "skill": "reading",
+        "promptEn": "When do Mia and her family go to the park?",
+        "promptVi": "Đọc đoạn văn Lớp 1 và chọn đáp án chính xác:",
+        "audioText": null,
+        "passageEn": "On Sunday morning, Mia and her family go to the park. The sun is bright and the sky is blue. Mia brings a small kite and her brother brings a red ball. At noon, they sit under a big green tree. They eat fresh sandwiches and sweet apples together. Everyone feels very happy!",
+        "options": [
+          "On Monday morning",
+          "On Sunday morning",
+          "On Friday evening",
+          "On Saturday night"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Câu đầu tiên viết: 'On Sunday morning, Mia and her family go to the park.'"
+      },
+      {
+        "id": "bg1-r4",
+        "skill": "reading",
+        "promptEn": "Where do they sit at noon?",
+        "promptVi": "Đọc đoạn văn Lớp 1 và chọn đáp án chính xác:",
+        "audioText": null,
+        "passageEn": "On Sunday morning, Mia and her family go to the park. The sun is bright and the sky is blue. Mia brings a small kite and her brother brings a red ball. At noon, they sit under a big green tree. They eat fresh sandwiches and sweet apples together. Everyone feels very happy!",
+        "options": [
+          "On a boat",
+          "Inside a car",
+          "Under a big green tree",
+          "In a restaurant"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "Bài đọc nêu rõ: 'At noon, they sit under a big green tree.'"
+      },
+      {
+        "id": "bg1-g5",
+        "skill": "grammar",
+        "promptEn": "Look! It is ___ elephant.",
+        "promptVi": "Ngữ pháp Lớp 1 (A / An):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "a",
+          "an",
+          "two",
+          "are"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "'elephant' bắt đầu bằng nguyên âm 'e' → dùng 'an'."
+      },
+      {
+        "id": "bg1-g6",
+        "skill": "grammar",
+        "promptEn": "I have four ___.",
+        "promptVi": "Ngữ pháp Lớp 1 (Số nhiều -s):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "apple",
+          "an apple",
+          "apples",
+          "a apples"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "'four' (4 quả) là số nhiều → thêm '-s': apples."
+      },
+      {
+        "id": "bg1-g7",
+        "skill": "grammar",
+        "promptEn": "___ is my desk right here.",
+        "promptVi": "Ngữ pháp Lớp 1 (This is):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "This",
+          "Are",
+          "They",
+          "Two"
+        ],
+        "correctIndex": 0,
+        "explanationVi": "Ở gần (right here) và số ít → 'This is'."
+      },
+      {
+        "id": "bg1-g8",
+        "skill": "grammar",
+        "promptEn": "Choose the correct phrase (Chọn cụm đúng):",
+        "promptVi": "Ngữ pháp Lớp 1 (Vị trí tính từ):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "a car blue",
+          "a blue car",
+          "blue a car",
+          "cars a blue"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Mạo từ 'a' + màu sắc 'blue' + danh từ 'car'."
+      }
+    ]
+  },
+  {
+    "id": "bench-g2",
+    "schoolLevel": "cap1",
+    "title": "Grade 2 Comprehensive Benchmark (Pre-A1+)",
+    "titleVi": "Kiểm tra Năng lực Tiếng Anh Lớp 2",
+    "cefrTarget": "Pre-A1+",
+    "descriptionVi": "Đánh giá To Be, There is/are, giới từ vị trí in/on/under, Can/Can't & nghe hiểu Lớp 2.",
+    "durationMinutes": 10,
+    "questions": [
+      {
+        "id": "bg2-l1",
+        "skill": "listening",
+        "promptEn": "Listen: What is the giraffe eating?",
+        "promptVi": "Nghe đoạn hội thoại Lớp 2 và chọn đáp án đúng:",
+        "audioText": "Today we visit the sunny zoo! Look at the tall giraffe eating green leaves. Next to it, three playful monkeys are climbing the big tree. My little brother loves the baby elephant!",
+        "passageEn": null,
+        "options": [
+          "Bananas",
+          "Green leaves",
+          "Apples",
+          "Carrots"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Trong bài có câu 'the tall giraffe eating green leaves'."
+      },
+      {
+        "id": "bg2-l2",
+        "skill": "listening",
+        "promptEn": "Listen: Which animal does the little brother love?",
+        "promptVi": "Nghe đoạn hội thoại Lớp 2 và chọn đáp án đúng:",
+        "audioText": "Today we visit the sunny zoo! Look at the tall giraffe eating green leaves. Next to it, three playful monkeys are climbing the big tree. My little brother loves the baby elephant!",
+        "passageEn": null,
+        "options": [
+          "The monkey",
+          "The lion",
+          "The baby elephant",
+          "The tiger"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "Câu cuối nói: 'My little brother loves the baby elephant!'."
+      },
+      {
+        "id": "bg2-r3",
+        "skill": "reading",
+        "promptEn": "How many red toy cars are in the box?",
+        "promptVi": "Đọc đoạn văn Lớp 2 và chọn đáp án chính xác:",
+        "audioText": null,
+        "passageEn": "Look inside my wooden toy box! I count ten colorful toys. There are four red toy cars and three shiny green robots. At the bottom, I find two soft yellow ducks and one purple teddy bear. Every evening, I count all my toys before bedtime so none get lost!",
+        "options": [
+          "Two",
+          "Three",
+          "Four",
+          "Ten"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "Câu văn viết: 'There are four red toy cars' -> 4 chiếc xe."
+      },
+      {
+        "id": "bg2-r4",
+        "skill": "reading",
+        "promptEn": "Why does the child count toys every evening?",
+        "promptVi": "Đọc đoạn văn Lớp 2 và chọn đáp án chính xác:",
+        "audioText": null,
+        "passageEn": "Look inside my wooden toy box! I count ten colorful toys. There are four red toy cars and three shiny green robots. At the bottom, I find two soft yellow ducks and one purple teddy bear. Every evening, I count all my toys before bedtime so none get lost!",
+        "options": [
+          "To paint them",
+          "So none get lost",
+          "To give them away",
+          "To wash the box"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Câu cuối giải thích: 'so none get lost!' (để không món nào bị mất)."
+      },
+      {
+        "id": "bg2-g5",
+        "skill": "grammar",
+        "promptEn": "My mother ___ a nurse.",
+        "promptVi": "Ngữ pháp Lớp 2 (To Be):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "am",
+          "is",
+          "are",
+          "can"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "'My mother' là 1 người (= She) → dùng 'is'."
+      },
+      {
+        "id": "bg2-g6",
+        "skill": "grammar",
+        "promptEn": "There ___ four rulers in the box.",
+        "promptVi": "Ngữ pháp Lớp 2 (There are):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "is",
+          "am",
+          "are",
+          "have"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "'four rulers' là số nhiều → dùng 'There are'."
+      },
+      {
+        "id": "bg2-g7",
+        "skill": "grammar",
+        "promptEn": "The dog is sleeping ___ the tree. (dưới gốc cây)",
+        "promptVi": "Ngữ pháp Lớp 2 (Giới từ):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "in",
+          "on",
+          "under",
+          "to"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "'dưới gốc cây' dùng 'under'."
+      },
+      {
+        "id": "bg2-g8",
+        "skill": "grammar",
+        "promptEn": "She can ___ English songs.",
+        "promptVi": "Ngữ pháp Lớp 2 (Can + V):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "sings",
+          "to sing",
+          "sing",
+          "singing"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "Sau 'can' dùng động từ nguyên thể 'sing'."
+      }
+    ]
+  },
+  {
+    "id": "bench-g3",
+    "schoolLevel": "cap1",
+    "title": "Grade 3 Comprehensive Benchmark (A1)",
+    "titleVi": "Kiểm tra Năng lực Tiếng Anh Lớp 3 (Starters)",
+    "cefrTarget": "A1",
+    "descriptionVi": "Đánh giá Hiện tại tiếp diễn, sở hữu, How many/old, câu mệnh lệnh & đọc hiểu Lớp 3.",
+    "durationMinutes": 10,
+    "questions": [
+      {
+        "id": "bg3-l1",
+        "skill": "listening",
+        "promptEn": "Listen: What was the weather like yesterday?",
+        "promptVi": "Nghe đoạn hội thoại Lớp 3 và chọn đáp án đúng:",
+        "audioText": "Good morning, kids! Look outside the window. Yesterday it was very sunny and warm, so we wore green T-shirts and caps. Today the sky has gray clouds and a cool wind. Please put on your yellow raincoat and blue boots before going to school!",
+        "passageEn": null,
+        "options": [
+          "Snowy and cold",
+          "Sunny and warm",
+          "Stormy and dark",
+          "Foggy all day"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Bài nghe nói rõ: 'Yesterday it was very sunny and warm'."
+      },
+      {
+        "id": "bg3-l2",
+        "skill": "listening",
+        "promptEn": "Listen: What color is the raincoat?",
+        "promptVi": "Nghe đoạn hội thoại Lớp 3 và chọn đáp án đúng:",
+        "audioText": "Good morning, kids! Look outside the window. Yesterday it was very sunny and warm, so we wore green T-shirts and caps. Today the sky has gray clouds and a cool wind. Please put on your yellow raincoat and blue boots before going to school!",
+        "passageEn": null,
+        "options": [
+          "Green",
+          "Blue",
+          "Yellow",
+          "Orange"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "Cô giáo dặn: 'put on your yellow raincoat' -> áo mưa màu vàng."
+      },
+      {
+        "id": "bg3-r3",
+        "skill": "reading",
+        "promptEn": "Who goes to the street shop with the narrator?",
+        "promptVi": "Đọc đoạn văn Lớp 3 và chọn đáp án chính xác:",
+        "audioText": null,
+        "passageEn": "Every Saturday morning, Dad and I walk to a small street shop near our house. I love eating a warm bowl of chicken Pho with green onions. After breakfast, we buy sweet mangoes and cold orange juice from the market. Healthy food gives us great energy to play soccer all morning!",
+        "options": [
+          "Mom",
+          "Dad",
+          "Grandma",
+          "Uncle"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Câu đầu tiên nêu rõ: 'Dad and I walk to a small street shop'."
+      },
+      {
+        "id": "bg3-r4",
+        "skill": "reading",
+        "promptEn": "What fruit and drink do they buy at the market?",
+        "promptVi": "Đọc đoạn văn Lớp 3 và chọn đáp án chính xác:",
+        "audioText": null,
+        "passageEn": "Every Saturday morning, Dad and I walk to a small street shop near our house. I love eating a warm bowl of chicken Pho with green onions. After breakfast, we buy sweet mangoes and cold orange juice from the market. Healthy food gives us great energy to play soccer all morning!",
+        "options": [
+          "Apples and tea",
+          "Mangoes and orange juice",
+          "Bananas and milk",
+          "Grapes and water"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Bài đọc viết: 'we buy sweet mangoes and cold orange juice'."
+      },
+      {
+        "id": "bg3-g5",
+        "skill": "grammar",
+        "promptEn": "That is my sister. ___ name is Linh.",
+        "promptVi": "Ngữ pháp Lớp 3 (Tính từ sở hữu):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "She",
+          "Her",
+          "His",
+          "He"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Linh là con gái, trước danh từ 'name' dùng 'Her'."
+      },
+      {
+        "id": "bg3-g6",
+        "skill": "grammar",
+        "promptEn": "Listen! Mai ___ a beautiful song now.",
+        "promptVi": "Ngữ pháp Lớp 3 (Hiện tại tiếp diễn):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "sing",
+          "sings",
+          "is singing",
+          "are singing"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "'Listen!' và 'now' chỉ hành động đang diễn ra → 'is singing'."
+      },
+      {
+        "id": "bg3-g7",
+        "skill": "grammar",
+        "promptEn": "How many ___ do you have? — Five.",
+        "promptVi": "Ngữ pháp Lớp 3 (How many):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "pencil",
+          "pencils",
+          "a pencil",
+          "is pencil"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Sau 'How many' dùng danh từ số nhiều 'pencils'."
+      },
+      {
+        "id": "bg3-g8",
+        "skill": "grammar",
+        "promptEn": "They ___ watching cartoons at the moment.",
+        "promptVi": "Ngữ pháp Lớp 3 (Hiện tại tiếp diễn):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "am",
+          "is",
+          "are",
+          "do"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "Chủ ngữ 'They' đi với 'are'."
+      }
+    ]
+  },
+  {
+    "id": "bench-g4",
+    "schoolLevel": "cap1",
+    "title": "Grade 4 Comprehensive Benchmark (A1+)",
+    "titleVi": "Kiểm tra Năng lực Tiếng Anh Lớp 4 (Movers)",
+    "cefrTarget": "A1+",
+    "descriptionVi": "Đánh giá Hiện tại đơn, giờ giấc, Why–Because, tính từ miêu tả & nghe lịch trình Lớp 4.",
+    "durationMinutes": 10,
+    "questions": [
+      {
+        "id": "bg4-l1",
+        "skill": "listening",
+        "promptEn": "Listen: What does Mom buy before Tet?",
+        "promptVi": "Nghe đoạn hội thoại Lớp 4 và chọn đáp án đúng:",
+        "audioText": "Tet is my favorite holiday of the year! Before Tet, my mom cleans the living room and buys yellow apricot flowers. On New Year's Eve, our family cooks delicious banh chung together. In the morning, Grandpa gives me a shiny red envelope and wishes me good health.",
+        "passageEn": null,
+        "options": [
+          "Pink balloons",
+          "Yellow apricot flowers",
+          "Paper lanterns",
+          "Toy cars"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Đoạn nghe nhắc đến: 'buys yellow apricot flowers' (hoa mai vàng)."
+      },
+      {
+        "id": "bg4-l2",
+        "skill": "listening",
+        "promptEn": "Listen: Who gives a shiny red envelope in the morning?",
+        "promptVi": "Nghe đoạn hội thoại Lớp 4 và chọn đáp án đúng:",
+        "audioText": "Tet is my favorite holiday of the year! Before Tet, my mom cleans the living room and buys yellow apricot flowers. On New Year's Eve, our family cooks delicious banh chung together. In the morning, Grandpa gives me a shiny red envelope and wishes me good health.",
+        "passageEn": null,
+        "options": [
+          "Grandpa",
+          "Uncle",
+          "Big sister",
+          "Teacher"
+        ],
+        "correctIndex": 0,
+        "explanationVi": "Câu cuối nói: 'Grandpa gives me a shiny red envelope'."
+      },
+      {
+        "id": "bg4-r3",
+        "skill": "reading",
+        "promptEn": "What does the narrator help Grandma wash?",
+        "promptVi": "Đọc đoạn văn Lớp 4 và chọn đáp án chính xác:",
+        "audioText": null,
+        "passageEn": "Lunar New Year is coming next week! Today I help my kind grandma wash green dong leaves in the yard. My cousin folds neat paper lanterns to hang near the front door. Later, Grandma teaches us how to wrap square sticky rice cakes. Everyone smiles loudly because Tet brings our whole family home!",
+        "options": [
+          "Red lanterns",
+          "Green dong leaves",
+          "Toy cars",
+          "White shirts"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Bài đọc viết: 'help my kind grandma wash green dong leaves'."
+      },
+      {
+        "id": "bg4-r4",
+        "skill": "reading",
+        "promptEn": "What shape are the sticky rice cakes Grandma teaches them to wrap?",
+        "promptVi": "Đọc đoạn văn Lớp 4 và chọn đáp án chính xác:",
+        "audioText": null,
+        "passageEn": "Lunar New Year is coming next week! Today I help my kind grandma wash green dong leaves in the yard. My cousin folds neat paper lanterns to hang near the front door. Later, Grandma teaches us how to wrap square sticky rice cakes. Everyone smiles loudly because Tet brings our whole family home!",
+        "options": [
+          "Round",
+          "Triangle",
+          "Square",
+          "Star"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "Trong bài viết: 'wrap square sticky rice cakes' (hình vuông)."
+      },
+      {
+        "id": "bg4-g5",
+        "skill": "grammar",
+        "promptEn": "Lan ___ English on Mondays and Fridays.",
+        "promptVi": "Ngữ pháp Lớp 4 (Hiện tại đơn):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "study",
+          "studies",
+          "studying",
+          "is study"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Lan (= She) ở Hiện tại đơn; 'study' đổi 'y' → 'ies': studies."
+      },
+      {
+        "id": "bg4-g6",
+        "skill": "grammar",
+        "promptEn": "Would you like some bread? — ___",
+        "promptVi": "Ngữ pháp Lớp 4 (Would you like):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "Yes, I am.",
+          "Yes, please.",
+          "No, I don't.",
+          "Yes, I do."
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Đáp lại lời mời 'Would you like...?' lịch sự là 'Yes, please.' / 'No, thanks.'"
+      },
+      {
+        "id": "bg4-g7",
+        "skill": "grammar",
+        "promptEn": "We have Music ___ Tuesday.",
+        "promptVi": "Ngữ pháp Lớp 4 (Giới từ on):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "in",
+          "at",
+          "on",
+          "under"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "Trước thứ trong tuần dùng 'on'."
+      },
+      {
+        "id": "bg4-g8",
+        "skill": "grammar",
+        "promptEn": "What ___ your sisters look like? — They are pretty.",
+        "promptVi": "Ngữ pháp Lớp 4 (Hỏi ngoại hình):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "does",
+          "do",
+          "are",
+          "is"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "'your sisters' là số nhiều nên dùng 'do' trước 'look like'."
+      }
+    ]
+  },
+  {
+    "id": "bench-g5",
+    "schoolLevel": "cap1",
+    "title": "Grade 5 Comprehensive Benchmark (A2)",
+    "titleVi": "Đề Tổng hợp Chuyển cấp Lớp 5 → Lớp 6 (Flyers)",
+    "cefrTarget": "A2",
+    "descriptionVi": "Đánh giá Quá khứ đơn, Tương lai, So sánh hơn, Should/Shouldn't & đọc hiểu chuyển cấp.",
+    "durationMinutes": 10,
+    "questions": [
+      {
+        "id": "bg5-l1",
+        "skill": "listening",
+        "promptEn": "Listen: Which subject does the speaker like best?",
+        "promptVi": "Nghe đoạn hội thoại Lớp 5 và chọn đáp án đúng:",
+        "audioText": "Hello friends! On Monday morning, I have Math and English. English is my favorite subject because my teacher plays fun word games. On Tuesday afternoon, our class has Music and Art. After school, we play badminton in the yard!",
+        "passageEn": null,
+        "options": [
+          "Math",
+          "English",
+          "Science",
+          "History"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Bạn nhỏ nói: 'English is my favorite subject'."
+      },
+      {
+        "id": "bg5-l2",
+        "skill": "listening",
+        "promptEn": "Listen: When does the class have Music and Art?",
+        "promptVi": "Nghe đoạn hội thoại Lớp 5 và chọn đáp án đúng:",
+        "audioText": "Hello friends! On Monday morning, I have Math and English. English is my favorite subject because my teacher plays fun word games. On Tuesday afternoon, our class has Music and Art. After school, we play badminton in the yard!",
+        "passageEn": null,
+        "options": [
+          "Monday morning",
+          "Tuesday afternoon",
+          "Friday morning",
+          "Sunday evening"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Trong bài có câu: 'On Tuesday afternoon, our class has Music and Art'."
+      },
+      {
+        "id": "bg5-r3",
+        "skill": "reading",
+        "promptEn": "What does the narrator do first on Saturday morning?",
+        "promptVi": "Đọc đoạn văn Lớp 5 và chọn đáp án chính xác:",
+        "audioText": null,
+        "passageEn": "On Saturday mornings, our whole home becomes a teamwork zone! First, I neatly make my bed and put away storybooks on the shelf. Next, Dad wipes the dining table while Mom cooks soup. My little sister enjoys watering green balcony plants with her tiny watering can. Working together makes housework quick and fun!",
+        "options": [
+          "Cooks chicken soup",
+          "Makes the bed and puts away storybooks",
+          "Wipes the dining table",
+          "Buys balloons"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Bài đọc viết: 'First, I neatly make my bed and put away storybooks on the shelf'."
+      },
+      {
+        "id": "bg5-r4",
+        "skill": "reading",
+        "promptEn": "What does the little sister enjoy doing?",
+        "promptVi": "Đọc đoạn văn Lớp 5 và chọn đáp án chính xác:",
+        "audioText": null,
+        "passageEn": "On Saturday mornings, our whole home becomes a teamwork zone! First, I neatly make my bed and put away storybooks on the shelf. Next, Dad wipes the dining table while Mom cooks soup. My little sister enjoys watering green balcony plants with her tiny watering can. Working together makes housework quick and fun!",
+        "options": [
+          "Washing toy cars",
+          "Watering balcony plants",
+          "Sweeping the yard",
+          "Painting pictures"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Câu văn nêu: 'My little sister enjoys watering green balcony plants'."
+      },
+      {
+        "id": "bg5-g5",
+        "skill": "grammar",
+        "promptEn": "Where did your family ___ last summer?",
+        "promptVi": "Ngữ pháp Lớp 5 (Quá khứ đơn):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "went",
+          "going",
+          "go",
+          "goes"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "Có trợ động từ 'did' → động từ chính nguyên thể 'go'."
+      },
+      {
+        "id": "bg5-g6",
+        "skill": "grammar",
+        "promptEn": "I think Ha Noi is ___ than my village.",
+        "promptVi": "Ngữ pháp Lớp 5 (So sánh hơn):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "exciting",
+          "noisier",
+          "noise",
+          "biggest"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Có 'than' chỉ so sánh hơn; 'noisier' là dạng so sánh hơn đúng ngữ pháp."
+      },
+      {
+        "id": "bg5-g7",
+        "skill": "grammar",
+        "promptEn": "Look! The children ___ kites in the field now.",
+        "promptVi": "Ngữ pháp Lớp 5 (Hiện tại tiếp diễn):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "fly",
+          "flew",
+          "are flying",
+          "will fly"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "'Look!' + 'now' → Hiện tại tiếp diễn: 'are flying'."
+      },
+      {
+        "id": "bg5-g8",
+        "skill": "grammar",
+        "promptEn": "You have a sore throat. You ___ drink iced water.",
+        "promptVi": "Ngữ pháp Lớp 5 (Lời khuyên):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "should",
+          "shouldn't",
+          "will",
+          "did"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Đau họng KHÔNG NÊN uống nước đá → 'shouldn't'."
+      }
+    ]
+  },
+  {
+    "id": "bench-g6",
+    "schoolLevel": "cap2",
+    "title": "Grade 6 Comprehensive Benchmark (A2)",
+    "titleVi": "Kiểm tra Năng lực Tiếng Anh Lớp 6",
+    "cefrTarget": "A2",
+    "descriptionVi": "Đánh giá HTĐ vs HTTD, in/on/at, lượng từ some/any/much/many & Điều kiện loại 1.",
+    "durationMinutes": 15,
+    "questions": [
+      {
+        "id": "bg6-l1",
+        "skill": "listening",
+        "promptEn": "Listen: When does the Green Club meet?",
+        "promptVi": "Nghe đoạn hội thoại Lớp 6 và chọn đáp án đúng:",
+        "audioText": "Hi everyone! Our school Green Club meets every Wednesday afternoon at 4 PM in Room 204. Last month, students collected more than three hundred plastic bottles and planted twenty young trees around the playground. This week, we are going to design posters about saving electricity and water.",
+        "passageEn": null,
+        "options": [
+          "Monday morning",
+          "Wednesday afternoon",
+          "Friday afternoon",
+          "Saturday morning"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Bài nghe nói: 'meets every Wednesday afternoon at 4 PM'."
+      },
+      {
+        "id": "bg6-l2",
+        "skill": "listening",
+        "promptEn": "Listen: What did students plant last month?",
+        "promptVi": "Nghe đoạn hội thoại Lớp 6 và chọn đáp án đúng:",
+        "audioText": "Hi everyone! Our school Green Club meets every Wednesday afternoon at 4 PM in Room 204. Last month, students collected more than three hundred plastic bottles and planted twenty young trees around the playground. This week, we are going to design posters about saving electricity and water.",
+        "passageEn": null,
+        "options": [
+          "20 flowers",
+          "300 bottles",
+          "20 young trees",
+          "12 posters"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "Đoạn ghi âm nhắc đến: 'planted twenty young trees around the playground'."
+      },
+      {
+        "id": "bg6-r3",
+        "skill": "reading",
+        "promptEn": "Why are smartphones helpful for studying?",
+        "promptVi": "Đọc đoạn văn Lớp 6 và chọn đáp án chính xác:",
+        "audioText": null,
+        "passageEn": "Smartphones and tablets make studying much faster because students can look up new words and watch science videos anytime. However, spending too many hours staring at a bright screen can cause tired eyes and poor sleep. Many teachers suggest the 20-20-20 rule: every twenty minutes, look at something twenty feet away for twenty seconds. Turning off notifications during homework also helps teenagers focus better and finish tasks earlier.",
+        "options": [
+          "They replace all teachers",
+          "Students can look up words and watch science videos",
+          "They cure tired eyes",
+          "They give free snacks"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Câu đầu đoạn văn giải thích: 'students can look up new words and watch science videos anytime'."
+      },
+      {
+        "id": "bg6-r4",
+        "skill": "reading",
+        "promptEn": "What does turning off notifications during homework do?",
+        "promptVi": "Đọc đoạn văn Lớp 6 và chọn đáp án chính xác:",
+        "audioText": null,
+        "passageEn": "Smartphones and tablets make studying much faster because students can look up new words and watch science videos anytime. However, spending too many hours staring at a bright screen can cause tired eyes and poor sleep. Many teachers suggest the 20-20-20 rule: every twenty minutes, look at something twenty feet away for twenty seconds. Turning off notifications during homework also helps teenagers focus better and finish tasks earlier.",
+        "options": [
+          "It breaks the tablet",
+          "It helps teenagers focus better",
+          "It makes homework longer",
+          "It changes screen brightness"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Câu cuối nêu: 'Turning off notifications during homework also helps teenagers focus better and finish tasks earlier.'"
+      },
+      {
+        "id": "bg6-g5",
+        "skill": "grammar",
+        "promptEn": "Quiet please! My baby ___ in the next room.",
+        "promptVi": "Ngữ pháp Lớp 6 (Hiện tại tiếp diễn):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "sleeps",
+          "is sleeping",
+          "slept",
+          "sleep"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "'Quiet please!' chỉ việc đang diễn ra ngay lúc nói → 'is sleeping'."
+      },
+      {
+        "id": "bg6-g6",
+        "skill": "grammar",
+        "promptEn": "How ___ rice do you eat every day?",
+        "promptVi": "Ngữ pháp Lớp 6 (How much):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "many",
+          "a few",
+          "much",
+          "some"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "'rice' (gạo/cơm) không đếm được → dùng 'How much'."
+      },
+      {
+        "id": "bg6-g7",
+        "skill": "grammar",
+        "promptEn": "Our summer holiday starts ___ June 1st.",
+        "promptVi": "Ngữ pháp Lớp 6 (Giới từ on):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "in",
+          "at",
+          "on",
+          "for"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "Có ngày cụ thể (June 1st) → dùng 'on'."
+      },
+      {
+        "id": "bg6-g8",
+        "skill": "grammar",
+        "promptEn": "If we use reusable bags, we ___ reduce plastic waste.",
+        "promptVi": "Ngữ pháp Lớp 6 (Điều kiện loại 1):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "will",
+          "are",
+          "did",
+          "does"
+        ],
+        "correctIndex": 0,
+        "explanationVi": "Câu điều kiện loại 1 vế chính dùng 'will + V'."
+      }
+    ]
+  },
+  {
+    "id": "bench-g7",
+    "schoolLevel": "cap2",
+    "title": "Grade 7 Comprehensive Benchmark (A2+)",
+    "titleVi": "Kiểm tra Năng lực Tiếng Anh Lớp 7",
+    "cefrTarget": "A2+",
+    "descriptionVi": "Đánh giá QKTD & Used to, so sánh bằng, Although/Despite/However & câu hỏi đuôi.",
+    "durationMinutes": 15,
+    "questions": [
+      {
+        "id": "bg7-l1",
+        "skill": "listening",
+        "promptEn": "Listen: Where should the visitor turn right?",
+        "promptVi": "Nghe đoạn hội thoại Lớp 7 và chọn đáp án đúng:",
+        "audioText": "Excuse me, could you tell me how to get to the History Museum? Sure! Walk straight down Nguyen Hue Street for about five minutes. When you see the central post office on your left, turn right at the traffic lights. The museum is right opposite the city library.",
+        "passageEn": null,
+        "options": [
+          "At the museum gate",
+          "At the traffic lights",
+          "Next to the library",
+          "Before Nguyen Hue Street"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Hướng dẫn nói rõ: 'turn right at the traffic lights'."
+      },
+      {
+        "id": "bg7-l2",
+        "skill": "listening",
+        "promptEn": "Listen: What building is opposite the museum?",
+        "promptVi": "Nghe đoạn hội thoại Lớp 7 và chọn đáp án đúng:",
+        "audioText": "Excuse me, could you tell me how to get to the History Museum? Sure! Walk straight down Nguyen Hue Street for about five minutes. When you see the central post office on your left, turn right at the traffic lights. The museum is right opposite the city library.",
+        "passageEn": null,
+        "options": [
+          "The post office",
+          "The central park",
+          "The city library",
+          "The bus station"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "Câu cuối: 'The museum is right opposite the city library.'"
+      },
+      {
+        "id": "bg7-r3",
+        "skill": "reading",
+        "promptEn": "What do children carry during the Mid-Autumn parade?",
+        "promptVi": "Đọc đoạn văn Lớp 7 và chọn đáp án chính xác:",
+        "audioText": null,
+        "passageEn": "Traditional festivals connect young Vietnamese generations to their cultural roots. During Mid-Autumn Festival, neighborhoods organize lion dances while children parade with star-shaped lanterns and share mooncakes. Similarly, at the Hung Kings' Temple Festival in Phu Tho, families gather respectfully to prepare traditional rice cakes and celebrate national heritage.",
+        "options": [
+          "Wooden boats",
+          "Star-shaped lanterns",
+          "Plastic bottles",
+          "Science posters"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Đoạn văn viết: 'children parade with star-shaped lanterns'."
+      },
+      {
+        "id": "bg7-r4",
+        "skill": "reading",
+        "promptEn": "Why are traditional festivals important for young people?",
+        "promptVi": "Đọc đoạn văn Lớp 7 và chọn đáp án chính xác:",
+        "audioText": null,
+        "passageEn": "Traditional festivals connect young Vietnamese generations to their cultural roots. During Mid-Autumn Festival, neighborhoods organize lion dances while children parade with star-shaped lanterns and share mooncakes. Similarly, at the Hung Kings' Temple Festival in Phu Tho, families gather respectfully to prepare traditional rice cakes and celebrate national heritage.",
+        "options": [
+          "They cancel all exams",
+          "They connect youth to cultural roots and heritage",
+          "They only sell sweet drinks",
+          "They teach computer coding"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Câu đầu tiên nhấn mạnh: 'connect young Vietnamese generations to their cultural roots'."
+      },
+      {
+        "id": "bg7-g5",
+        "skill": "grammar",
+        "promptEn": "My grandfather ___ work as a fisherman when he was young.",
+        "promptVi": "Ngữ pháp Lớp 7 (Used to):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "use to",
+          "used to",
+          "is used to",
+          "uses to"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Thói quen đã qua trong quá khứ dùng 'used to + V'."
+      },
+      {
+        "id": "bg7-g6",
+        "skill": "grammar",
+        "promptEn": "___ the bad weather, the festival took place joyfully.",
+        "promptVi": "Ngữ pháp Lớp 7 (Despite):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "Although",
+          "However",
+          "Despite",
+          "Because"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "'the bad weather' là cụm danh từ → dùng 'Despite'."
+      },
+      {
+        "id": "bg7-g7",
+        "skill": "grammar",
+        "promptEn": "That bicycle belongs to Tuan. It's not ___.",
+        "promptVi": "Ngữ pháp Lớp 7 (Đại từ sở hữu):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "my",
+          "mine",
+          "me",
+          "I"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Đứng cuối câu thay thế cho 'my bicycle' dùng đại từ sở hữu 'mine'."
+      },
+      {
+        "id": "bg7-g8",
+        "skill": "grammar",
+        "promptEn": "Nam goes to school by bus every day, ___?",
+        "promptVi": "Ngữ pháp Lớp 7 (Câu hỏi đuôi):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "does he",
+          "isn't he",
+          "doesn't he",
+          "didn't he"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "Hiện tại đơn khẳng định ('goes') → đuôi 'doesn't he?'."
+      }
+    ]
+  },
+  {
+    "id": "bench-g8",
+    "schoolLevel": "cap2",
+    "title": "Grade 8 Comprehensive Benchmark (B1)",
+    "titleVi": "Kiểm tra Năng lực Tiếng Anh Lớp 8",
+    "cefrTarget": "B1",
+    "descriptionVi": "Đánh giá V-ing/to-V, Hiện tại hoàn thành, so sánh trạng từ & câu tường thuật Lớp 8.",
+    "durationMinutes": 15,
+    "questions": [
+      {
+        "id": "bg8-l1",
+        "skill": "listening",
+        "promptEn": "Listen: How long before sleep should students turn off phone notifications?",
+        "promptVi": "Nghe đoạn hội thoại Lớp 8 và chọn đáp án đúng:",
+        "audioText": "Hello students! Did you know that looking at bright phone screens right before bed tricks your brain into staying awake? School nurses recommend turning off notifications at least forty-five minutes before sleeping. Instead, you can stretch gently, prepare your school bag, or read ten pages of a comic book.",
+        "passageEn": null,
+        "options": [
+          "10 minutes",
+          "30 minutes",
+          "At least 45 minutes",
+          "Two hours"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "Bản tin khuyên: 'at least forty-five minutes before sleeping'."
+      },
+      {
+        "id": "bg8-l2",
+        "skill": "listening",
+        "promptEn": "Listen: Which relaxing activity is suggested before bed?",
+        "promptVi": "Nghe đoạn hội thoại Lớp 8 và chọn đáp án đúng:",
+        "audioText": "Hello students! Did you know that looking at bright phone screens right before bed tricks your brain into staying awake? School nurses recommend turning off notifications at least forty-five minutes before sleeping. Instead, you can stretch gently, prepare your school bag, or read ten pages of a comic book.",
+        "passageEn": null,
+        "options": [
+          "Playing loud online games",
+          "Reading ten pages of a comic book",
+          "Drinking coffee",
+          "Checking social media"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Người nói gợi ý: 'read ten pages of a comic book' (đọc 10 trang truyện tranh)."
+      },
+      {
+        "id": "bg8-r3",
+        "skill": "reading",
+        "promptEn": "How do many secondary students commute to reduce urban air pollution?",
+        "promptVi": "Đọc đoạn văn Lớp 8 và chọn đáp án chính xác:",
+        "audioText": null,
+        "passageEn": "Every morning, busy streets face heavy traffic and exhaust fumes from thousands of private motorbikes. To improve urban air quality, many secondary students now commute by bicycle or electric public buses. Besides lowering carbon emissions, cycling for twenty minutes a day strengthens leg muscles and leaves commuters feeling refreshed before first period.",
+        "options": [
+          "By private motorbikes",
+          "By bicycle or electric public buses",
+          "By airplanes",
+          "By diesel trucks"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Bài đọc nêu: 'commute by bicycle or electric public buses'."
+      },
+      {
+        "id": "bg8-r4",
+        "skill": "reading",
+        "promptEn": "What physical benefit does 20-minute daily cycling bring?",
+        "promptVi": "Đọc đoạn văn Lớp 8 và chọn đáp án chính xác:",
+        "audioText": null,
+        "passageEn": "Every morning, busy streets face heavy traffic and exhaust fumes from thousands of private motorbikes. To improve urban air quality, many secondary students now commute by bicycle or electric public buses. Besides lowering carbon emissions, cycling for twenty minutes a day strengthens leg muscles and leaves commuters feeling refreshed before first period.",
+        "options": [
+          "It lengthens homework time",
+          "It strengthens leg muscles",
+          "It causes heavy traffic",
+          "It increases fuel bills"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Đoạn cuối viết: 'strengthens leg muscles and leaves commuters feeling refreshed'."
+      },
+      {
+        "id": "bg8-g5",
+        "skill": "grammar",
+        "promptEn": "Most students enjoy ___ to music during break time.",
+        "promptVi": "Ngữ pháp Lớp 8 (V-ing):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "listen",
+          "to listen",
+          "listening",
+          "listened"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "Sau 'enjoy' dùng V-ing → 'listening'."
+      },
+      {
+        "id": "bg8-g6",
+        "skill": "grammar",
+        "promptEn": "My uncle has been a volunteer teacher ___ nearly eight years.",
+        "promptVi": "Ngữ pháp Lớp 8 (Since / For):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "since",
+          "for",
+          "ago",
+          "during"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "'nearly eight years' là khoảng thời gian → dùng 'for'."
+      },
+      {
+        "id": "bg8-g7",
+        "skill": "grammar",
+        "promptEn": "A buffalo ploughs ___ than a modern tractor.",
+        "promptVi": "Ngữ pháp Lớp 8 (So sánh trạng từ):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "slowly",
+          "more slow",
+          "more slowly",
+          "slowlier"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "So sánh hơn trạng từ đuôi '-ly' → 'more slowly'."
+      },
+      {
+        "id": "bg8-g8",
+        "skill": "grammar",
+        "promptEn": "She told us that she ___ to London the day before.",
+        "promptVi": "Ngữ pháp Lớp 8 (Câu tường thuật):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "flies",
+          "has flown",
+          "had flown",
+          "will fly"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "'the day before' cho thấy câu gốc ở Quá khứ đơn → lùi về Quá khứ hoàn thành 'had flown'."
+      }
+    ]
+  },
+  {
+    "id": "bench-g9",
+    "schoolLevel": "cap2",
+    "title": "Grade 9 Comprehensive Benchmark (B1+)",
+    "titleVi": "Đề Đánh giá Tổng hợp Ôn thi vào Lớp 10",
+    "cefrTarget": "B1+",
+    "descriptionVi": "Đánh giá chuyên sâu Wish, ĐK loại 2, Bị động, Mệnh đề quan hệ, Phrasal Verbs & Đọc hiểu.",
+    "durationMinutes": 15,
+    "questions": [
+      {
+        "id": "bg9-l1",
+        "skill": "listening",
+        "promptEn": "Listen: When do locals light the silk lanterns in Hoi An?",
+        "promptVi": "Nghe đoạn hội thoại Lớp 9 và chọn đáp án đúng:",
+        "audioText": "Welcome to Hoi An Ancient Town! Every month on the fourteenth lunar night, locals switch off electric street lamps and light hundreds of silk lanterns along the Thu Bon River. Visitors often rent wooden boats, release paper flower lanterns for good luck, and taste local pancakes called Banh Xeo.",
+        "passageEn": null,
+        "options": [
+          "Every Sunday morning",
+          "On the fourteenth lunar night",
+          "Only in January",
+          "Every Friday noon"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Bài nghe nêu rõ: 'Every month on the fourteenth lunar night'."
+      },
+      {
+        "id": "bg9-l2",
+        "skill": "listening",
+        "promptEn": "Listen: Why do visitors release paper flower lanterns on the river?",
+        "promptVi": "Nghe đoạn hội thoại Lớp 9 và chọn đáp án đúng:",
+        "audioText": "Welcome to Hoi An Ancient Town! Every month on the fourteenth lunar night, locals switch off electric street lamps and light hundreds of silk lanterns along the Thu Bon River. Visitors often rent wooden boats, release paper flower lanterns for good luck, and taste local pancakes called Banh Xeo.",
+        "passageEn": null,
+        "options": [
+          "To race boats faster",
+          "To catch fish",
+          "For good luck",
+          "To dry the silk"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "Câu cuối nhắc tới: 'release paper flower lanterns for good luck'."
+      },
+      {
+        "id": "bg9-r3",
+        "skill": "reading",
+        "promptEn": "What project did one Robotics team program last semester?",
+        "promptVi": "Đọc đoạn văn Lớp 9 và chọn đáp án chính xác:",
+        "audioText": null,
+        "passageEn": "When the afternoon bell rings, our school STEM lab turns into a lively workshop. Teams of eighth graders assemble small line-following robots using recycled cardboard frames and ultrasonic sensors. Last semester, one team programmed an automated plant-watering system for the biology garden. Through trial and error, club members discover that mistakes are actually clues leading to smarter designs.",
+        "options": [
+          "A racing video game",
+          "An automated plant-watering system",
+          "A pizza delivery drone",
+          "A digital clock"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Bài đọc nêu: 'programmed an automated plant-watering system for the biology garden'."
+      },
+      {
+        "id": "bg9-r4",
+        "skill": "reading",
+        "promptEn": "How do club members view mistakes during testing?",
+        "promptVi": "Đọc đoạn văn Lớp 9 và chọn đáp án chính xác:",
+        "audioText": null,
+        "passageEn": "When the afternoon bell rings, our school STEM lab turns into a lively workshop. Teams of eighth graders assemble small line-following robots using recycled cardboard frames and ultrasonic sensors. Last semester, one team programmed an automated plant-watering system for the biology garden. Through trial and error, club members discover that mistakes are actually clues leading to smarter designs.",
+        "options": [
+          "As reasons to quit immediately",
+          "As clues leading to smarter designs",
+          "As strict exam failures",
+          "As unnecessary rules"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Câu cuối kết luận: 'mistakes are actually clues leading to smarter designs'."
+      },
+      {
+        "id": "bg9-g5",
+        "skill": "grammar",
+        "promptEn": "Minh wishes he ___ speak English as naturally as a native speaker.",
+        "promptVi": "Ngữ pháp Lớp 9 (Wish):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "can",
+          "could",
+          "will",
+          "is"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Ước trái thực tế hiện tại → lùi 'can' thành 'could'."
+      },
+      {
+        "id": "bg9-g6",
+        "skill": "grammar",
+        "promptEn": "If I ___ you, I would practice past exam papers every evening.",
+        "promptVi": "Ngữ pháp Lớp 9 (Điều kiện loại 2):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "am",
+          "was",
+          "were",
+          "have been"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "Điều kiện loại 2 mẫu khuyên bảo chuẩn thi cử: 'If I were you'."
+      },
+      {
+        "id": "bg9-g7",
+        "skill": "grammar",
+        "promptEn": "Bat Trang ceramics ___ to many countries in Asia and Europe.",
+        "promptVi": "Ngữ pháp Lớp 9 (Bị động):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "export",
+          "are exported",
+          "exported",
+          "have exported"
+        ],
+        "correctIndex": 1,
+        "explanationVi": "Chủ ngữ vật 'Bat Trang ceramics' bị tác động → Bị động Hiện tại đơn 'are exported'."
+      },
+      {
+        "id": "bg9-g8",
+        "skill": "grammar",
+        "promptEn": "Nguyen Du, ___ wrote The Tale of Kieu, is a great Vietnamese poet.",
+        "promptVi": "Ngữ pháp Lớp 9 (Mệnh đề quan hệ):",
+        "audioText": null,
+        "passageEn": null,
+        "options": [
+          "that",
+          "whom",
+          "who",
+          "whose"
+        ],
+        "correctIndex": 2,
+        "explanationVi": "Mệnh đề quan hệ không xác định (có dấu phẩy, chỉ người + làm chủ ngữ trước 'wrote') → dùng 'who'."
+      }
+    ]
+  }
+]

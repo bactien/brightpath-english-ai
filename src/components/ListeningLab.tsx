@@ -8,10 +8,12 @@ import {
   Volume2,
 } from "lucide-react";
 import { api } from "../services/api";
-import { speakEnglish, speakText, stopSpeaking } from "../services/audio";
+import { prefetchTtsBatch, speakEnglish, speakNativeDialogue, speakText, stopSpeaking } from "../services/audio";
+import { collectPrewarmItems, filterLessonsByGradeAndTier, getTierMeta, type GradeFilter, type TierFilter } from "../services/curriculum";
 import { playCelebrationChime, playTryAgainTone } from "../services/sfx";
 import { LEVEL_THEMES } from "../theme";
 import type { LessonProgressItem, LessonRecord, SchoolLevel, StudentProfile } from "../types";
+import { GradeTierFilter } from "./GradeTierFilter";
 
 interface ListeningQuestion {
   type: string;
@@ -61,6 +63,11 @@ export function ListeningLab({
   const [dictationInput, setDictationInput] = useState("");
   const [checked, setChecked] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [activeSpeaker, setActiveSpeaker] = useState<string | null>(null);
+  const [gradeFilter, setGradeFilter] = useState<GradeFilter>("all");
+  const [tierFilter, setTierFilter] = useState<TierFilter>("all");
+  const [prewarmStatus, setPrewarmStatus] = useState<string | null>(null);
+  const [prewarming, setPrewarming] = useState(false);
   const [progressMap, setProgressMap] = useState<Record<string, LessonProgressItem>>({});
 
   const refreshProgress = () => {
@@ -102,6 +109,15 @@ export function ListeningLab({
       .catch(console.error);
     return () => stopSpeaking();
   }, [filterLevel, initialLessonId]);
+
+  const filteredLessons = filterLessonsByGradeAndTier(lessons, gradeFilter, tierFilter);
+
+  useEffect(() => {
+    if (filteredLessons.length === 0) return;
+    if (!selected || !filteredLessons.some((l) => l.id === selected.id)) {
+      selectLesson(filteredLessons[0]);
+    }
+  }, [gradeFilter, tierFilter, lessons]);
 
   const selectLesson = (lesson: LessonRecord) => {
     stopSpeaking();
@@ -208,10 +224,46 @@ export function ListeningLab({
           </div>
         </div>
 
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <GradeTierFilter
+            gradeFilter={gradeFilter}
+            tierFilter={tierFilter}
+            profileGrade={profile.grade}
+            onChangeGrade={(g) => {
+              setGradeFilter(g);
+              if (typeof g === "number") {
+                setFilterLevel(g <= 5 ? "cap1" : "cap2");
+              }
+            }}
+            onChangeTier={setTierFilter}
+          />
+          <button
+            type="button"
+            disabled={prewarming}
+            onClick={async () => {
+              const targetList = filterLessonsByGradeAndTier(lessons, gradeFilter, tierFilter);
+              const items = collectPrewarmItems(targetList, accent, 14);
+              if (items.length === 0) return;
+              setPrewarming(true);
+              setPrewarmStatus("Đang nạp sẵn giọng bản xứ...");
+              try {
+                await prefetchTtsBatch(items);
+                setPrewarmStatus(`Đã nạp sẵn ${items.length} câu bản xứ!`);
+              } finally {
+                setPrewarming(false);
+              }
+            }}
+            className="mt-3 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-bold text-sky-800 hover:bg-sky-100 cursor-pointer disabled:opacity-50"
+          >
+            ⚡ {prewarming ? "Đang nạp..." : prewarmStatus ?? "Nạp sẵn Audio Bản xứ"}
+          </button>
+        </div>
+
         {/* Lesson Tabs */}
         <div className="mt-4 flex flex-wrap gap-2">
-          {lessons.map((l) => {
+          {filterLessonsByGradeAndTier(lessons, gradeFilter, tierFilter).map((l) => {
             const done = progressMap[l.id];
+            const tm = getTierMeta(l.difficultyTier);
             return (
               <button
                 key={l.id}
@@ -229,8 +281,11 @@ export function ListeningLab({
                     </span>
                   )}
                 </div>
-                <div className="text-xs text-slate-500">
-                  {l.cefr} • {l.topic}
+                <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-slate-500">
+                  {l.grade && <span className="font-bold text-slate-700">Lớp {l.grade}</span>}
+                  <span>•</span>
+                  <span className={`rounded border px-1.5 py-0 text-[10px] font-bold ${tm.badgeCls}`}>{tm.labelVi}</span>
+                  <span>• {l.cefr}</span>
                 </div>
               </button>
             );
@@ -294,20 +349,35 @@ export function ListeningLab({
 
               <div className="flex gap-2 pt-1">
                 <button
-                  onClick={() => speakEnglish(content.script || "", accent, speed)}
+                  onClick={() =>
+                    void speakNativeDialogue(content.script || "", {
+                      accent,
+                      rate: speed,
+                      voicePreset: selected.voicePreset ?? undefined,
+                      onSpeakerChange: (sp) => setActiveSpeaker(sp),
+                    })
+                  }
                   className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-sky-600 py-2.5 text-sm font-bold text-white hover:bg-sky-700 cursor-pointer"
                 >
                   <Volume2 className="h-4 w-4" />
                   Nghe bài đọc
                 </button>
                 <button
-                  onClick={() => stopSpeaking()}
+                  onClick={() => {
+                    setActiveSpeaker(null);
+                    stopSpeaking();
+                  }}
                   className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-700 hover:bg-slate-100 cursor-pointer"
                   title="Dừng phát"
                 >
                   <Square className="h-4 w-4" />
                 </button>
               </div>
+              {activeSpeaker && (
+                <div className="rounded-lg bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-800">
+                  🔊 Giọng bản xứ đang nói: {activeSpeaker}
+                </div>
+              )}
             </div>
 
             <button

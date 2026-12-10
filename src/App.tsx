@@ -1,22 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
-import { CompetencyReportView } from "./components/CompetencyReportView";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { DashboardView, type ActiveTab } from "./components/DashboardView";
-import { GrammarLabView } from "./components/GrammarLabView";
-import { GuidedTutorView } from "./components/GuidedTutorView";
-import { LearningPathView } from "./components/LearningPathView";
-import { ListeningLab } from "./components/ListeningLab";
-import { MiniGamesHub } from "./components/MiniGamesHub";
-import { PlacementTestView } from "./components/PlacementTestView";
 import { ProfileModal } from "./components/ProfileModal";
-import { ReadingRoom } from "./components/ReadingRoom";
-import { RoleplayChat } from "./components/RoleplayChat";
-import { SettingsParentView } from "./components/SettingsParentView";
 import { Sidebar } from "./components/Sidebar";
-import { SpeakingStudio } from "./components/SpeakingStudio";
-import { VocabSrsView } from "./components/VocabSrsView";
-import { WritingCoach } from "./components/WritingCoach";
 import { api } from "./services/api";
-import { unlockMobileAudio } from "./services/audio";
+import { prefetchTtsBatch, unlockMobileAudio } from "./services/audio";
+import { collectPrewarmItems } from "./services/curriculum";
 import { LEVEL_THEMES } from "./theme";
 import type {
   AiSettingsPublic,
@@ -25,6 +13,46 @@ import type {
   SkillKind,
   StudentProfile,
 } from "./types";
+
+const CompetencyReportView = lazy(() =>
+  import("./components/CompetencyReportView").then((m) => ({ default: m.CompetencyReportView }))
+);
+const GrammarLabView = lazy(() =>
+  import("./components/GrammarLabView").then((m) => ({ default: m.GrammarLabView }))
+);
+const GuidedTutorView = lazy(() =>
+  import("./components/GuidedTutorView").then((m) => ({ default: m.GuidedTutorView }))
+);
+const LearningPathView = lazy(() =>
+  import("./components/LearningPathView").then((m) => ({ default: m.LearningPathView }))
+);
+const ListeningLab = lazy(() =>
+  import("./components/ListeningLab").then((m) => ({ default: m.ListeningLab }))
+);
+const MiniGamesHub = lazy(() =>
+  import("./components/MiniGamesHub").then((m) => ({ default: m.MiniGamesHub }))
+);
+const PlacementTestView = lazy(() =>
+  import("./components/PlacementTestView").then((m) => ({ default: m.PlacementTestView }))
+);
+const ReadingRoom = lazy(() =>
+  import("./components/ReadingRoom").then((m) => ({ default: m.ReadingRoom }))
+);
+const RoleplayChat = lazy(() =>
+  import("./components/RoleplayChat").then((m) => ({ default: m.RoleplayChat }))
+);
+const SettingsParentView = lazy(() =>
+  import("./components/SettingsParentView").then((m) => ({ default: m.SettingsParentView }))
+);
+const SpeakingStudio = lazy(() =>
+  import("./components/SpeakingStudio").then((m) => ({ default: m.SpeakingStudio }))
+);
+const VocabSrsView = lazy(() =>
+  import("./components/VocabSrsView").then((m) => ({ default: m.VocabSrsView }))
+);
+const WritingCoach = lazy(() =>
+  import("./components/WritingCoach").then((m) => ({ default: m.WritingCoach }))
+);
 
 const DEFAULT_SETTINGS: AiSettingsPublic = {
   provider: "offline",
@@ -125,8 +153,24 @@ export function App() {
   useEffect(() => {
     if (activeProfile) {
       refreshOverview(activeProfile.id);
+      // Idle background pre-warm of first 6 native audio lines for the student's current grade
+      const timer = window.setTimeout(() => {
+        void api
+          .listLessons(activeProfile.schoolLevel, "listening")
+          .then((ls) => {
+            const forGrade = ls.filter((l) => l.grade === activeProfile.grade);
+            const items = collectPrewarmItems(
+              forGrade.length > 0 ? forGrade : ls.slice(0, 2),
+              settings.defaultAccent,
+              6
+            );
+            if (items.length > 0) void prefetchTtsBatch(items);
+          })
+          .catch(() => {});
+      }, 2200);
+      return () => window.clearTimeout(timer);
     }
-  }, [activeProfile?.id, refreshOverview]);
+  }, [activeProfile?.id, activeProfile?.grade, activeProfile?.schoolLevel, refreshOverview, settings.defaultAccent]);
 
   const handleProfileUpdated = (updated: StudentProfile) => {
     setActiveProfile(updated);
@@ -184,6 +228,13 @@ export function App() {
 
       <main className="flex-1 overflow-y-auto p-3 pb-24 md:p-6 md:pb-6">
         <div className="mx-auto max-w-6xl">
+          <Suspense
+            fallback={
+              <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm font-semibold text-slate-500">
+                Đang tải phân hệ học tập...
+              </div>
+            }
+          >
           {activeTab === "dashboard" && (
             <DashboardView
               profile={activeProfile}
@@ -312,6 +363,7 @@ export function App() {
               onProfilesChanged={() => loadProfilesAndSettings()}
             />
           )}
+          </Suspense>
         </div>
       </main>
 

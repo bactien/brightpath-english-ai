@@ -428,4 +428,14 @@ export const api = {
     isTauriRuntime()
       ? invoke<GrammarExercise[]>("generate_custom_grammar_drill", { grade, focusTopic })
       : webStorageAdapter.generateCustomGrammarDrill(grade, focusTopic),
+
+  listGradeVocabPack: (grade: number) =>
+    isTauriRuntime()
+      ? invoke<AddVocabInput[]>("list_grade_vocab_pack", { grade })
+      : webStorageAdapter.listGradeVocabPack(grade),
+
+  seedGradeVocabToProfile: (profileId: string, grade: number) =>
+    isTauriRuntime()
+      ? invoke<VocabCard[]>("seed_grade_vocab_to_profile", { profileId, grade })
+      : webStorageAdapter.seedGradeVocabToProfile(profileId, grade),
 };

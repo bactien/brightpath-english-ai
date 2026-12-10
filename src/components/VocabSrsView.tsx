@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Keyboard, Layers, ListChecks, Plus, RotateCw, Trash2, Volume2, XCircle } from "lucide-react";
 import { api } from "../services/api";
 import { speakEnglish, speakText } from "../services/audio";
+import { filterVocabByGradeAndTier, getTierMeta, type GradeFilter, type TierFilter } from "../services/curriculum";
 import { buildSrsQuizOptions, checkSpellingAnswer } from "../services/srsQuiz";
 import { LEVEL_THEMES } from "../theme";
 import type { StudentProfile, VocabCard } from "../types";
+import { GradeTierFilter } from "./GradeTierFilter";
 
 interface VocabSrsViewProps {
   profile: StudentProfile;
@@ -35,6 +37,10 @@ export function VocabSrsView({
   const [exampleEn, setExampleEn] = useState("");
   const [exampleVi, setExampleVi] = useState("");
   const [showAdd, setShowAdd] = useState(false);
+  const [gradeFilter, setGradeFilter] = useState<GradeFilter>("all");
+  const [tierFilter, setTierFilter] = useState<TierFilter>("all");
+  const [importMsg, setImportMsg] = useState<string | null>(null);
+  const [importingPack, setImportingPack] = useState(false);
 
   const refresh = async () => {
     const [all, due] = await Promise.all([
@@ -53,11 +59,37 @@ export function VocabSrsView({
     setSpellingResult(null);
   }, [profile.id]);
 
-  const activeCard = dueCards[0];
+  const filteredDueCards = useMemo(
+    () => filterVocabByGradeAndTier(dueCards, gradeFilter, tierFilter),
+    [dueCards, gradeFilter, tierFilter]
+  );
+  const filteredAllCards = useMemo(
+    () => filterVocabByGradeAndTier(cards, gradeFilter, tierFilter),
+    [cards, gradeFilter, tierFilter]
+  );
+  const activeCard = filteredDueCards[0] ?? dueCards[0];
   const quizOptions = useMemo(
     () => (activeCard ? buildSrsQuizOptions(activeCard, cards, 4) : []),
     [activeCard?.id, cards.length]
   );
+
+  const targetPackGrade =
+    typeof gradeFilter === "number"
+      ? gradeFilter
+      : Math.min(9, Math.max(1, profile.grade || 1));
+
+  const handleImportGradePack = async () => {
+    setImportingPack(true);
+    setImportMsg(null);
+    try {
+      const added = await api.seedGradeVocabToProfile(profile.id, targetPackGrade);
+      await refresh();
+      setGradeFilter(targetPackGrade);
+      setImportMsg(`Đã nạp ${added.length} từ vựng Lớp ${targetPackGrade} (Cơ bản → Nâng cao) vào SRS!`);
+    } finally {
+      setImportingPack(false);
+    }
+  };
 
   const handleRate = async (score: number) => {
     if (!activeCard) return;
@@ -128,18 +160,39 @@ export function VocabSrsView({
             </h2>
             <p className="text-sm text-slate-600">
               Ôn tập ngắt quãng với 3 chế độ tương tác. Đang có{" "}
-              <strong className="text-sky-700">{dueCards.length} thẻ cần ôn</strong> trên tổng{" "}
-              <strong>{cards.length} từ</strong>.
+              <strong className="text-sky-700">{filteredDueCards.length} thẻ cần ôn</strong> trên tổng{" "}
+              <strong>{filteredAllCards.length} từ đang lọc</strong> ({cards.length} tổng cộng).
             </p>
           </div>
-          <button
-            onClick={() => setShowAdd((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-xl ${theme.accentBg} ${theme.accentBgHover} px-4 py-2.5 text-sm font-bold text-white cursor-pointer`}
-          >
-            <Plus className="h-4 w-4" />
-            Thêm từ mới
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={importingPack}
+              onClick={handleImportGradePack}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 cursor-pointer disabled:opacity-50"
+            >
+              📥 {importingPack ? "Đang nạp..." : `Nạp bộ từ Lớp ${targetPackGrade}`}
+            </button>
+            <button
+              onClick={() => setShowAdd((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-xl ${theme.accentBg} ${theme.accentBgHover} px-4 py-2.5 text-sm font-bold text-white cursor-pointer`}
+            >
+              <Plus className="h-4 w-4" />
+              Thêm từ mới
+            </button>
+          </div>
         </div>
+        {importMsg && (
+          <p className="mt-2 text-xs font-bold text-emerald-700">{importMsg}</p>
+        )}
+
+        <GradeTierFilter
+          gradeFilter={gradeFilter}
+          tierFilter={tierFilter}
+          profileGrade={profile.grade}
+          onChangeGrade={setGradeFilter}
+          onChangeTier={setTierFilter}
+        />
 
         {/* 3 Review Modes */}
         <div className="mt-4 flex flex-wrap gap-2">
@@ -229,8 +282,13 @@ export function VocabSrsView({
       <div className={`border border-slate-200 bg-white p-5 sm:p-6 shadow-sm ${theme.cardRadius}`}>
         {activeCard ? (
           <div className="mx-auto max-w-xl space-y-5 text-center">
-            <div className="text-xs font-bold uppercase text-slate-400">
-              Còn {dueCards.length} thẻ đến hạn ôn • Lần lặp #{activeCard.repetitions}
+            <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-bold uppercase text-slate-400">
+              <span>Còn {filteredDueCards.length} thẻ đến hạn ôn • Lần lặp #{activeCard.repetitions}</span>
+              {activeCard.grade && (
+                <span className={`rounded border px-2 py-0.5 text-[10px] ${getTierMeta(activeCard.difficultyTier).badgeCls}`}>
+                  Lớp {activeCard.grade} • {getTierMeta(activeCard.difficultyTier).labelVi}
+                </span>
+              )}
             </div>
 
             {mode === "flashcard" && (

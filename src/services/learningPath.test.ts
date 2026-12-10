@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildUnitCheckpointQuestions, computeLearningPath } from "./learningPath";
+import {
+  buildUnitCheckpointQuestions,
+  computeGradeLearningPath,
+  computeLearningPath,
+} from "./learningPath";
 import { buildParentReportHtml } from "./reportExport";
 import type { CompetencyReport, LessonRecord } from "../types";
 
@@ -81,6 +85,35 @@ describe("learningPath", () => {
     const qs = buildUnitCheckpointQuestions(richLessons);
     expect(qs.length).toBeGreaterThanOrEqual(2);
     expect(qs[0].correctIndex).toBe(1);
+  });
+
+  it("groups Grade 1-9 lessons into 3 progressive tiers (Basic -> Intermediate -> Advanced)", () => {
+    const g5Lessons: LessonRecord[] = [
+      { ...mockLesson("gr5-listen-basic", "listening"), grade: 5, difficultyTier: "basic" },
+      { ...mockLesson("gr5-speak-basic", "speaking"), grade: 5, difficultyTier: "basic" },
+      { ...mockLesson("gr5-read-int", "reading"), grade: 5, difficultyTier: "intermediate" },
+      { ...mockLesson("gr5-roleplay-int", "roleplay"), grade: 5, difficultyTier: "intermediate" },
+      { ...mockLesson("gr5-write-adv", "writing"), grade: 5, difficultyTier: "advanced" },
+      { ...mockLesson("gr4-listen-basic", "listening"), grade: 4, difficultyTier: "basic" },
+    ];
+
+    const units = computeGradeLearningPath(5, g5Lessons, [], false);
+    expect(units.length).toBe(3);
+    expect(units[0].id).toBe("grade-5-basic");
+    expect(units[0].steps.length).toBe(2);
+    expect(units[0].unlocked).toBe(true);
+    expect(units[1].unlocked).toBe(false);
+    expect(units[2].id).toBe("grade-5-advanced");
+
+    const progressed = computeGradeLearningPath(
+      5,
+      g5Lessons,
+      [{ lessonId: "gr5-speak-basic", attempts: 1, bestScore: 95, lastCompletedAt: "2026-12-10" }],
+      false
+    );
+    expect(progressed[0].progressPercent).toBe(50);
+    expect(progressed[1].unlocked).toBe(true);
+    expect(progressed[2].unlocked).toBe(false);
   });
 });
 

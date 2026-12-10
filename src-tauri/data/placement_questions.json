@@ -1,0 +1,242 @@
+[
+  {
+    "correctIndex": 1,
+    "explanationVi": "'Banana' nghĩa là quả chuối.",
+    "id": "pt-1",
+    "options": [
+      "A ruler",
+      "A banana",
+      "A notebook",
+      "A bicycle"
+    ],
+    "orderIndex": 1,
+    "promptEn": "Look at the picture clue: 'It is yellow, sweet, and monkeys love eating it.' What is it?",
+    "promptVi": "Vật gì màu vàng, vị ngọt và các chú khỉ rất thích ăn?",
+    "skillTag": "vocabulary",
+    "targetLevel": "cap1"
+  },
+  {
+    "correctIndex": 2,
+    "explanationVi": "Chủ ngữ số ít 'She' đi với 'has'.",
+    "id": "pt-2",
+    "options": [
+      "have",
+      "having",
+      "has",
+      "are"
+    ],
+    "orderIndex": 2,
+    "promptEn": "She ______ two cute cats at home.",
+    "promptVi": "Chọn từ đúng điền vào chỗ trống:",
+    "skillTag": "grammar",
+    "targetLevel": "cap1"
+  },
+  {
+    "correctIndex": 1,
+    "explanationVi": "'You're welcome!' nghĩa là 'Không có chi đâu!'.",
+    "id": "pt-3",
+    "options": [
+      "See you yesterday!",
+      "You're welcome!",
+      "I am ten!",
+      "Open the door!"
+    ],
+    "orderIndex": 3,
+    "promptEn": "A: 'Thank you for helping me!' — B: '______'",
+    "promptVi": "Cách đáp lại lịch sự khi có người cảm ơn bạn:",
+    "skillTag": "communication",
+    "targetLevel": "cap1"
+  },
+  {
+    "correctIndex": 1,
+    "explanationVi": "Trời mưa cần mặc áo mưa ('raincoat') và đi ủng ('boots').",
+    "id": "pt-4",
+    "options": [
+      "Sunglasses",
+      "A raincoat and boots",
+      "Swimsuit",
+      "Shorts only"
+    ],
+    "orderIndex": 4,
+    "promptEn": "It is raining outside today. What should Tom put on before walking to school?",
+    "promptVi": "Hôm nay trời đang mưa bên ngoài. Tom nên mặc gì trước khi đi bộ tới trường?",
+    "skillTag": "reading",
+    "targetLevel": "cap1"
+  },
+  {
+    "correctIndex": 1,
+    "explanationVi": "Đèn đỏ phải dừng lại ('stop').",
+    "id": "pt-5",
+    "options": [
+      "fly",
+      "stop",
+      "sing",
+      "swim"
+    ],
+    "orderIndex": 5,
+    "promptEn": "When the traffic light turns red, every car and motorbike must ______.",
+    "promptVi": "Khi đèn giao thông chuyển đỏ, ô tô và xe máy phải làm gì?",
+    "skillTag": "vocabulary",
+    "targetLevel": "cap1"
+  },
+  {
+    "correctIndex": 2,
+    "explanationVi": "Hành động đang diễn ra trong quá khứ ('was doing') thì có hành động khác xen vào ('called').",
+    "id": "pt-6",
+    "options": [
+      "do",
+      "did",
+      "was doing",
+      "have done"
+    ],
+    "orderIndex": 6,
+    "promptEn": "While I ______ my homework last night, my friend called me.",
+    "promptVi": "Chọn thì quá khứ phù hợp:",
+    "skillTag": "grammar",
+    "targetLevel": "cap2"
+  },
+  {
+    "correctIndex": 0,
+    "explanationVi": "'Recycle' nghĩa là tái chế.",
+    "id": "pt-7",
+    "options": [
+      "recycle",
+      "pollute",
+      "waste",
+      "destroy"
+    ],
+    "orderIndex": 7,
+    "promptEn": "To protect the environment, we should ______ plastic bottles instead of throwing them away.",
+    "promptVi": "Chọn động từ phù hợp với ngữ cảnh bảo vệ môi trường:",
+    "skillTag": "vocabulary",
+    "targetLevel": "cap2"
+  },
+  {
+    "correctIndex": 1,
+    "explanationVi": "'Although' (mặc dù) tương đương với 'despite' (bất chấp thời tiết rất lạnh).",
+    "id": "pt-8",
+    "options": [
+      "They left early because it was cold.",
+      "They stayed despite the very cold weather.",
+      "The weather was hot at noon.",
+      "Nobody came to volunteer."
+    ],
+    "orderIndex": 8,
+    "promptEn": "Although the weather was freezing, the volunteers stayed until noon. This means:",
+    "promptVi": "Câu nào đồng nghĩa với câu trên?",
+    "skillTag": "reading",
+    "targetLevel": "cap2"
+  },
+  {
+    "correctIndex": 0,
+    "explanationVi": "'how to get to + địa điểm' là mẫu câu hỏi đường chuẩn và tự nhiên nhất.",
+    "id": "pt-9",
+    "options": [
+      "get to",
+      "arrive on",
+      "walk into for",
+      "listen at"
+    ],
+    "orderIndex": 9,
+    "promptEn": "Excuse me, could you tell me how to ______ the History Museum?",
+    "promptVi": "Cụm từ tự nhiên nhất để hỏi đường đến Bảo tàng Lịch sử:",
+    "skillTag": "communication",
+    "targetLevel": "cap2"
+  },
+  {
+    "correctIndex": 1,
+    "explanationVi": "Câu điều kiện loại 1 (có thật ở hiện tại/tương lai): If + S + V(hiện tại), S + will + V.",
+    "id": "pt-10",
+    "options": [
+      "became",
+      "will be",
+      "would had",
+      "was"
+    ],
+    "orderIndex": 10,
+    "promptEn": "If we plant more trees around school, the air ______ much fresher.",
+    "promptVi": "Hoàn thành câu điều kiện loại 1:",
+    "skillTag": "grammar",
+    "targetLevel": "cap2"
+  },
+  {
+    "correctIndex": 1,
+    "explanationVi": "'Mitigate' nghĩa là giảm nhẹ tác động xấu (giảm nhiệt mùa hè).",
+    "id": "pt-11",
+    "options": [
+      "exaggerate",
+      "mitigate",
+      "prohibit",
+      "neglect"
+    ],
+    "orderIndex": 11,
+    "promptEn": "Urban planners planted rooftop gardens to ______ the extreme summer heat.",
+    "promptVi": "Chọn từ vựng học thuật phù hợp nhất:",
+    "skillTag": "vocabulary",
+    "targetLevel": "cap3"
+  },
+  {
+    "correctIndex": 2,
+    "explanationVi": "Kết quả ở hiện tại ('today') nên mệnh đề chính dùng điều kiện loại 2: 'would be'.",
+    "id": "pt-12",
+    "options": [
+      "will be",
+      "would have been",
+      "would be",
+      "is"
+    ],
+    "orderIndex": 12,
+    "promptEn": "Had we invested in renewable energy earlier, air pollution ______ significantly lower today.",
+    "promptVi": "Đảo ngữ câu điều kiện hỗn hợp loại 3–2:",
+    "skillTag": "grammar",
+    "targetLevel": "cap3"
+  },
+  {
+    "correctIndex": 2,
+    "explanationVi": "'Nevertheless,' (Tuy nhiên / Dẫu vậy) dùng để chuyển sang lập luận tương phản.",
+    "id": "pt-13",
+    "options": [
+      "Furthermore,",
+      "Consequently,",
+      "Nevertheless,",
+      "Similarly,"
+    ],
+    "orderIndex": 13,
+    "promptEn": "Which transition best introduces a contrasting academic argument?",
+    "promptVi": "Từ nối nào phù hợp để mở đầu ý tương phản trong bài luận?",
+    "skillTag": "writing",
+    "targetLevel": "cap3"
+  },
+  {
+    "correctIndex": 1,
+    "explanationVi": "'Indispensable' nghĩa là không thể thiếu / cực kỳ thiết yếu, gần nghĩa nhất với 'irreplaceable'.",
+    "id": "pt-14",
+    "options": [
+      "optional",
+      "irreplaceable",
+      "outdated",
+      "repetitive"
+    ],
+    "orderIndex": 14,
+    "promptEn": "While automation handles repetitive coding, human empathy remains indispensable. The word 'indispensable' is closest in meaning to:",
+    "promptVi": "Từ 'indispensable' trong ngữ cảnh trên gần nghĩa nhất với từ nào?",
+    "skillTag": "reading",
+    "targetLevel": "cap3"
+  },
+  {
+    "correctIndex": 0,
+    "explanationVi": "'Repairability' nghĩa là khả năng dễ sửa chữa và thay thế linh kiện.",
+    "id": "pt-15",
+    "options": [
+      "repairability",
+      "congestion",
+      "isolation",
+      "assimilation"
+    ],
+    "orderIndex": 15,
+    "promptEn": "Modular electronics boost ______, making it easy to swap worn batteries instead of discarding whole devices.",
+    "promptVi": "Chọn danh từ học thuật phù hợp trong kinh tế tuần hoàn:",
+    "skillTag": "vocabulary",
+    "targetLevel": "cap3"
+  }
+]

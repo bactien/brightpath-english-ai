@@ -147,9 +147,9 @@ const SKILLS = [
   },
   {
     icon: Volume2,
-    title: "Dual-Engine TTS: Bản Xứ + VieNeu 48kHz",
+    title: "Dual-Engine TTS: Bản Xứ Đa Giọng + VieNeu 48kHz",
     color: "bg-teal-600",
-    desc: "12+ giọng Tiếng Anh bản xứ Neural (Anh-Mỹ/Anh-Anh/Anh-Úc) tự động miễn phí + 25 giọng VieNeu-TTS 48kHz tự khởi chạy, kèm Cache 2 lớp & Prefetch 0ms đổi tốc độ 0.75x.",
+    desc: "12+ giọng Tiếng Anh bản xứ Neural (Anh-Mỹ/Anh-Anh/Anh-Úc) luân phiên đa nhân vật trong bài Nghe & Đọc, tự động nạp sẵn Cache 2 lớp 0ms đổi tốc độ 0.75x + 25 giọng VieNeu-TTS 48kHz.",
   },
   {
     icon: Headphones,
@@ -190,7 +190,7 @@ const AI_PROVIDERS = [
     badgeCls: "bg-emerald-100 text-emerald-800",
     cost: "0 đ (Không cần API Key)",
     voice: "VieNeu-TTS 48kHz (25 giọng) hoặc Web Speech TTS + Phân tích ngữ âm cục bộ",
-    bestFor: "Cài xong học ngay 144 bài học mẫu, 3 Mini-Games, lộ trình 6 chặng, đánh giá năng lực & hội thoại đa lượt.",
+    bestFor: "Cài xong học ngay 198 bài học mẫu (54 bài Lớp 1–9), 46 chuyên đề Ngữ pháp, 12 đề Benchmark, 3 Mini-Games & lộ trình 3 tầng.",
   },
   {
     name: "Google Gemini",
@@ -221,7 +221,7 @@ const AI_PROVIDERS = [
 const FAQS = [
   {
     q: "Phần mềm có hoạt động khi không có Internet hoặc chưa có API Key không?",
-    a: "Có. BrightPath English AI v1.7.0 tích hợp sẵn 144 bài học chuẩn K-12, 46 chuyên đề & bộ đề Ôn thi Ngữ pháp Lớp 1 → Lớp 9 (319 câu hỏi + đề chuyển cấp Lớp 5→6 & thi thử vào Lớp 10), 15 lộ trình Gia sư Giọng nói 1-kèm-1 (tùy chọn giọng hướng dẫn 100% Tiếng Anh hoặc Song ngữ), Dual-Engine TTS (12+ giọng bản xứ + VieNeu-TTS 48kHz & Cache 2 lớp 0ms), 3 Mini-Games & Sổ tay Lỗi → SRS — chạy mượt trên cả Windows Desktop và Mobile Web / PWA (/app/).",
+    a: "Có. BrightPath English AI v2.0.0 tích hợp sẵn 198 bài học phân tầng Cơ bản → Vận dụng → Nâng cao từ Lớp 1 → Lớp 12 (54 bài chuyên sâu Lớp 1–9 + 135 thẻ từ vựng riêng theo lớp), 46 chuyên đề & bộ đề Ôn thi Ngữ pháp Lớp 1 → Lớp 9 (319 câu hỏi + đề chuyển cấp Lớp 5→6 & thi thử vào Lớp 10), 12 đề Kiểm tra Đánh giá Năng lực (gồm 9 đề chuẩn Lớp 1–9), 15 lộ trình Gia sư Giọng nói 1-kèm-1, Hội thoại Đa Giọng Bản Xứ & VieNeu-TTS 48kHz — chạy mượt trên cả Windows Desktop và Mobile Web / PWA (/app/).",
   },
   {
     q: "Dữ liệu học tập và API Key của gia đình có an toàn không?",

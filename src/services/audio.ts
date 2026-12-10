@@ -559,6 +559,201 @@ export async function speakEnglish(
   return speakText(text, { lang: "en", accent, rate, voiceRole });
 }
 
+export interface NativeDialogueLine {
+  speaker: string | null;
+  text: string;
+  voicePreset: string;
+  accent: "en-US" | "en-GB";
+}
+
+const MALE_SPEAKER_HINTS = [
+  "tom", "nam", "minh", "hung", "phong", "ryan", "guy", "ben", "alex",
+  "david", "john", "mr.", "dad", "father", "brother", "grandpa", "uncle",
+  "peter", "nick", "tony", "leo", "william", "andrew",
+];
+
+function pickDialogueNativeVoice(
+  speaker: string | null,
+  defaultAccent: "en-US" | "en-GB",
+  speakerIndex: number
+): { voicePreset: string; accent: "en-US" | "en-GB" } {
+  if (!speaker) {
+    return {
+      voicePreset: defaultAccent === "en-GB" ? "en-GB-SoniaNeural" : "en-US-AriaNeural",
+      accent: defaultAccent,
+    };
+  }
+  const lower = speaker.trim().toLowerCase();
+  const isMale = MALE_SPEAKER_HINTS.some(
+    (h) => lower === h || lower.startsWith(`${h} `) || lower.includes(` ${h}`)
+  );
+  if (isMale) {
+    if (defaultAccent === "en-GB") {
+      const voices = ["en-GB-RyanNeural", "en-US-GuyNeural", "en-AU-WilliamNeural"];
+      const picked = voices[speakerIndex % voices.length];
+      return { voicePreset: picked, accent: picked.startsWith("en-GB") ? "en-GB" : "en-US" };
+    }
+    const voices = ["en-US-GuyNeural", "en-GB-RyanNeural", "en-US-AndrewMultilingualNeural"];
+    const picked = voices[speakerIndex % voices.length];
+    return { voicePreset: picked, accent: picked.startsWith("en-GB") ? "en-GB" : "en-US" };
+  }
+  if (defaultAccent === "en-GB") {
+    const voices = ["en-GB-SoniaNeural", "en-US-AriaNeural", "en-AU-NatashaNeural"];
+    const picked = voices[speakerIndex % voices.length];
+    return { voicePreset: picked, accent: picked.startsWith("en-GB") ? "en-GB" : "en-US" };
+  }
+  const voices = ["en-US-AriaNeural", "en-GB-SoniaNeural", "en-AU-NatashaNeural"];
+  const picked = voices[speakerIndex % voices.length];
+  return { voicePreset: picked, accent: picked.startsWith("en-GB") ? "en-GB" : "en-US" };
+}
+
+/**
+ * Splits a lesson script into dialogue turns when formatted with speaker labels (`Emma: ...`, `Tom: ...`),
+ * assigning distinct native Edge Neural voices across speakers; returns a single narrative turn otherwise.
+ */
+export function parseNativeDialogueLines(
+  rawScript: string,
+  defaultAccent: "en-US" | "en-GB" = "en-US",
+  fallbackVoicePreset?: string
+): NativeDialogueLine[] {
+  const rawLines = rawScript
+    .split(/\r?\n+/)
+    .map((l) => stripEmotionTags(l).trim())
+    .filter(Boolean);
+  if (rawLines.length === 0) return [];
+  const cleaned = rawLines.join(" ");
+
+  const speakerRe = /^([A-Z][A-Za-zÀ-ỹ.\s]{1,22}):\s+(.+)$/;
+  const speakerIndices = new Map<string, number>();
+  const parsed: NativeDialogueLine[] = [];
+  let hasAnySpeaker = false;
+
+  for (const line of rawLines) {
+    const m = line.match(speakerRe);
+    if (m) {
+      hasAnySpeaker = true;
+      const speaker = m[1].trim();
+      const text = m[2].trim();
+      if (!speakerIndices.has(speaker)) {
+        speakerIndices.set(speaker, speakerIndices.size);
+      }
+      const idx = speakerIndices.get(speaker) ?? 0;
+      const picked = pickDialogueNativeVoice(speaker, defaultAccent, idx);
+      parsed.push({
+        speaker,
+        text,
+        voicePreset: picked.voicePreset,
+        accent: picked.accent,
+      });
+    } else {
+      parsed.push({
+        speaker: null,
+        text: line,
+        voicePreset:
+          fallbackVoicePreset ??
+          (defaultAccent === "en-GB" ? "en-GB-SoniaNeural" : "en-US-AriaNeural"),
+        accent: defaultAccent,
+      });
+    }
+  }
+
+  if (!hasAnySpeaker) {
+    return [
+      {
+        speaker: null,
+        text: cleaned.replace(/\r?\n+/g, " "),
+        voicePreset:
+          fallbackVoicePreset ??
+          (defaultAccent === "en-GB" ? "en-GB-SoniaNeural" : "en-US-AriaNeural"),
+        accent: defaultAccent,
+      },
+    ];
+  }
+
+  return parsed.filter((l) => l.text.length > 0);
+}
+
+/**
+ * Speaks a lesson passage or multi-speaker dialogue sequentially using native voice presets
+ * with lookahead prefetch and immediate cancellation via stopSpeaking().
+ */
+export async function speakNativeDialogue(
+  script: string,
+  options: {
+    accent?: "en-US" | "en-GB";
+    rate?: number;
+    voicePreset?: string;
+    onSpeakerChange?: (speaker: string | null, index: number) => void;
+  } = {},
+  customSpeaker?: (line: NativeDialogueLine) => Promise<void>
+): Promise<{ playedCount: number; cancelled: boolean; speakerCount: number }> {
+  const defaultAccent = options.accent ?? "en-US";
+  const rate = options.rate ?? 1.0;
+  const lines = parseNativeDialogueLines(script, defaultAccent, options.voicePreset);
+  const speakerCount = new Set(lines.map((l) => l.speaker).filter(Boolean)).size;
+
+  if (lines.length === 0) {
+    options.onSpeakerChange?.(null, -1);
+    return { playedCount: 0, cancelled: false, speakerCount: 0 };
+  }
+
+  stopSpeaking();
+  const token = ++playbackToken;
+  let playedCount = 0;
+  notifySpeaking(true);
+
+  const startPrefetch = (line: NativeDialogueLine | undefined): Promise<PrefetchedPayload> | undefined => {
+    if (!line || token !== playbackToken || customSpeaker) return undefined;
+    return fetchOrGetCachedTts(line.text, {
+      lang: "en",
+      accent: line.accent,
+      rate: 1.0,
+      voiceRole: line.voicePreset,
+    });
+  };
+
+  try {
+    let nextPrefetch = startPrefetch(lines[0]);
+    for (let i = 0; i < lines.length; i++) {
+      if (token !== playbackToken) {
+        return { playedCount, cancelled: true, speakerCount };
+      }
+      const line = lines[i];
+      options.onSpeakerChange?.(line.speaker, i);
+      const currentPrefetch = nextPrefetch;
+      nextPrefetch = i + 1 < lines.length ? startPrefetch(lines[i + 1]) : undefined;
+
+      if (customSpeaker) {
+        await customSpeaker(line);
+      } else {
+        await playSingleSegment(
+          line.text,
+          {
+            lang: "en",
+            accent: line.accent,
+            rate,
+            voiceRole: line.voicePreset,
+          },
+          token,
+          false,
+          currentPrefetch
+        );
+      }
+
+      if (token !== playbackToken) {
+        return { playedCount, cancelled: true, speakerCount };
+      }
+      playedCount += 1;
+    }
+    return { playedCount, cancelled: false, speakerCount };
+  } finally {
+    options.onSpeakerChange?.(null, -1);
+    if (token === playbackToken) {
+      notifySpeaking(false);
+    }
+  }
+}
+
 /** Computes normalized 0..100 RMS energy level from PCM audio samples. */
 export function computeRmsLevel(samples: Float32Array): number {
   if (samples.length === 0) return 0;

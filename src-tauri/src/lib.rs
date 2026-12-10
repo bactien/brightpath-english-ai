@@ -1,5 +1,6 @@
 pub mod ai;
 pub mod commands;
+pub mod curriculum;
 pub mod db;
 pub mod grammar;
 pub mod guided_tutor;
@@ -115,6 +116,8 @@ pub fn run() {
             commands::list_grammar_progress,
             commands::explain_grammar_mistake,
             commands::generate_custom_grammar_drill,
+            commands::list_grade_vocab_pack,
+            commands::seed_grade_vocab_to_profile,
         ])
         .build(tauri::generate_context!())
         .expect("Lỗi khi khởi tạo BrightPath English AI");

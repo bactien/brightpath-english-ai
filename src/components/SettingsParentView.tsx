@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   CheckCircle2,
+  Copy,
   Cpu,
   Download,
   Lock,
@@ -15,6 +16,7 @@ import {
   Wifi,
 } from "lucide-react";
 import { api } from "../services/api";
+import { isTauriRuntime } from "../services/platform";
 import { clearClientAudioCache, speakBilingualSequence, speakText } from "../services/audio";
 import { LEVEL_THEMES } from "../theme";
 import type {
@@ -103,6 +105,27 @@ export function SettingsParentView({
   const [statusMsg, setStatusMsg] = useState<{ ok: boolean; text: string } | null>(
     null
   );
+  const [syncCodeInput, setSyncCodeInput] = useState("");
+  const [syncCopied, setSyncCopied] = useState(false);
+
+  const encodeUtf8Base64 = (text: string): string => {
+    const bytes = new TextEncoder().encode(text);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    return `BP2:${btoa(bin)}`;
+  };
+
+  const decodeUtf8Base64 = (code: string): string => {
+    const trimmed = code.trim();
+    if (trimmed.startsWith("{")) return trimmed;
+    const raw = trimmed.startsWith("BP2:") ? trimmed.slice(4) : trimmed;
+    const bin = atob(raw);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  };
 
   useEffect(() => {
     setUnlocked(!settings.hasParentPin);
@@ -628,7 +651,7 @@ export function SettingsParentView({
           <div>
             <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
               <Volume2 className="h-5 w-5 text-emerald-600" />
-              Động cơ Giọng đọc Kép (Dual-Engine TTS Studio • v1.6)
+              Động cơ Giọng đọc Kép (Dual-Engine TTS Studio • v2.0)
             </h3>
             <p className="text-xs text-slate-600 mt-0.5">
               Tách biệt 2 động cơ: Giọng Tiếng Anh Bản Xứ Neural (Mỹ/Anh/Úc) + Giọng Tiếng Việt VieNeu-TTS 48kHz, kèm bộ nhớ đệm 2 lớp giúp đổi tốc độ 0.75x trong 0ms.
@@ -935,15 +958,38 @@ export function SettingsParentView({
         </div>
       </div>
 
-      {/* Sync / Export-Import Profile JSON */}
-      <div className={`border border-slate-200 bg-white p-5 shadow-sm space-y-3 ${theme.cardRadius}`}>
-        <h3 className="text-base font-bold text-slate-900">
-          Sao lưu & Đồng bộ Tiến độ (Desktop ↔ Mobile JSON)
-        </h3>
-        <p className="text-xs text-slate-600">
-          Xuất toàn bộ XP, thẻ từ vựng SRS, lịch sử bài làm và bài viết của{" "}
-          <strong>{profile.name}</strong> ra tệp JSON để chuyển mượt giữa máy tính Windows và điện thoại Mobile PWA.
-        </p>
+      {/* Sync / Export-Import Profile JSON & Base64 Sync Code */}
+      <div className={`border border-slate-200 bg-white p-5 shadow-sm space-y-4 ${theme.cardRadius}`}>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 className="text-base font-bold text-slate-900">
+              Sao lưu, Đồng bộ Tiến độ (Desktop ↔ Mobile) & Bảo mật
+            </h3>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Xuất toàn bộ XP, thẻ từ vựng SRS, lịch sử bài làm và bài viết của{" "}
+              <strong>{profile.name}</strong> ra tệp JSON hoặc <strong>Mã đồng bộ nhanh (Sync Code)</strong> để dán qua Zalo/Ghi chú giữa máy tính và điện thoại.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800">
+            <Shield className="h-3.5 w-3.5" />
+            {isTauriRuntime()
+              ? "Desktop SQLite • PIN SHA-256 + CSP"
+              : "Mobile PWA • Lưu cục bộ an toàn"}
+          </span>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700 leading-relaxed">
+          {isTauriRuntime() ? (
+            <span>
+              <strong>Bảo mật Desktop:</strong> Toàn bộ dữ liệu học sinh lưu cục bộ trong SQLite có chỉ mục tối ưu; Mã PIN phụ huynh được băm <code>SHA-256 + salt</code>; API Key nằm hoàn toàn tại Rust backend và không lộ ra giao diện WebView.
+            </span>
+          ) : (
+            <span>
+              <strong>Lưu ý Mobile PWA:</strong> Dữ liệu đang lưu tại <code>localStorage</code> của trình duyệt trên thiết bị này. Phụ huynh nên xuất tệp JSON hoặc sao chép Mã đồng bộ định kỳ để tránh mất dữ liệu khi dọn bộ nhớ trình duyệt.
+            </span>
+          )}
+        </div>
+
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
@@ -974,6 +1020,29 @@ export function SettingsParentView({
             Xuất file tiến độ (.json)
           </button>
 
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                const bundle = await api.exportProfileBundle(profile.id);
+                const code = encodeUtf8Base64(JSON.stringify(bundle));
+                await navigator.clipboard.writeText(code);
+                setSyncCopied(true);
+                window.setTimeout(() => setSyncCopied(false), 3000);
+                setStatusMsg({
+                  ok: true,
+                  text: `Đã sao chép Mã đồng bộ (${Math.round(code.length / 1024) || 1} KB)! Dán mã này sang thiết bị khác để khôi phục.`,
+                });
+              } catch (e) {
+                setStatusMsg({ ok: false, text: `Không sao chép được mã đồng bộ: ${String(e)}` });
+              }
+            }}
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-bold text-indigo-800 hover:bg-indigo-100 cursor-pointer"
+          >
+            <Copy className="h-4 w-4" />
+            {syncCopied ? "Đã sao chép Mã đồng bộ!" : "Sao chép Mã đồng bộ (Sync Code)"}
+          </button>
+
           <label className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">
             <Upload className="h-4 w-4 text-emerald-600" />
             <span>Nhập file tiến độ (.json)</span>
@@ -999,6 +1068,38 @@ export function SettingsParentView({
               }}
             />
           </label>
+        </div>
+
+        {/* Paste Sync Code Box */}
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            type="text"
+            value={syncCodeInput}
+            onChange={(e) => setSyncCodeInput(e.target.value)}
+            placeholder="Dán Mã đồng bộ BP2:... từ máy tính hoặc điện thoại khác vào đây"
+            className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono"
+          />
+          <button
+            type="button"
+            disabled={!syncCodeInput.trim()}
+            onClick={async () => {
+              try {
+                const jsonText = decodeUtf8Base64(syncCodeInput);
+                const imported = await api.importProfileBundle(jsonText);
+                setSyncCodeInput("");
+                onProfilesChanged();
+                setStatusMsg({
+                  ok: true,
+                  text: `Đã nhập Mã đồng bộ thành công cho hồ sơ "${imported.name}" (${imported.xp} XP)!`,
+                });
+              } catch (err) {
+                setStatusMsg({ ok: false, text: `Mã đồng bộ không hợp lệ: ${String(err)}` });
+              }
+            }}
+            className="shrink-0 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+          >
+            Nhập từ Mã đồng bộ
+          </button>
         </div>
       </div>
 

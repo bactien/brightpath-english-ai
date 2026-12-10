@@ -10,7 +10,8 @@ import {
   Volume2,
 } from "lucide-react";
 import { api } from "../services/api";
-import { speakEnglish, speakText } from "../services/audio";
+import { speakEnglish, speakNativeDialogue, speakText } from "../services/audio";
+import { filterLessonsByGradeAndTier, getTierMeta, type GradeFilter, type TierFilter } from "../services/curriculum";
 import { playCelebrationChime, playTryAgainTone } from "../services/sfx";
 import { LEVEL_THEMES } from "../theme";
 import type {
@@ -20,6 +21,7 @@ import type {
   SchoolLevel,
   StudentProfile,
 } from "../types";
+import { GradeTierFilter } from "./GradeTierFilter";
 
 interface ReadingQuestion {
   question: string;
@@ -66,6 +68,8 @@ export function ReadingRoom({
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
   const [focusMode, setFocusMode] = useState(false);
+  const [gradeFilter, setGradeFilter] = useState<GradeFilter>("all");
+  const [tierFilter, setTierFilter] = useState<TierFilter>("all");
   const [progressMap, setProgressMap] = useState<Record<string, LessonProgressItem>>({});
 
   const refreshProgress = () => {
@@ -108,6 +112,15 @@ export function ReadingRoom({
   useEffect(() => {
     loadLessons(filterLevel);
   }, [filterLevel, initialLessonId]);
+
+  const filteredLessons = filterLessonsByGradeAndTier(lessons, gradeFilter, tierFilter);
+
+  useEffect(() => {
+    if (filteredLessons.length === 0) return;
+    if (!selected || !filteredLessons.some((l) => l.id === selected.id)) {
+      chooseLesson(filteredLessons[0]);
+    }
+  }, [gradeFilter, tierFilter, lessons]);
 
   const chooseLesson = (lesson: LessonRecord) => {
     setSelected(lesson);
@@ -273,9 +286,22 @@ export function ReadingRoom({
 
         {!focusMode && (
           <>
+            <GradeTierFilter
+              gradeFilter={gradeFilter}
+              tierFilter={tierFilter}
+              profileGrade={profile.grade}
+              onChangeGrade={(g) => {
+                setGradeFilter(g);
+                if (typeof g === "number") {
+                  setFilterLevel(g <= 5 ? "cap1" : "cap2");
+                }
+              }}
+              onChangeTier={setTierFilter}
+            />
             <div className="mt-3 flex flex-wrap gap-2">
-          {lessons.map((l) => {
+          {filterLessonsByGradeAndTier(lessons, gradeFilter, tierFilter).map((l) => {
             const done = progressMap[l.id];
+            const tm = getTierMeta(l.difficultyTier);
             return (
               <button
                 key={l.id}
@@ -290,6 +316,7 @@ export function ReadingRoom({
                   {l.isCustom && "✨ "}
                   {l.titleVi}
                 </span>
+                <span className={`rounded border px-1.5 py-0 text-[10px] font-bold ${tm.badgeCls}`}>{tm.labelVi}</span>
                 {done && (
                   <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
                     ✓ {done.bestScore}%
@@ -340,7 +367,11 @@ export function ReadingRoom({
               <div className="flex gap-2">
                 <button
                   onClick={() =>
-                    speakEnglish(content.passage || "", defaultAccent, theme.defaultSpeechRate)
+                    void speakNativeDialogue(content.passage || "", {
+                      accent: defaultAccent,
+                      rate: theme.defaultSpeechRate,
+                      voicePreset: selected.voicePreset ?? undefined,
+                    })
                   }
                   className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 cursor-pointer"
                 >

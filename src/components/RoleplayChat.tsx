@@ -27,7 +27,9 @@ import {
   subscribeSpeakingState,
   WavMicRecorder,
 } from "../services/audio";
+import { filterLessonsByGradeAndTier, getTierMeta, type GradeFilter, type TierFilter } from "../services/curriculum";
 import { LEVEL_THEMES } from "../theme";
+import { GradeTierFilter } from "./GradeTierFilter";
 import type {
   ChatMessageRecord,
   LessonProgressItem,
@@ -81,6 +83,8 @@ export function RoleplayChat({
   const [showVi, setShowVi] = useState(true);
   const [showHints, setShowHints] = useState(true);
   const [goalsExpanded, setGoalsExpanded] = useState(false);
+  const [gradeFilter, setGradeFilter] = useState<GradeFilter>("all");
+  const [tierFilter, setTierFilter] = useState<TierFilter>("all");
   const [progressMap, setProgressMap] = useState<Record<string, LessonProgressItem>>({});
 
   const refreshProgress = () => {
@@ -95,6 +99,15 @@ export function RoleplayChat({
       })
       .catch(console.error);
   };
+
+  const filteredScenarios = filterLessonsByGradeAndTier(scenarios, gradeFilter, tierFilter);
+
+  useEffect(() => {
+    if (filteredScenarios.length === 0) return;
+    if (!selected || !filteredScenarios.some((s) => s.id === selected.id)) {
+      setSelected(filteredScenarios[0]);
+    }
+  }, [gradeFilter, tierFilter, scenarios]);
 
   useEffect(() => {
     refreshProgress();
@@ -597,9 +610,23 @@ export function RoleplayChat({
           </div>
         </div>
 
+        <GradeTierFilter
+          gradeFilter={gradeFilter}
+          tierFilter={tierFilter}
+          profileGrade={profile.grade}
+          onChangeGrade={(g) => {
+            setGradeFilter(g);
+            if (typeof g === "number") {
+              setFilterLevel(g <= 5 ? "cap1" : "cap2");
+            }
+          }}
+          onChangeTier={setTierFilter}
+        />
+
         <div className="mt-3 flex flex-wrap gap-2">
-          {scenarios.map((sc) => {
+          {filterLessonsByGradeAndTier(scenarios, gradeFilter, tierFilter).map((sc) => {
             const done = progressMap[sc.id];
+            const tm = getTierMeta(sc.difficultyTier);
             return (
               <button
                 key={sc.id}
@@ -614,6 +641,7 @@ export function RoleplayChat({
                   {sc.isCustom && "✨ "}
                   {sc.titleVi}
                 </span>
+                <span className={`rounded border px-1.5 py-0 text-[10px] font-bold ${tm.badgeCls}`}>{tm.labelVi}</span>
                 <span className="text-[11px] text-slate-400">{sc.cefr}</span>
                 {done && (
                   <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">

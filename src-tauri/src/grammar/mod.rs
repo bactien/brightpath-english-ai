@@ -1,107 +1,8 @@
-use crate::models::{GrammarExample, GrammarExercise, GrammarMistakeExplainResponse, GrammarTopic};
+use crate::models::{GrammarExercise, GrammarMistakeExplainResponse, GrammarTopic};
+use std::sync::OnceLock;
 
-mod cap1;
-mod cap2;
-
-pub(super) fn ex(en: &str, vi: &str) -> GrammarExample {
-    GrammarExample {
-        en: en.to_string(),
-        vi: vi.to_string(),
-    }
-}
-
-pub(super) fn mcq(
-    id: &str,
-    prompt: &str,
-    options: &[&str],
-    correct: &str,
-    explanation_vi: &str,
-    grammar_point: &str,
-) -> GrammarExercise {
-    GrammarExercise {
-        id: id.to_string(),
-        kind: "mcq".to_string(),
-        prompt: prompt.to_string(),
-        options: options.iter().map(|s| s.to_string()).collect(),
-        correct_answer: correct.to_string(),
-        accepted_answers: vec![correct.to_string()],
-        word_bank: vec![],
-        explanation_vi: explanation_vi.to_string(),
-        grammar_point: grammar_point.to_string(),
-    }
-}
-
-pub(super) fn fill(
-    id: &str,
-    prompt: &str,
-    correct: &str,
-    alts: &[&str],
-    explanation_vi: &str,
-    grammar_point: &str,
-) -> GrammarExercise {
-    let mut accepted = vec![correct.to_string()];
-    for a in alts {
-        accepted.push(a.to_string());
-    }
-    GrammarExercise {
-        id: id.to_string(),
-        kind: "fill_blank".to_string(),
-        prompt: prompt.to_string(),
-        options: vec![],
-        correct_answer: correct.to_string(),
-        accepted_answers: accepted,
-        word_bank: vec![],
-        explanation_vi: explanation_vi.to_string(),
-        grammar_point: grammar_point.to_string(),
-    }
-}
-
-pub(super) fn err(
-    id: &str,
-    prompt: &str,
-    options: &[&str],
-    wrong_segment: &str,
-    explanation_vi: &str,
-    grammar_point: &str,
-) -> GrammarExercise {
-    GrammarExercise {
-        id: id.to_string(),
-        kind: "error_spot".to_string(),
-        prompt: prompt.to_string(),
-        options: options.iter().map(|s| s.to_string()).collect(),
-        correct_answer: wrong_segment.to_string(),
-        accepted_answers: vec![wrong_segment.to_string()],
-        word_bank: vec![],
-        explanation_vi: explanation_vi.to_string(),
-        grammar_point: grammar_point.to_string(),
-    }
-}
-
-pub(super) fn rew(
-    id: &str,
-    prompt: &str,
-    correct: &str,
-    alts: &[&str],
-    word_bank: &[&str],
-    explanation_vi: &str,
-    grammar_point: &str,
-) -> GrammarExercise {
-    let mut accepted = vec![correct.to_string()];
-    for a in alts {
-        accepted.push(a.to_string());
-    }
-    GrammarExercise {
-        id: id.to_string(),
-        kind: "rewrite".to_string(),
-        prompt: prompt.to_string(),
-        options: vec![],
-        correct_answer: correct.to_string(),
-        accepted_answers: accepted,
-        word_bank: word_bank.iter().map(|s| s.to_string()).collect(),
-        explanation_vi: explanation_vi.to_string(),
-        grammar_point: grammar_point.to_string(),
-    }
-}
+const GRAMMAR_TOPICS_JSON: &str = include_str!("../../data/grammar_topics.json");
+static GRAMMAR_CACHE: OnceLock<Vec<GrammarTopic>> = OnceLock::new();
 
 /// Normalize an English grammar answer so contractions ("don't" vs "do not"),
 /// smart apostrophes, extra spaces, case, and trailing punctuation compare consistently.
@@ -181,10 +82,12 @@ pub fn answers_match(user_answer: &str, accepted: &[String]) -> bool {
 }
 
 pub fn list_all_grammar_topics() -> Vec<GrammarTopic> {
-    let mut all = Vec::new();
-    all.extend(cap1::all_cap1_topics());
-    all.extend(cap2::all_cap2_topics());
-    all
+    GRAMMAR_CACHE
+        .get_or_init(|| {
+            serde_json::from_str(GRAMMAR_TOPICS_JSON)
+                .expect("invalid embedded data/grammar_topics.json")
+        })
+        .clone()
 }
 
 pub fn list_grammar_topics(grade: Option<i32>) -> Vec<GrammarTopic> {
@@ -341,4 +244,3 @@ mod tests {
         assert!(!answers_match("didn't", &["don't".into()]));
     }
 }
-

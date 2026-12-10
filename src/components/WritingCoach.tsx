@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, History, PenTool, Sparkles } from "lucide-react";
 import { api } from "../services/api";
+import { filterLessonsByGradeAndTier, getTierMeta, type GradeFilter, type TierFilter } from "../services/curriculum";
 import { playCelebrationChime, playTryAgainTone } from "../services/sfx";
 import { LEVEL_THEMES } from "../theme";
 import type {
@@ -11,6 +12,7 @@ import type {
   WritingFeedback,
   WritingSubmissionRecord,
 } from "../types";
+import { GradeTierFilter } from "./GradeTierFilter";
 
 interface WritingContent {
   promptEn: string;
@@ -38,6 +40,8 @@ export function WritingCoach({ profile, initialLessonId, onProfileUpdated }: Wri
   const [history, setHistory] = useState<WritingSubmissionRecord[]>([]);
   const [focusMode, setFocusMode] = useState(false);
   const [savedMistakes, setSavedMistakes] = useState<Record<number, boolean>>({});
+  const [gradeFilter, setGradeFilter] = useState<GradeFilter>("all");
+  const [tierFilter, setTierFilter] = useState<TierFilter>("all");
   const [progressMap, setProgressMap] = useState<Record<string, LessonProgressItem>>({});
 
   const refreshProgress = () => {
@@ -76,6 +80,17 @@ export function WritingCoach({ profile, initialLessonId, onProfileUpdated }: Wri
   useEffect(() => {
     api.listWritingSubmissions(profile.id).then(setHistory).catch(console.error);
   }, [profile.id]);
+
+  const filteredLessons = filterLessonsByGradeAndTier(lessons, gradeFilter, tierFilter);
+
+  useEffect(() => {
+    if (filteredLessons.length === 0) return;
+    if (!selected || !filteredLessons.some((l) => l.id === selected.id)) {
+      setSelected(filteredLessons[0]);
+      setText("");
+      setFeedback(null);
+    }
+  }, [gradeFilter, tierFilter, lessons]);
 
   const content = (selected?.content ?? {}) as unknown as WritingContent;
   const wordCount = text.trim() ? text.trim().split(/\s+/).length : 0;
@@ -150,9 +165,23 @@ export function WritingCoach({ profile, initialLessonId, onProfileUpdated }: Wri
         </div>
 
         {!focusMode && (
+          <>
+          <GradeTierFilter
+            gradeFilter={gradeFilter}
+            tierFilter={tierFilter}
+            profileGrade={profile.grade}
+            onChangeGrade={(g) => {
+              setGradeFilter(g);
+              if (typeof g === "number") {
+                setFilterLevel(g <= 5 ? "cap1" : "cap2");
+              }
+            }}
+            onChangeTier={setTierFilter}
+          />
           <div className="mt-3 flex flex-wrap gap-2">
-          {lessons.map((l) => {
+          {filterLessonsByGradeAndTier(lessons, gradeFilter, tierFilter).map((l) => {
             const done = progressMap[l.id];
+            const tm = getTierMeta(l.difficultyTier);
             return (
               <button
                 key={l.id}
@@ -168,6 +197,7 @@ export function WritingCoach({ profile, initialLessonId, onProfileUpdated }: Wri
                 }`}
               >
                 <span>{l.titleVi}</span>
+                <span className={`rounded border px-1.5 py-0 text-[10px] font-bold ${tm.badgeCls}`}>{tm.labelVi}</span>
                 {done && (
                   <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
                     ✓ {done.bestScore}%
@@ -177,6 +207,7 @@ export function WritingCoach({ profile, initialLessonId, onProfileUpdated }: Wri
             );
           })}
           </div>
+          </>
         )}
       </div>
 

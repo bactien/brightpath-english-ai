@@ -7,7 +7,8 @@ export type TtsProviderKind =
   | "vieneu_local"
   | "vieneu_cloud"
   | "openai";
-export type VoiceRole = "kid_friendly" | "teacher" | "academic";
+export type VoiceRole = "kid_friendly" | "teacher" | "academic" | (string & {});
+export type DifficultyTier = "basic" | "intermediate" | "advanced";
 
 export interface StudentProfile {
   id: string;
@@ -126,6 +127,10 @@ export interface LessonRecord {
   durationMinutes: number;
   content: Record<string, unknown>;
   isCustom: boolean;
+  grade?: number | null;
+  difficultyTier?: DifficultyTier | string;
+  unitTag?: string;
+  voicePreset?: string | null;
 }
 
 export interface PlacementQuestion {
@@ -155,6 +160,9 @@ export interface VocabCard {
   repetitions: number;
   dueAt: string;
   lastReviewedAt: string | null;
+  grade?: number | null;
+  difficultyTier?: DifficultyTier | string;
+  unitTag?: string;
 }
 
 export interface AddVocabInput {
@@ -166,6 +174,9 @@ export interface AddVocabInput {
   exampleEn: string;
   exampleVi: string;
   schoolLevel: SchoolLevel;
+  grade?: number | null;
+  difficultyTier?: DifficultyTier | string;
+  unitTag?: string;
 }
 
 export interface ActivityLog {
@@ -524,6 +535,10 @@ export interface GuidedTutorTrack {
   cefr: string;
   estimatedMinutes: number;
   steps: GuidedTutorStep[];
+  grade?: number | null;
+  difficultyTier?: DifficultyTier | string;
+  unitTag?: string;
+  voicePreset?: string | null;
 }
 
 export interface StartGuidedTutorInput {

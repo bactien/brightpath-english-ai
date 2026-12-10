@@ -873,3 +873,18 @@ pub async fn generate_custom_grammar_drill(
         .await
 }
 
+#[tauri::command]
+pub fn list_grade_vocab_pack(grade: i32) -> Result<Vec<crate::models::AddVocabInput>, String> {
+    Ok(crate::curriculum::grade_vocab_pack("template", grade))
+}
+
+#[tauri::command]
+pub fn seed_grade_vocab_to_profile(
+    state: State<'_, AppState>,
+    profile_id: String,
+    grade: i32,
+) -> Result<Vec<crate::models::VocabCard>, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.seed_grade_vocab_to_profile(&profile_id, grade)
+}
+

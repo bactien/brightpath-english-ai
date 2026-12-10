@@ -257,7 +257,11 @@ pub struct TtsEngineStatus {
     pub cache_size_mb: f64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+pub fn default_tier() -> String {
+    "basic".to_string()
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct LessonRecord {
     pub id: String,
@@ -270,6 +274,14 @@ pub struct LessonRecord {
     pub duration_minutes: i32,
     pub content: serde_json::Value,
     pub is_custom: bool,
+    #[serde(default)]
+    pub grade: Option<i32>,
+    #[serde(default = "default_tier")]
+    pub difficulty_tier: String,
+    #[serde(default)]
+    pub unit_tag: String,
+    #[serde(default)]
+    pub voice_preset: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -303,9 +315,15 @@ pub struct VocabCard {
     pub repetitions: i32,
     pub due_at: String,
     pub last_reviewed_at: Option<String>,
+    #[serde(default)]
+    pub grade: Option<i32>,
+    #[serde(default = "default_tier")]
+    pub difficulty_tier: String,
+    #[serde(default)]
+    pub unit_tag: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct AddVocabInput {
     pub profile_id: String,
@@ -316,6 +334,12 @@ pub struct AddVocabInput {
     pub example_en: String,
     pub example_vi: String,
     pub school_level: String,
+    #[serde(default)]
+    pub grade: Option<i32>,
+    #[serde(default = "default_tier")]
+    pub difficulty_tier: String,
+    #[serde(default)]
+    pub unit_tag: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -775,6 +799,14 @@ pub struct GuidedTutorTrack {
     pub cefr: String,
     pub estimated_minutes: i32,
     pub steps: Vec<GuidedTutorStep>,
+    #[serde(default)]
+    pub grade: Option<i32>,
+    #[serde(default = "default_tier")]
+    pub difficulty_tier: String,
+    #[serde(default)]
+    pub unit_tag: String,
+    #[serde(default)]
+    pub voice_preset: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

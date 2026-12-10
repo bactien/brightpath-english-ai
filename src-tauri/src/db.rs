@@ -12,8 +12,43 @@ use crate::seed::{default_lessons, default_placement_questions, starter_vocab_fo
 use crate::srs::{compute_next_sm2, ReviewRating};
 use chrono::Utc;
 use rusqlite::{params, Connection, OptionalExtension};
+use sha2::{Digest, Sha256};
 use std::path::Path;
 use uuid::Uuid;
+
+pub fn hash_parent_pin(pin: &str) -> String {
+    let trimmed = pin.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    if trimmed.starts_with("sha256:v1:") {
+        return trimmed.to_string();
+    }
+    let salt = Uuid::new_v4().simple().to_string();
+    let mut hasher = Sha256::new();
+    hasher.update(format!("{}:{}", salt, trimmed).as_bytes());
+    let digest = format!("{:x}", hasher.finalize());
+    format!("sha256:v1:{}:{}", salt, digest)
+}
+
+pub fn verify_parent_pin_hash(stored: &str, candidate: &str) -> bool {
+    let s = stored.trim();
+    if s.is_empty() {
+        return true;
+    }
+    let c = candidate.trim();
+    if let Some(rest) = s.strip_prefix("sha256:v1:") {
+        if let Some((salt, expected_hex)) = rest.split_once(':') {
+            let mut hasher = Sha256::new();
+            hasher.update(format!("{}:{}", salt, c).as_bytes());
+            let actual = format!("{:x}", hasher.finalize());
+            return actual == expected_hex;
+        }
+        return false;
+    }
+    // Backward compatibility with legacy plaintext PINs stored prior to v2.0.0
+    s == c
+}
 
 pub struct Database {
     conn: Connection,
@@ -74,7 +109,11 @@ impl Database {
                 topic TEXT NOT NULL,
                 duration_minutes INTEGER NOT NULL,
                 content_json TEXT NOT NULL,
-                is_custom INTEGER NOT NULL DEFAULT 0
+                is_custom INTEGER NOT NULL DEFAULT 0,
+                grade INTEGER,
+                difficulty_tier TEXT NOT NULL DEFAULT 'basic',
+                unit_tag TEXT NOT NULL DEFAULT '',
+                voice_preset TEXT
             );
 
             CREATE TABLE IF NOT EXISTS placement_questions (
@@ -104,6 +143,9 @@ impl Database {
                 repetitions INTEGER NOT NULL DEFAULT 0,
                 due_at TEXT NOT NULL,
                 last_reviewed_at TEXT,
+                grade INTEGER,
+                difficulty_tier TEXT NOT NULL DEFAULT 'basic',
+                unit_tag TEXT NOT NULL DEFAULT '',
                 FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
             );
 
@@ -232,8 +274,84 @@ impl Database {
             .map_err(|e| format!("Lỗi khởi tạo schema SQLite: {}", e))?;
 
         self.migrate_chat_columns()?;
+        self.migrate_curriculum_columns()?;
+        self.ensure_indexes()?;
         self.seed_curriculum()?;
         self.seed_default_profiles()?;
+        Ok(())
+    }
+
+    fn ensure_indexes(&self) -> Result<(), String> {
+        self.conn
+            .execute_batch(
+                r#"
+                CREATE INDEX IF NOT EXISTS idx_activity_logs_profile_date
+                    ON activity_logs (profile_id, created_at DESC);
+                CREATE INDEX IF NOT EXISTS idx_vocab_cards_profile_due
+                    ON vocab_cards (profile_id, due_at ASC);
+                CREATE INDEX IF NOT EXISTS idx_chat_messages_profile_scenario
+                    ON chat_messages (profile_id, scenario_id, created_at ASC);
+                CREATE INDEX IF NOT EXISTS idx_grammar_attempts_profile_topic
+                    ON grammar_attempts (profile_id, topic_id, created_at DESC);
+                CREATE INDEX IF NOT EXISTS idx_lessons_grade_skill_tier
+                    ON lessons (grade, skill, difficulty_tier);
+                CREATE INDEX IF NOT EXISTS idx_mistake_notes_profile_resolved
+                    ON mistake_notes (profile_id, resolved);
+                "#,
+            )
+            .map_err(|e| format!("Lỗi khởi tạo chỉ mục SQLite: {}", e))
+    }
+
+    fn migrate_curriculum_columns(&self) -> Result<(), String> {
+        let ensure_cols = |table: &str, cols: &[(&str, &str)]| -> Result<(), String> {
+            let mut stmt = self
+                .conn
+                .prepare(&format!("PRAGMA table_info({})", table))
+                .map_err(|e| e.to_string())?;
+            let existing: Vec<String> = stmt
+                .query_map([], |r| r.get::<_, String>(1))
+                .map_err(|e| e.to_string())?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|e| e.to_string())?;
+            for (col, sql) in cols {
+                if !existing.iter().any(|c| c == col) {
+                    self.conn.execute(sql, []).map_err(|e| e.to_string())?;
+                }
+            }
+            Ok(())
+        };
+
+        ensure_cols(
+            "lessons",
+            &[
+                ("grade", "ALTER TABLE lessons ADD COLUMN grade INTEGER"),
+                (
+                    "difficulty_tier",
+                    "ALTER TABLE lessons ADD COLUMN difficulty_tier TEXT NOT NULL DEFAULT 'basic'",
+                ),
+                (
+                    "unit_tag",
+                    "ALTER TABLE lessons ADD COLUMN unit_tag TEXT NOT NULL DEFAULT ''",
+                ),
+                ("voice_preset", "ALTER TABLE lessons ADD COLUMN voice_preset TEXT"),
+            ],
+        )?;
+
+        ensure_cols(
+            "vocab_cards",
+            &[
+                ("grade", "ALTER TABLE vocab_cards ADD COLUMN grade INTEGER"),
+                (
+                    "difficulty_tier",
+                    "ALTER TABLE vocab_cards ADD COLUMN difficulty_tier TEXT NOT NULL DEFAULT 'basic'",
+                ),
+                (
+                    "unit_tag",
+                    "ALTER TABLE vocab_cards ADD COLUMN unit_tag TEXT NOT NULL DEFAULT ''",
+                ),
+            ],
+        )?;
+
         Ok(())
     }
 
@@ -356,8 +474,8 @@ impl Database {
         let content_str = serde_json::to_string(&lesson.content).map_err(|e| e.to_string())?;
         self.conn
             .execute(
-                "INSERT INTO lessons (id, school_level, skill, title, title_vi, cefr, topic, duration_minutes, content_json, is_custom)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 0)
+                "INSERT INTO lessons (id, school_level, skill, title, title_vi, cefr, topic, duration_minutes, content_json, is_custom, grade, difficulty_tier, unit_tag, voice_preset)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 0, ?10, ?11, ?12, ?13)
                  ON CONFLICT(id) DO UPDATE SET
                    school_level = excluded.school_level,
                    skill = excluded.skill,
@@ -366,7 +484,11 @@ impl Database {
                    cefr = excluded.cefr,
                    topic = excluded.topic,
                    duration_minutes = excluded.duration_minutes,
-                   content_json = excluded.content_json
+                   content_json = excluded.content_json,
+                   grade = excluded.grade,
+                   difficulty_tier = excluded.difficulty_tier,
+                   unit_tag = excluded.unit_tag,
+                   voice_preset = excluded.voice_preset
                  WHERE lessons.is_custom = 0",
                 params![
                     lesson.id,
@@ -378,6 +500,10 @@ impl Database {
                     lesson.topic,
                     lesson.duration_minutes,
                     content_str,
+                    lesson.grade,
+                    lesson.difficulty_tier,
+                    lesson.unit_tag,
+                    lesson.voice_preset,
                 ],
             )
             .map_err(|e| format!("Lỗi đồng bộ bài học mẫu: {}", e))?;
@@ -388,8 +514,8 @@ impl Database {
         let content_str = serde_json::to_string(&lesson.content).map_err(|e| e.to_string())?;
         self.conn
             .execute(
-                "INSERT INTO lessons (id, school_level, skill, title, title_vi, cefr, topic, duration_minutes, content_json, is_custom)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                "INSERT INTO lessons (id, school_level, skill, title, title_vi, cefr, topic, duration_minutes, content_json, is_custom, grade, difficulty_tier, unit_tag, voice_preset)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
                 params![
                     lesson.id,
                     lesson.school_level,
@@ -400,7 +526,11 @@ impl Database {
                     lesson.topic,
                     lesson.duration_minutes,
                     content_str,
-                    if lesson.is_custom { 1 } else { 0 }
+                    if lesson.is_custom { 1 } else { 0 },
+                    lesson.grade,
+                    lesson.difficulty_tier,
+                    lesson.unit_tag,
+                    lesson.voice_preset,
                 ],
             )
             .map_err(|e| format!("Lỗi lưu bài học: {}", e))?;
@@ -501,12 +631,30 @@ impl Database {
             )
             .map_err(|e| format!("Không thể tạo hồ sơ: {}", e))?;
 
-        // Seed starter SRS vocabulary matching the student's level
+        // Seed starter SRS vocabulary matching the student's level and exact grade (1-9)
         for vocab in starter_vocab_for_level(&id, &profile.school_level) {
             self.add_vocab_card(&vocab)?;
         }
+        if profile.grade <= 9 {
+            for vocab in crate::curriculum::grade_vocab_pack(&id, profile.grade) {
+                self.add_vocab_card(&vocab)?;
+            }
+        }
 
         Ok(profile)
+    }
+
+    pub fn seed_grade_vocab_to_profile(
+        &self,
+        profile_id: &str,
+        grade: i32,
+    ) -> Result<Vec<VocabCard>, String> {
+        let pack = crate::curriculum::grade_vocab_pack(profile_id, grade);
+        let mut out = Vec::with_capacity(pack.len());
+        for item in pack {
+            out.push(self.add_vocab_card(&item)?);
+        }
+        Ok(out)
     }
 
     pub fn delete_profile(&self, profile_id: &str) -> Result<(), String> {
@@ -630,7 +778,7 @@ impl Database {
             current.parent_pin.clear();
         } else if let Some(ref pin) = input.parent_pin {
             if !pin.trim().is_empty() {
-                current.parent_pin = pin.trim().to_string();
+                current.parent_pin = hash_parent_pin(pin);
             }
         }
 
@@ -648,10 +796,7 @@ impl Database {
 
     pub fn verify_parent_pin(&self, pin: &str) -> Result<bool, String> {
         let settings = self.get_settings()?;
-        if settings.parent_pin.trim().is_empty() {
-            return Ok(true);
-        }
-        Ok(settings.parent_pin.trim() == pin.trim())
+        Ok(verify_parent_pin_hash(&settings.parent_pin, pin))
     }
 
     pub fn list_lessons(
@@ -662,11 +807,11 @@ impl Database {
         let mut stmt = self
             .conn
             .prepare(
-                "SELECT id, school_level, skill, title, title_vi, cefr, topic, duration_minutes, content_json, is_custom
+                "SELECT id, school_level, skill, title, title_vi, cefr, topic, duration_minutes, content_json, is_custom, grade, difficulty_tier, unit_tag, voice_preset
                  FROM lessons
                  WHERE (?1 IS NULL OR school_level = ?1)
                    AND (?2 IS NULL OR skill = ?2)
-                 ORDER BY is_custom DESC, school_level ASC, id ASC",
+                 ORDER BY is_custom DESC, COALESCE(grade, 99) ASC, school_level ASC, id ASC",
             )
             .map_err(|e| e.to_string())?;
 
@@ -686,6 +831,10 @@ impl Database {
                     duration_minutes: r.get(7)?,
                     content,
                     is_custom: custom_int != 0,
+                    grade: r.get(10)?,
+                    difficulty_tier: r.get::<_, Option<String>>(11)?.unwrap_or_else(|| "basic".to_string()),
+                    unit_tag: r.get::<_, Option<String>>(12)?.unwrap_or_default(),
+                    voice_preset: r.get(13)?,
                 })
             })
             .map_err(|e| e.to_string())?;
@@ -727,10 +876,10 @@ impl Database {
     pub fn list_vocab_cards(&self, profile_id: &str, due_only: bool) -> Result<Vec<VocabCard>, String> {
         let now = Utc::now().to_rfc3339();
         let sql = if due_only {
-            "SELECT id, profile_id, word, phonetic, meaning_vi, part_of_speech, example_en, example_vi, school_level, ease_factor, interval_days, repetitions, due_at, last_reviewed_at
+            "SELECT id, profile_id, word, phonetic, meaning_vi, part_of_speech, example_en, example_vi, school_level, ease_factor, interval_days, repetitions, due_at, last_reviewed_at, grade, difficulty_tier, unit_tag
              FROM vocab_cards WHERE profile_id = ?1 AND due_at <= ?2 ORDER BY due_at ASC"
         } else {
-            "SELECT id, profile_id, word, phonetic, meaning_vi, part_of_speech, example_en, example_vi, school_level, ease_factor, interval_days, repetitions, due_at, last_reviewed_at
+            "SELECT id, profile_id, word, phonetic, meaning_vi, part_of_speech, example_en, example_vi, school_level, ease_factor, interval_days, repetitions, due_at, last_reviewed_at, grade, difficulty_tier, unit_tag
              FROM vocab_cards WHERE profile_id = ?1 ORDER BY due_at ASC"
         };
 
@@ -751,6 +900,9 @@ impl Database {
                 repetitions: r.get(11)?,
                 due_at: r.get(12)?,
                 last_reviewed_at: r.get(13)?,
+                grade: r.get(14)?,
+                difficulty_tier: r.get::<_, Option<String>>(15)?.unwrap_or_else(|| "basic".to_string()),
+                unit_tag: r.get::<_, Option<String>>(16)?.unwrap_or_default(),
             })
         };
 
@@ -810,12 +962,19 @@ impl Database {
             repetitions: 0,
             due_at: Utc::now().to_rfc3339(),
             last_reviewed_at: None,
+            grade: input.grade,
+            difficulty_tier: if input.difficulty_tier.trim().is_empty() {
+                "basic".to_string()
+            } else {
+                input.difficulty_tier.clone()
+            },
+            unit_tag: input.unit_tag.clone(),
         };
 
         self.conn
             .execute(
-                "INSERT INTO vocab_cards (id, profile_id, word, phonetic, meaning_vi, part_of_speech, example_en, example_vi, school_level, ease_factor, interval_days, repetitions, due_at, last_reviewed_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, NULL)",
+                "INSERT INTO vocab_cards (id, profile_id, word, phonetic, meaning_vi, part_of_speech, example_en, example_vi, school_level, ease_factor, interval_days, repetitions, due_at, last_reviewed_at, grade, difficulty_tier, unit_tag)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, NULL, ?14, ?15, ?16)",
                 params![
                     card.id,
                     card.profile_id,
@@ -829,7 +988,10 @@ impl Database {
                     card.ease_factor,
                     card.interval_days,
                     card.repetitions,
-                    card.due_at
+                    card.due_at,
+                    card.grade,
+                    card.difficulty_tier,
+                    card.unit_tag,
                 ],
             )
             .map_err(|e| e.to_string())?;
@@ -839,7 +1001,7 @@ impl Database {
     pub fn get_vocab_card(&self, card_id: &str) -> Result<VocabCard, String> {
         self.conn
             .query_row(
-                "SELECT id, profile_id, word, phonetic, meaning_vi, part_of_speech, example_en, example_vi, school_level, ease_factor, interval_days, repetitions, due_at, last_reviewed_at
+                "SELECT id, profile_id, word, phonetic, meaning_vi, part_of_speech, example_en, example_vi, school_level, ease_factor, interval_days, repetitions, due_at, last_reviewed_at, grade, difficulty_tier, unit_tag
                  FROM vocab_cards WHERE id = ?1",
                 params![card_id],
                 |r| {
@@ -858,6 +1020,9 @@ impl Database {
                         repetitions: r.get(11)?,
                         due_at: r.get(12)?,
                         last_reviewed_at: r.get(13)?,
+                        grade: r.get(14)?,
+                        difficulty_tier: r.get::<_, Option<String>>(15)?.unwrap_or_else(|| "basic".to_string()),
+                        unit_tag: r.get::<_, Option<String>>(16)?.unwrap_or_default(),
                     })
                 },
             )
@@ -2751,8 +2916,8 @@ mod tests {
         let cap1_lessons = db.list_lessons(Some("cap1"), None).unwrap();
         let cap2_lessons = db.list_lessons(Some("cap2"), None).unwrap();
         let cap3_lessons = db.list_lessons(Some("cap3"), None).unwrap();
-        assert_eq!(cap1_lessons.len(), 48);
-        assert_eq!(cap2_lessons.len(), 48);
+        assert_eq!(cap1_lessons.len(), 78);
+        assert_eq!(cap2_lessons.len(), 72);
         assert_eq!(cap3_lessons.len(), 48);
 
         let pt = db.list_placement_questions().unwrap();
@@ -3145,6 +3310,112 @@ mod tests {
         let db2 = Database::open_in_memory().unwrap();
         let imported = db2.import_profile_bundle(&bundle).unwrap();
         assert_eq!(db2.list_grammar_progress(&imported.id).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn curriculum_lessons_carry_grade_tier_unit_and_voice_preset() {
+        let db = Database::open_in_memory().unwrap();
+        let cap1 = db.list_lessons(Some("cap1"), None).unwrap();
+        assert_eq!(cap1.len(), 78);
+        assert!(cap1.iter().all(|l| l.grade.is_some()));
+        assert!(cap1.iter().all(|l| !l.difficulty_tier.is_empty()));
+        assert!(cap1.iter().all(|l| !l.unit_tag.is_empty()));
+        assert!(cap1.iter().all(|l| l.voice_preset.as_deref().unwrap_or("").contains("Neural")));
+
+        let p = &db.list_profiles().unwrap()[0];
+        let seeded = db.seed_grade_vocab_to_profile(&p.id, 5).unwrap();
+        assert_eq!(seeded.len(), 15);
+        assert!(seeded.iter().any(|c| c.grade == Some(5) && c.difficulty_tier == "advanced"));
+    }
+
+    #[test]
+    fn sqlite_secondary_indexes_and_sha256_parent_pin_work() {
+        let db = Database::open_in_memory().unwrap();
+        let mut stmt = db
+            .conn
+            .prepare("SELECT name FROM sqlite_master WHERE type='index' AND name LIKE 'idx_%'")
+            .unwrap();
+        let idx_names: Vec<String> = stmt
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        for expected in [
+            "idx_activity_logs_profile_date",
+            "idx_vocab_cards_profile_due",
+            "idx_chat_messages_profile_scenario",
+            "idx_grammar_attempts_profile_topic",
+            "idx_lessons_grade_skill_tier",
+            "idx_mistake_notes_profile_resolved",
+        ] {
+            assert!(
+                idx_names.iter().any(|n| n == expected),
+                "missing SQLite index {}",
+                expected
+            );
+        }
+
+        let hashed = hash_parent_pin("2468");
+        assert!(hashed.starts_with("sha256:v1:"));
+        assert!(!hashed.contains("2468"));
+        assert!(verify_parent_pin_hash(&hashed, "2468"));
+        assert!(!verify_parent_pin_hash(&hashed, "0000"));
+        // Legacy plaintext backward compatibility
+        assert!(verify_parent_pin_hash("1234", "1234"));
+    }
+
+    #[test]
+    fn upgrades_legacy_v170_database_without_grade_column_and_creates_all_indexes() {
+        let conn = Connection::open_in_memory().unwrap();
+        // Simulate an existing v1.7.0 database where `lessons` and `vocab_cards` lack v2.0 columns
+        conn.execute_batch(
+            r#"
+            CREATE TABLE lessons (
+                id TEXT PRIMARY KEY,
+                school_level TEXT NOT NULL,
+                skill TEXT NOT NULL,
+                title TEXT NOT NULL,
+                title_vi TEXT NOT NULL,
+                cefr TEXT NOT NULL,
+                topic TEXT NOT NULL,
+                duration_minutes INTEGER NOT NULL,
+                content_json TEXT NOT NULL,
+                is_custom INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE TABLE vocab_cards (
+                id TEXT PRIMARY KEY,
+                profile_id TEXT NOT NULL,
+                word TEXT NOT NULL,
+                phonetic TEXT NOT NULL,
+                meaning_vi TEXT NOT NULL,
+                part_of_speech TEXT NOT NULL,
+                example_en TEXT NOT NULL,
+                example_vi TEXT NOT NULL,
+                school_level TEXT NOT NULL,
+                ease_factor REAL NOT NULL DEFAULT 2.5,
+                interval_days INTEGER NOT NULL DEFAULT 0,
+                repetitions INTEGER NOT NULL DEFAULT 0,
+                due_at TEXT NOT NULL,
+                last_reviewed_at TEXT
+            );
+            "#,
+        )
+        .unwrap();
+
+        let db = Database { conn };
+        db.init_schema_and_seed().unwrap();
+
+        let total: i64 = db
+            .conn
+            .query_row("SELECT COUNT(*) FROM lessons", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(total, 198);
+
+        let graded: i64 = db
+            .conn
+            .query_row("SELECT COUNT(*) FROM lessons WHERE grade BETWEEN 1 AND 9", [], |r| r.get(0))
+            .unwrap();
+        assert!(graded >= 54);
     }
 }
 

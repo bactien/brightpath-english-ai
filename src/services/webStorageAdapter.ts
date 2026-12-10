@@ -1,4 +1,3 @@
-import rawSeed from "./webSeedData.json";
 import { buildOfflineGrammarExplanation } from "./grammar";
 import {
   buildCustomGuidedTrackWeb,
@@ -88,7 +87,7 @@ interface StoredAiSettings {
   autoStartVieneu: boolean;
 }
 
-const SEED = rawSeed as unknown as {
+interface WebSeedBundle {
   lessons: LessonRecord[];
   placementQuestions: PlacementQuestion[];
   benchmarkAssessments: BenchmarkAssessment[];
@@ -97,7 +96,18 @@ const SEED = rawSeed as unknown as {
   nativeEnglishVoices?: NativeVoiceInfo[];
   guidedTutorTracks?: GuidedTutorTrack[];
   grammarTopics?: GrammarTopic[];
-};
+  gradeVocabPacks?: Record<string, AddVocabInput[]>;
+}
+
+let cachedSeedPromise: Promise<WebSeedBundle> | null = null;
+async function loadSeed(): Promise<WebSeedBundle> {
+  if (!cachedSeedPromise) {
+    cachedSeedPromise = import("./webSeedData.json").then(
+      (mod) => (mod.default ?? mod) as unknown as WebSeedBundle
+    );
+  }
+  return cachedSeedPromise;
+}
 
 const KEYS = {
   profiles: "bp_pwa_profiles_v1",
@@ -224,9 +234,10 @@ function toPublicSettings(s: StoredAiSettings): AiSettingsPublic {
   };
 }
 
-function seedVocabForProfile(profileId: string, level: SchoolLevel): void {
+async function seedVocabForProfile(profileId: string, level: SchoolLevel): Promise<void> {
+  const seed = await loadSeed();
   const cards = readJson<VocabCard[]>(KEYS.vocab, []);
-  const starters = SEED.starterVocab[level] ?? SEED.starterVocab.cap1 ?? [];
+  const starters = seed.starterVocab[level] ?? seed.starterVocab.cap1 ?? [];
   const now = new Date().toISOString();
   for (const item of starters) {
     const exists = cards.some(
@@ -254,7 +265,7 @@ function seedVocabForProfile(profileId: string, level: SchoolLevel): void {
   writeJson(KEYS.vocab, cards);
 }
 
-function ensureBootstrappedProfiles(): StudentProfile[] {
+async function ensureBootstrappedProfiles(): Promise<StudentProfile[]> {
   let profiles = readJson<StudentProfile[]>(KEYS.profiles, []);
   if (profiles.length > 0) return profiles;
 
@@ -302,7 +313,7 @@ function ensureBootstrappedProfiles(): StudentProfile[] {
   ];
   writeJson(KEYS.profiles, profiles);
   for (const p of profiles) {
-    seedVocabForProfile(p.id, p.schoolLevel);
+    await seedVocabForProfile(p.id, p.schoolLevel);
   }
   return profiles;
 }
@@ -411,7 +422,7 @@ export const webStorageAdapter = {
   listProfiles: async (): Promise<StudentProfile[]> => ensureBootstrappedProfiles(),
 
   createProfile: async (input: CreateProfileInput): Promise<StudentProfile> => {
-    const profiles = ensureBootstrappedProfiles();
+    const profiles = await ensureBootstrappedProfiles();
     const now = new Date().toISOString();
     const profile: StudentProfile = {
       id: makeId("prof"),
@@ -428,12 +439,15 @@ export const webStorageAdapter = {
     };
     profiles.push(profile);
     writeJson(KEYS.profiles, profiles);
-    seedVocabForProfile(profile.id, profile.schoolLevel);
+    await seedVocabForProfile(profile.id, profile.schoolLevel);
+    if (profile.grade <= 9) {
+      await webStorageAdapter.seedGradeVocabToProfile(profile.id, profile.grade);
+    }
     return profile;
   },
 
   deleteProfile: async (profileId: string): Promise<void> => {
-    const profiles = ensureBootstrappedProfiles();
+    const profiles = await ensureBootstrappedProfiles();
     if (profiles.length <= 1) {
       throw new Error("Cần giữ lại ít nhất 1 hồ sơ học sinh.");
     }
@@ -448,7 +462,7 @@ export const webStorageAdapter = {
     schoolLevel: SchoolLevel,
     cefrLevel: string
   ): Promise<StudentProfile> => {
-    const profiles = ensureBootstrappedProfiles();
+    const profiles = await ensureBootstrappedProfiles();
     const idx = profiles.findIndex((p) => p.id === profileId);
     if (idx < 0) throw new Error("Không tìm thấy hồ sơ học sinh.");
     profiles[idx] = { ...profiles[idx], schoolLevel, cefrLevel };
@@ -457,7 +471,7 @@ export const webStorageAdapter = {
   },
 
   getProgressOverview: async (profileId: string): Promise<ProgressOverview> => {
-    const profiles = ensureBootstrappedProfiles();
+    const profiles = await ensureBootstrappedProfiles();
     const profile = profiles.find((p) => p.id === profileId) ?? profiles[0];
     const logs = readJson<ActivityLog[]>(KEYS.logs, []).filter(
       (l) => l.profileId === profile.id
@@ -542,7 +556,7 @@ export const webStorageAdapter = {
     });
     writeJson(KEYS.logs, logs);
 
-    const profiles = ensureBootstrappedProfiles();
+    const profiles = await ensureBootstrappedProfiles();
     const idx = profiles.findIndex((p) => p.id === input.profileId);
     if (idx >= 0) {
       const p = profiles[idx];
@@ -667,10 +681,10 @@ export const webStorageAdapter = {
     return "OpenAI Neural TTS sẽ gọi qua OpenAI API Key khi có mạng.";
   },
 
-  listVieneuVoices: async (): Promise<VieneuVoiceInfo[]> => SEED.vieneuVoices,
+  listVieneuVoices: async (): Promise<VieneuVoiceInfo[]> => (await loadSeed()).vieneuVoices,
 
   listNativeEnglishVoices: async (): Promise<NativeVoiceInfo[]> =>
-    SEED.nativeEnglishVoices ?? [],
+    (await loadSeed()).nativeEnglishVoices ?? [],
 
   getTtsEngineStatus: async (): Promise<TtsEngineStatus> => {
     const cur = {
@@ -702,7 +716,7 @@ export const webStorageAdapter = {
     skill?: SkillKind
   ): Promise<LessonRecord[]> => {
     const custom = readJson<LessonRecord[]>(KEYS.customLessons, []);
-    const merged = [...custom, ...SEED.lessons];
+    const merged = [...custom, ...(await loadSeed()).lessons];
     return merged.filter(
       (l) =>
         (!schoolLevel || l.schoolLevel === schoolLevel) &&
@@ -710,7 +724,7 @@ export const webStorageAdapter = {
     );
   },
 
-  listPlacementQuestions: async (): Promise<PlacementQuestion[]> => SEED.placementQuestions,
+  listPlacementQuestions: async (): Promise<PlacementQuestion[]> => (await loadSeed()).placementQuestions,
 
   generateCustomReadingLesson: async (
     schoolLevel: SchoolLevel,
@@ -757,20 +771,22 @@ export const webStorageAdapter = {
     text: string,
     accent?: string,
     speed?: number,
-    _voiceRole?: VoiceRole,
+    voiceRole?: VoiceRole,
     lang?: "en" | "vi"
   ): Promise<TtsAudioResponse> => {
     const cur = { ...defaultStoredSettings(), ...readJson<Partial<StoredAiSettings>>(KEYS.settings, {}) };
     const chosenAccent = accent || cur.defaultAccent;
     const chosenSpeed = speed ?? cur.defaultSpeed;
+    const isVi = lang === "vi";
+    const activeProvider = isVi ? cur.ttsProviderVi : cur.ttsProviderEn;
 
-    if (cur.ttsProvider === "vieneu_local" || cur.ttsProvider === "vieneu_cloud") {
+    if (activeProvider === "vieneu_local" || activeProvider === "vieneu_cloud") {
       try {
         const base =
-          cur.ttsProvider === "vieneu_cloud" && cur.vieneuBaseUrl.includes("127.0.0.1")
+          activeProvider === "vieneu_cloud" && cur.vieneuBaseUrl.includes("127.0.0.1")
             ? "https://api.vieneu.io/api/v1"
             : cur.vieneuBaseUrl.replace(/\/+$/, "");
-        const voice = lang === "vi" ? cur.vieneuVoiceVi : cur.vieneuVoiceEn;
+        const voice = isVi ? cur.vieneuVoiceVi : cur.vieneuVoiceEn;
         const headers: Record<string, string> = { "Content-Type": "application/json" };
         if (cur.vieneuApiKey.trim()) headers.Authorization = `Bearer ${cur.vieneuApiKey.trim()}`;
         const resp = await fetch(`${base}/audio/speech`, {
@@ -793,11 +809,58 @@ export const webStorageAdapter = {
             fallbackWebSpeech: false,
             rate: chosenSpeed,
             accent: chosenAccent,
-            providerUsed: cur.ttsProvider,
+            providerUsed: activeProvider,
           };
         }
       } catch {
-        // Fallback to Web Speech smoothly
+        // Fallback to Edge proxy or Web Speech smoothly
+      }
+    }
+
+    // Try Vercel Serverless Native Neural TTS Proxy (/api/tts) on HTTPS/PWA
+    if (
+      activeProvider === "edge_native" ||
+      (isVi && activeProvider === "vieneu_local")
+    ) {
+      try {
+        let voice = isVi ? "vi-VN-HoaiMyNeural" : "en-US-AnaNeural";
+        if (!isVi) {
+          if (voiceRole && voiceRole.endsWith("Neural")) {
+            voice = voiceRole;
+          } else if (cur.nativeVoiceEn && cur.nativeVoiceEn !== "auto") {
+            voice = cur.nativeVoiceEn;
+          } else if (chosenAccent === "en-GB") {
+            voice = voiceRole === "cap3" ? "en-GB-LibbyNeural" : voiceRole === "cap2" ? "en-GB-SoniaNeural" : "en-GB-MaisieNeural";
+          } else if (chosenAccent === "en-AU") {
+            voice = "en-AU-NatashaNeural";
+          } else {
+            voice = voiceRole === "cap3" ? "en-US-AvaMultilingualNeural" : voiceRole === "cap2" ? "en-US-AriaNeural" : "en-US-AnaNeural";
+          }
+        }
+        const ctrl = new AbortController();
+        const tid = window.setTimeout(() => ctrl.abort(), 6500);
+        const resp = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: text.slice(0, 450), voice }),
+          signal: ctrl.signal,
+        });
+        window.clearTimeout(tid);
+        if (resp.ok) {
+          const data = (await resp.json()) as { audioBase64?: string; mimeType?: string };
+          if (data.audioBase64) {
+            return {
+              audioBase64: data.audioBase64,
+              mimeType: data.mimeType || "audio/mpeg",
+              fallbackWebSpeech: false,
+              rate: chosenSpeed,
+              accent: chosenAccent,
+              providerUsed: "edge_native_proxy",
+            };
+          }
+        }
+      } catch {
+        // Fallback cleanly to browser Web Speech API
       }
     }
 
@@ -1209,6 +1272,9 @@ export const webStorageAdapter = {
       repetitions: 0,
       dueAt: new Date().toISOString(),
       lastReviewedAt: null,
+      grade: input.grade ?? null,
+      difficultyTier: input.difficultyTier || "basic",
+      unitTag: input.unitTag || "",
     };
     cards.push(card);
     writeJson(KEYS.vocab, cards);
@@ -1259,7 +1325,7 @@ export const webStorageAdapter = {
   },
 
   exportProfileBundle: async (profileId: string): Promise<ProfileExportBundle> => {
-    const profiles = ensureBootstrappedProfiles();
+    const profiles = await ensureBootstrappedProfiles();
     const profile = profiles.find((p) => p.id === profileId) ?? profiles[0];
     const vocabCards = readJson<VocabCard[]>(KEYS.vocab, []).filter(
       (c) => c.profileId === profile.id
@@ -1301,7 +1367,7 @@ export const webStorageAdapter = {
     if (!bundle?.profile?.name?.trim()) {
       throw new Error("File JSON đồng bộ không hợp lệ hoặc thiếu tên hồ sơ.");
     }
-    const profiles = ensureBootstrappedProfiles();
+    const profiles = await ensureBootstrappedProfiles();
     const targetId = bundle.profile.id?.trim() || makeId("prof");
     const idx = profiles.findIndex((p) => p.id === targetId);
     const mergedProfile: StudentProfile =
@@ -1398,7 +1464,7 @@ export const webStorageAdapter = {
   },
 
   listBenchmarkAssessments: async (): Promise<BenchmarkAssessment[]> =>
-    SEED.benchmarkAssessments ?? [],
+    (await loadSeed()).benchmarkAssessments ?? [],
 
   listAssessmentAttempts: async (profileId: string): Promise<AssessmentAttemptRecord[]> => {
     const all = readJson<AssessmentAttemptRecord[]>(KEYS.assessments, []);
@@ -1776,7 +1842,7 @@ export const webStorageAdapter = {
   },
 
   listGuidedTutorTracks: async (schoolLevel: SchoolLevel): Promise<GuidedTutorTrack[]> =>
-    (SEED.guidedTutorTracks ?? []).filter((t) => t.schoolLevel === schoolLevel),
+    ((await loadSeed()).guidedTutorTracks ?? []).filter((t) => t.schoolLevel === schoolLevel),
 
   listGuidedTutorSessions: async (profileId: string): Promise<GuidedTutorSessionRecord[]> =>
     readJson<GuidedTutorSessionRecord[]>(KEYS.tutorSessions, [])
@@ -1787,7 +1853,7 @@ export const webStorageAdapter = {
   startGuidedTutorSession: async (
     input: StartGuidedTutorInput
   ): Promise<GuidedTutorSessionStartResponse> => {
-    const levelTracks = (SEED.guidedTutorTracks ?? []).filter(
+    const levelTracks = ((await loadSeed()).guidedTutorTracks ?? []).filter(
       (t) => t.schoolLevel === input.schoolLevel
     );
     let track: GuidedTutorTrack | undefined;
@@ -1862,7 +1928,7 @@ export const webStorageAdapter = {
     input: GuidedTutorTurnInput
   ): Promise<GuidedTutorTurnResponse> => {
     if (input.userMessage.trim() && !isSafeText(input.userMessage)) {
-      const levelTracks = (SEED.guidedTutorTracks ?? []).filter(
+      const levelTracks = ((await loadSeed()).guidedTutorTracks ?? []).filter(
         (t) => t.schoolLevel === input.schoolLevel
       );
       const track = levelTracks[0] ?? buildCustomGuidedTrackWeb(input.schoolLevel, "Everyday English");
@@ -1870,7 +1936,7 @@ export const webStorageAdapter = {
     }
 
     const customList = readJson<GuidedTutorTrack[]>(KEYS.customTutorTracks, []);
-    const allTracks = [...customList, ...(SEED.guidedTutorTracks ?? [])];
+    const allTracks = [...customList, ...((await loadSeed()).guidedTutorTracks ?? [])];
     const track =
       allTracks.find((t) => t.id === input.trackId) ??
       allTracks.find((t) => t.schoolLevel === input.schoolLevel) ??
@@ -2060,7 +2126,7 @@ export const webStorageAdapter = {
   },
 
   listGrammarTopics: async (grade?: number): Promise<GrammarTopic[]> => {
-    const all = SEED.grammarTopics ?? [];
+    const all = (await loadSeed()).grammarTopics ?? [];
     return typeof grade === "number" ? all.filter((t) => t.grade === grade) : all;
   },
 
@@ -2141,7 +2207,7 @@ export const webStorageAdapter = {
     correctAnswer: string;
     baseExplanationVi: string;
   }): Promise<GrammarMistakeExplainResponse> => {
-    const topic = (SEED.grammarTopics ?? []).find((t) => t.id === input.topicId);
+    const topic = ((await loadSeed()).grammarTopics ?? []).find((t) => t.id === input.topicId);
     return buildOfflineGrammarExplanation(
       topic,
       input.prompt,
@@ -2159,7 +2225,7 @@ export const webStorageAdapter = {
       throw new Error("Chủ đề luyện tập không phù hợp môi trường học đường K-12.");
     }
     const clampedGrade = Math.max(1, Math.min(9, grade));
-    const topics = (SEED.grammarTopics ?? []).filter((t) => t.grade === clampedGrade);
+    const topics = ((await loadSeed()).grammarTopics ?? []).filter((t) => t.grade === clampedGrade);
     const kw = focusTopic.trim().toLowerCase();
     const out: GrammarExercise[] = [];
     for (const t of topics) {
@@ -2182,6 +2248,28 @@ export const webStorageAdapter = {
           if (out.length >= 5) return out;
         }
       }
+    }
+    return out;
+  },
+
+  listGradeVocabPack: async (grade: number): Promise<AddVocabInput[]> => {
+    const g = String(Math.max(1, Math.min(9, grade)));
+    return (await loadSeed()).gradeVocabPacks?.[g] ?? [];
+  },
+
+  seedGradeVocabToProfile: async (
+    profileId: string,
+    grade: number
+  ): Promise<VocabCard[]> => {
+    const pack = await webStorageAdapter.listGradeVocabPack(grade);
+    const out: VocabCard[] = [];
+    for (const item of pack) {
+      out.push(
+        await webStorageAdapter.addVocabCard({
+          ...item,
+          profileId,
+        })
+      );
     }
     return out;
   },

@@ -312,6 +312,113 @@ export function computeLearningPath(
   });
 }
 
+const GRADE_TIER_BLUEPRINTS: Array<{
+  tier: "basic" | "intermediate" | "advanced";
+  unitNumber: number;
+  titlePrefix: string;
+  subtitleVi: string;
+  badgeEmoji: string;
+}> = [
+  {
+    tier: "basic",
+    unitNumber: 1,
+    titlePrefix: "Chặng 1 • Nền tảng Cơ bản",
+    subtitleVi: "Khởi động phát âm chuẩn bản xứ & nghe hiểu căn bản theo khung GDPT 2018",
+    badgeEmoji: "🌱",
+  },
+  {
+    tier: "intermediate",
+    unitNumber: 2,
+    titlePrefix: "Chặng 2 • Vận dụng 4 Kỹ năng",
+    subtitleVi: "Đọc hiểu chủ điểm SGK, ghép câu viết đoạn & hội thoại thực tế",
+    badgeEmoji: "🚀",
+  },
+  {
+    tier: "advanced",
+    unitNumber: 3,
+    titlePrefix: "Chặng 3 • Bồi dưỡng & Ôn thi Nâng cao",
+    subtitleVi: "Phân tích sâu, luyện viết đạt chuẩn cao & bứt phá đề kiểm tra học kỳ",
+    badgeEmoji: "🏆",
+  },
+];
+
+export function computeGradeLearningPath(
+  grade: number,
+  allLessons: LessonRecord[],
+  progressItems: LessonProgressItem[],
+  freeExplore = false
+): ComputedLearningUnit[] {
+  const gradeLessons = allLessons.filter((l) => l.grade === grade);
+  const progressMap = new Map<string, LessonProgressItem>(
+    progressItems.map((p) => [p.lessonId, p])
+  );
+
+  const rawUnits = GRADE_TIER_BLUEPRINTS.map((bp) => {
+    const unitLessons = gradeLessons
+      .filter((l) => (l.difficultyTier ?? "basic") === bp.tier)
+      .sort((a, b) => (SKILL_ORDER[a.skill] ?? 9) - (SKILL_ORDER[b.skill] ?? 9));
+
+    const steps: ComputedUnitStep[] = unitLessons.map((lesson) => {
+      const prog = progressMap.get(lesson.id);
+      return {
+        lesson,
+        completed: Boolean(prog),
+        bestScore: prog?.bestScore ?? 0,
+        attempts: prog?.attempts ?? 0,
+      };
+    });
+
+    const completedSteps = steps.filter((s) => s.completed);
+    const completedCount = completedSteps.length;
+    const totalCount = steps.length;
+    const progressPercent =
+      totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+    const avgScore =
+      completedCount > 0
+        ? completedSteps.reduce((acc, s) => acc + s.bestScore, 0) / completedCount
+        : 0;
+
+    let stars: 0 | 1 | 2 | 3 = 0;
+    if (progressPercent >= 100 && avgScore >= 85) stars = 3;
+    else if (progressPercent >= 60 && avgScore >= 70) stars = 2;
+    else if (completedCount > 0) stars = 1;
+
+    const nextStep = steps.find((s) => !s.completed) ?? steps[0] ?? null;
+
+    return {
+      unitNumber: bp.unitNumber,
+      id: `grade-${grade}-${bp.tier}`,
+      titleVi: `${bp.titlePrefix} (Lớp ${grade})`,
+      subtitleVi: bp.subtitleVi,
+      badgeEmoji: bp.badgeEmoji,
+      steps,
+      completedCount,
+      totalCount,
+      progressPercent,
+      stars,
+      nextLesson: nextStep ? nextStep.lesson : null,
+    };
+  }).filter((u) => u.totalCount > 0);
+
+  let focusAssigned = false;
+  return rawUnits.map((unit, idx) => {
+    const prevUnit = idx > 0 ? rawUnits[idx - 1] : null;
+    const prevStarted = prevUnit
+      ? prevUnit.completedCount >= Math.max(1, Math.ceil(prevUnit.totalCount * 0.4))
+      : true;
+    const unlocked = idx === 0 || freeExplore || unit.completedCount > 0 || prevStarted;
+    const isCurrentFocus =
+      !focusAssigned && unlocked && unit.progressPercent < 100 && unit.totalCount > 0;
+    if (isCurrentFocus) focusAssigned = true;
+
+    return {
+      ...unit,
+      unlocked,
+      isCurrentFocus,
+    };
+  });
+}
+
 export function getFreeExploreKey(profileId: string): string {
   return `bp_free_explore_${profileId}`;
 }

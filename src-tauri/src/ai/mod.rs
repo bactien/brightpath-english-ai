@@ -1146,6 +1146,7 @@ Return JSON with exact structure:
                         "starterHints": val["starterHints"]
                     }),
                     is_custom: true,
+                    ..LessonRecord::default()
                 });
             }
         }
@@ -1175,6 +1176,7 @@ Return JSON with exact structure:
                 ]
             }),
             is_custom: true,
+            ..LessonRecord::default()
         })
     }
 
@@ -1338,6 +1340,7 @@ Return JSON with exact structure:
                 "questions": val["questions"]
             }),
             is_custom: true,
+            ..LessonRecord::default()
         })
     }
 

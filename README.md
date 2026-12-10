@@ -7,14 +7,28 @@
 - **Website giới thiệu & tải phần mềm (Vercel):** https://brightpath-english-ai.vercel.app
 - **Phiên bản Mobile Web / PWA (chạy & cài đặt trên iPhone / Android):** https://brightpath-english-ai.vercel.app/app/
 - **Mã nguồn GitHub:** https://github.com/bactien/brightpath-english-ai
-- **Trang tải bản phát hành (GitHub Releases v1.7.0):** https://github.com/bactien/brightpath-english-ai/releases/tag/v1.7.0
-  - Bộ cài đặt Windows (NSIS): `BrightPath-English-AI-1.7.0-Windows-Setup.exe`
-  - Bản Portable không cần cài: `BrightPath-English-AI-1.7.0-Windows-Portable.zip`
+- **Trang tải bản phát hành (GitHub Releases v2.0.0):** https://github.com/bactien/brightpath-english-ai/releases/tag/v2.0.0
+  - Bộ cài đặt Windows (NSIS): `BrightPath-English-AI-2.0.0-Windows-Setup.exe`
+  - Bản Portable không cần cài: `BrightPath-English-AI-2.0.0-Windows-Portable.zip`
   - Kiểm tra toàn vẹn: `SHA256SUMS.txt`
+
+## Tài liệu Kỹ thuật & Vận hành (`docs/`)
+
+- [Kiến trúc Hệ thống (`docs/ARCHITECTURE.md`)](./docs/ARCHITECTURE.md) — Tauri v2, Embedded JSON (`src-tauri/data/*.json`), SQLite 14 bảng + 6 chỉ mục, Dual-Engine TTS & PWA Proxy.
+- [Ma trận Chương trình Lớp 1–9 & K-12 (`docs/CURRICULUM_MATRIX.md`)](./docs/CURRICULUM_MATRIX.md) — 198 bài học, 46 chuyên đề Ngữ pháp (319 câu), 135 thẻ từ Lớp 1–9, 12 đề Benchmark & phân bổ giọng bản xứ.
+- [Bảo mật & Kiểm thử Chất lượng (`docs/SECURITY_AND_QA.md`)](./docs/SECURITY_AND_QA.md) — PIN SHA-256 salted, strict CSP, bộ lọc trẻ em K-12, 50 Rust tests, Vitest & GitHub Actions CI.
+- [Triển khai Mobile PWA & Android APK (`docs/MOBILE_ANDROID_BUILD.md`)](./docs/MOBILE_ANDROID_BUILD.md) — Dùng ngay PWA tại `/app/` và hướng dẫn đóng gói `.apk`.
+- [Nhật ký Phát hành `v2.0.0` (`docs/RELEASE_NOTES_v2.0.0.md`)](./docs/RELEASE_NOTES_v2.0.0.md).
 
 ## Tính năng chính
 
-1. **Học & Ôn Thi Ngữ pháp Tiếng Anh Lớp 1 → Lớp 9 (`GrammarLabView` — mới ở `v1.7.0`):**
+1. **Chương trình Toàn diện Lớp 1 → Lớp 9 (Cơ bản → Vận dụng → Nâng cao) & Kiến trúc `v2.0.0`:**
+   - **198 bài học tích hợp sẵn (`54` bài chuyên sâu từng khối Lớp 1–9 + `144` bài chuẩn K-12):** Mỗi khối lớp từ **Lớp 1 → Lớp 9** đều phủ đủ 3 tầng *Cơ bản (nền tảng SGK) → Vận dụng (giao tiếp & viết đoạn) → Nâng cao (Cambridge Starters/Movers/Flyers, Chuyển cấp 5→6, HSG THCS & Đề vào 10)* kèm bộ lọc **Lớp (L1–L9)** & **Mức độ** tự chọn bài chuẩn trên cả 5 kỹ năng và Từ vựng SRS.
+   - **Lộ trình Học Lớp 1–9 theo 3 Chặng & 12 Đề Benchmark:** Chuyển đổi linh hoạt giữa *Lộ trình Khối Lớp 1–9* và *6 Chặng Cấp học*, tích hợp **9 đề Kiểm tra Năng lực chuyên biệt Lớp 1–9** (`bench-g1` → `bench-g9`, 8 câu/đề) + 3 đề theo Cấp.
+   - **Ngân hàng Từ vựng SRS theo từng Lớp (`15` từ/lớp × 9 lớp = `135` từ):** Tự động nạp theo lớp của hồ sơ khi tạo mới và có nút **Nạp bộ từ Lớp X** ngay trong Sổ tay SRS.
+   - **Hội thoại Đa Giọng Bản Xứ (`speakNativeDialogue` & `select_dialogue_voice`):** Bài nghe & bài đọc từng khối lớp luân phiên giọng bản xứ Mỹ / Anh / Úc (`en-US`, `en-GB`, `en-AU`) theo nhân vật, kèm cầu nối `/api/tts` trên Mobile PWA và nút **Nạp sẵn Audio Bản xứ** vào cache 2 lớp để phát tức thì `0ms`.
+   - **Hiệu năng & Bảo mật Chuẩn Sản phẩm:** Dữ liệu học liệu nhúng dạng JSON (`src-tauri/data/*.json` + `OnceLock`), `React.lazy` code-splitting + dynamic `webSeedData.json`, **6 chỉ mục SQLite**, mã PIN phụ huynh băm **SHA-256 + salt**, **CSP nghiêm ngặt**, **Mã đồng bộ nhanh `BP2:...` (Sync Code)** giữa Desktop ↔ Mobile, và tự động kiểm thử CI trên GitHub Actions.
+2. **Học & Ôn Thi Ngữ pháp Tiếng Anh Lớp 1 → Lớp 9 (`GrammarLabView`):**
    - **46 chuyên đề & bộ đề tổng hợp chuẩn GDPT 2018 (319 bài tập):** Bao phủ đầy đủ từ **Lớp 1 → Lớp 5 (Tiểu học)** đến **Lớp 6 → Lớp 9 (THCS)**, kèm **Bộ đề Ôn thi Chuyển cấp Lớp 5 → Lớp 6 (12 câu)** và **Bộ đề Thi thử vào Lớp 10 chuẩn cấu trúc Sở GD&ĐT (15 câu)**.
    - **3 Tab học tập trực quan:** *Lý thuyết & Công thức Nhớ nhanh* (có dấu hiệu nhận biết, cảnh báo bẫy học sinh Việt Nam hay mắc & ví dụ đọc giọng Bản xứ / Song ngữ), *Luyện tập 4 dạng bài* (Trắc nghiệm, Điền từ chấp nhận viết tắt `don't`/`do not`, Tìm lỗi sai, Viết lại/Sắp xếp câu chạm thẻ từ), và *Thi Thử Đếm Ngược* chấm thang 10 & 100 điểm.
    - **Hỗ trợ AI & Sổ tay Lỗi:** Nút **Hỏi AI giải thích cặn kẽ**, **Tạo 5 câu luyện thêm theo chủ điểm yếu** (kiểm duyệt an toàn `safety.rs`) và lưu 1 chạm vào `mistake_notes` & SRS; lưu lịch sử trong bảng `grammar_attempts` (SQLite + `webStorageAdapter` + JSON backup).
@@ -67,7 +81,7 @@
 ## Cấu hình AI & VieNeu-TTS trong phần mềm
 
 Sau khi mở ứng dụng, vào mục **Phụ huynh & Cài đặt**:
-- **Offline Curriculum:** Dùng ngay hoàn toàn miễn phí với 144 bài học mẫu có sẵn cho Cấp 1–2–3, lộ trình 6 chặng, 3 Mini-Games, 3 đề đánh giá năng lực 10 câu, Web Speech TTS và bộ phân tích phát âm/viết/hội thoại đa lượt cục bộ.
+- **Offline Curriculum:** Dùng ngay hoàn toàn miễn phí với **198 bài học mẫu** (gồm 54 bài chuyên sâu Lớp 1–9), **46 chuyên đề Ngữ pháp (319 câu)**, **12 đề Đánh giá Năng lực**, 3 Mini-Games, lộ trình 3 tầng theo lớp & 6 chặng, giọng bản xứ Neural / Web Speech TTS và bộ phân tích phát âm/viết/hội thoại đa lượt cục bộ.
 - **VieNeu-TTS 48kHz (`D:\VieNeu-TTS`):** Clone repo `https://github.com/pnnbao97/VieNeu-TTS.git`, cài bằng `uv sync` (chế độ CPU ONNX Runtime, trỏ `HF_HOME`/`UV_CACHE_DIR` sang ổ `D:` nếu cần tiết kiệm ổ `C:`), chạy `uv run python -m apps.openai_speech --port 8000` (hoặc bấm nút **Khởi động VieNeu-TTS Server** ngay trong phần TTS Studio của Settings) để sử dụng 25 giọng đọc Bắc–Trung–Nam & song ngữ 48kHz.
 - **Google Gemini:** Chọn nhà cung cấp `Google Gemini`, dán API Key (ví dụ model `gemini-2.5-flash`) để mở khóa hội thoại giọng nói multimodal (nghe audio WAV trực tiếp), chấm luận và tạo kịch bản/bài đọc tự do.
 - **OpenAI / Compatible:** Hỗ trợ OpenAI (GPT + Whisper STT + Neural TTS MP3 phân vai) hoặc các endpoint tương thích OpenAI.
@@ -98,7 +112,7 @@ Sau khi build xong:
 - File chạy trực tiếp (kèm `WebView2Loader.dll` cùng thư mục):
   `src-tauri\target\release\brightpath-english-ai.exe`
 - Bộ cài đặt Windows (NSIS Setup):
-  `src-tauri\target\release\bundle\nsis\BrightPath English AI_1.7.0_x64-setup.exe`
+  `src-tauri\target\release\bundle\nsis\BrightPath English AI_1.8.0_x64-setup.exe`
 
 ### Build phiên bản Mobile PWA & Hướng dẫn build Android APK (Tauri v2)
 ```powershell
