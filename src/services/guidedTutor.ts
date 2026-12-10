@@ -1,3 +1,8 @@
+import {
+  splitBilingualSegments,
+  type BilingualSegment,
+  type VoiceInstructionMode,
+} from "./audio";
 import type {
   GuidedTutorStep,
   GuidedTutorTrack,
@@ -6,6 +11,60 @@ import type {
   GuidedTutorWordScore,
   SchoolLevel,
 } from "../types";
+
+export function getDefaultVoiceInstructionMode(
+  schoolLevel: SchoolLevel
+): VoiceInstructionMode {
+  return schoolLevel === "cap3" ? "en_only" : "bilingual";
+}
+
+function normalizeForContainment(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[^a-z0-9\s']/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Builds ordered language-tagged TTS segments for Guided Tutor instructions or turn feedback.
+ * - "en_only": speaks everything in crisp English.
+ * - "bilingual": speaks Vietnamese instructions with Vietnamese voice and automatically switches
+ *   to English voice for embedded English phrases & the target phrase.
+ */
+export function buildTutorGuidanceSegments(params: {
+  voiceMode: VoiceInstructionMode;
+  promptEn: string;
+  promptVi: string;
+  targetPhraseEn?: string | null;
+}): BilingualSegment[] {
+  const { voiceMode, promptEn, promptVi, targetPhraseEn } = params;
+  const cleanTarget = (targetPhraseEn ?? "").trim();
+
+  if (voiceMode === "en_only") {
+    const base = promptEn.trim();
+    const out: BilingualSegment[] = [];
+    if (base) out.push({ text: base, lang: "en" });
+    if (
+      cleanTarget &&
+      !normalizeForContainment(base).includes(normalizeForContainment(cleanTarget))
+    ) {
+      out.push({ text: cleanTarget, lang: "en" });
+    }
+    return out;
+  }
+
+  const baseVi = promptVi.trim() || promptEn.trim();
+  const segments = splitBilingualSegments(baseVi, "vi");
+
+  if (
+    cleanTarget &&
+    !normalizeForContainment(baseVi).includes(normalizeForContainment(cleanTarget))
+  ) {
+    segments.push({ text: cleanTarget, lang: "en" });
+  }
+  return segments;
+}
 
 function tokenizeWords(input: string): string[] {
   return input

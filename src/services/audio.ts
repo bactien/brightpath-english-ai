@@ -3,7 +3,15 @@ import type { VoiceRole } from "../types";
 
 let activeAudio: HTMLAudioElement | null = null;
 let activeFinishResolver: (() => void) | null = null;
+let playbackToken = 0;
 const speakingListeners = new Set<(speaking: boolean) => void>();
+
+export type VoiceInstructionMode = "en_only" | "bilingual";
+
+export interface BilingualSegment {
+  text: string;
+  lang: "vi" | "en";
+}
 
 function notifySpeaking(speaking: boolean): void {
   speakingListeners.forEach((fn) => fn(speaking));
@@ -17,6 +25,7 @@ export function subscribeSpeakingState(cb: (speaking: boolean) => void): () => v
 }
 
 export function stopSpeaking(): void {
+  playbackToken += 1;
   if (activeAudio) {
     activeAudio.onended = null;
     activeAudio.onerror = null;
@@ -66,6 +75,136 @@ export interface SpeakTextOptions {
   kidEmotionCue?: boolean;
 }
 
+export interface SpeakBilingualOptions {
+  accent?: "en-US" | "en-GB";
+  rate?: number;
+  viRate?: number;
+  voiceRole?: VoiceRole;
+  kidEmotionCue?: boolean;
+  defaultLang?: "vi" | "en";
+}
+
+const VI_DIACRITIC_RE =
+  /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+
+const IPA_SPECIAL_RE = /[ˈˌːɪʊəæɑɔɛɜʌθðʃʒŋɡɾɹ]/;
+
+const SHORT_PHONEME_RE =
+  /^\/(?:-?[a-z]{1,3}|tʃ|dʒ)(?:\s*,\s*-?[a-z]{1,3})*\/$/i;
+
+/**
+ * Strips IPA transcriptions (e.g. /ˈdrɔːɪŋ/, /θ/, /ɪd/, /s/) so TTS engines
+ * never read phonetic slash symbols aloud.
+ */
+export function stripIpaAnnotations(text: string): string {
+  const withoutParensIpa = text.replace(/\(\s*\/[^/\n]{1,80}\/\s*\)/g, " ");
+  const withoutSlashIpa = withoutParensIpa.replace(
+    /(^|[\s([—–-])(\/[^/\n]{1,80}\/)(?=$|[\s.,!?;:)\]—–-])/g,
+    (full, prefix: string, body: string) => {
+      if (IPA_SPECIAL_RE.test(body) || SHORT_PHONEME_RE.test(body)) {
+        return prefix;
+      }
+      return full;
+    }
+  );
+  return withoutSlashIpa.replace(/\s+/g, " ").trim();
+}
+
+function classifyChunkLang(text: string, fallback: "vi" | "en"): "vi" | "en" {
+  const trimmed = text.trim();
+  if (!trimmed) return fallback;
+  if (VI_DIACRITIC_RE.test(trimmed)) return "vi";
+  if (/[a-zA-Z]/.test(trimmed)) {
+    const words = trimmed.toLowerCase().match(/[a-z]+/g) ?? [];
+    const pureViUnaccented = new Set(["em", "con", "co", "ban", "nhe", "nha", "khong", "va"]);
+    if (words.length > 0 && words.every((w) => pureViUnaccented.has(w))) {
+      return "vi";
+    }
+    return "en";
+  }
+  return fallback;
+}
+
+/**
+ * Splits mixed Vietnamese + English text into ordered language-tagged segments
+ * so Vietnamese instructions are read with a Vietnamese voice and English phrases
+ * automatically switch to an English voice.
+ */
+export function splitBilingualSegments(
+  rawText: string,
+  defaultLang: "vi" | "en" = "vi"
+): BilingualSegment[] {
+  const cleaned = stripIpaAnnotations(stripEmotionTags(rawText));
+  if (!cleaned) return [];
+
+  // Tokenize quoted phrases first ("...", “...”, or non-contraction '...')
+  const quoteRegex =
+    /(?:“([^”\n]{1,220})”|"([^"\n]{1,220})"|(^|[\s([—–-]):?\s*'([^'\n]{1,180})'(?=$|[\s.,!?;:)\]—–-]))/g;
+
+  const pieces: Array<{ text: string; quoted: boolean }> = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = quoteRegex.exec(cleaned)) !== null) {
+    const full = match[0];
+    const start = match.index;
+    const leading = match[3] ?? "";
+    const content = (match[1] ?? match[2] ?? match[4] ?? "").trim();
+
+    if (start > lastIndex) {
+      pieces.push({ text: cleaned.slice(lastIndex, start), quoted: false });
+    }
+    if (leading) {
+      pieces.push({ text: leading, quoted: false });
+    }
+    if (content) {
+      pieces.push({ text: content, quoted: true });
+    }
+    lastIndex = start + full.length;
+  }
+  if (lastIndex < cleaned.length) {
+    pieces.push({ text: cleaned.slice(lastIndex), quoted: false });
+  }
+
+  const rawSegments: BilingualSegment[] = [];
+
+  for (const piece of pieces) {
+    const trimmed = piece.text.trim();
+    if (!trimmed) continue;
+
+    if (piece.quoted) {
+      const lang = classifyChunkLang(trimmed, "en");
+      rawSegments.push({ text: trimmed, lang });
+      continue;
+    }
+
+    // Split around colons or line breaks where instruction (VI) introduces sample (EN)
+    const colonParts = trimmed.split(/(?<=:)\s+|\n+/);
+    for (const part of colonParts) {
+      const subParts = part.split(/(?<=[.!?…])\s+/);
+      for (const sub of subParts) {
+        const s = sub.trim();
+        if (!s || /^[:.,!?;—–\-()]+$/.test(s)) continue;
+        const lang = classifyChunkLang(s, defaultLang);
+        rawSegments.push({ text: s, lang });
+      }
+    }
+  }
+
+  // Merge adjacent segments with identical language
+  const merged: BilingualSegment[] = [];
+  for (const seg of rawSegments) {
+    const last = merged[merged.length - 1];
+    if (last && last.lang === seg.lang) {
+      last.text = `${last.text} ${seg.text}`.replace(/\s+/g, " ").trim();
+    } else {
+      merged.push({ ...seg });
+    }
+  }
+
+  return merged;
+}
+
 /** Strips VieNeu-TTS expression cue tags so standard TTS engines never pronounce brackets literally. */
 export function stripEmotionTags(text: string): string {
   return text
@@ -92,15 +231,16 @@ export function prepareTtsText(
   return trimmed;
 }
 
-/**
- * Plays synthesized bilingual speech via VieNeu-TTS / OpenAI TTS backend,
- * falling back smoothly to the browser's Web Speech API when offline or unconfigured.
- */
-export async function speakText(
+async function playSingleSegment(
   text: string,
-  options: SpeakTextOptions = {}
+  options: SpeakTextOptions,
+  token: number,
+  manageSpeakingState: boolean
 ): Promise<{ mode: "backend-audio" | "cloud-mp3" | "web-speech" | "unavailable"; providerUsed?: string }> {
-  stopSpeaking();
+  if (token !== playbackToken) {
+    return { mode: "unavailable" };
+  }
+
   const lang = options.lang ?? "en";
   const accent = options.accent ?? "en-US";
   const rate = options.rate ?? 1.0;
@@ -117,18 +257,21 @@ export async function speakText(
 
   try {
     const res = await api.generateTtsAudio(backendText, accent, rate, voiceRole, lang);
+    if (token !== playbackToken) {
+      return { mode: "unavailable" };
+    }
     if (res.audioBase64 && !res.fallbackWebSpeech) {
       const mime = res.mimeType || "audio/wav";
       const audio = new Audio(`data:${mime};base64,${res.audioBase64}`);
       const effectiveRate = Math.max(0.6, Math.min(1.5, res.rate || rate));
       audio.playbackRate = effectiveRate;
       activeAudio = audio;
-      notifySpeaking(true);
+      if (manageSpeakingState) notifySpeaking(true);
       await new Promise<void>((resolve) => {
         const finish = () => {
           if (activeFinishResolver === finish) activeFinishResolver = null;
           if (activeAudio === audio) activeAudio = null;
-          notifySpeaking(false);
+          if (manageSpeakingState) notifySpeaking(false);
           resolve();
         };
         activeFinishResolver = finish;
@@ -146,13 +289,17 @@ export async function speakText(
     // Gracefully fall back to native Web Speech synthesis
   }
 
+  if (token !== playbackToken) {
+    return { mode: "unavailable" };
+  }
+
   const webSpeechText = prepareTtsText(text, { lang, forBackend: false });
   if (!webSpeechText) {
     return { mode: "unavailable" };
   }
 
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
-    notifySpeaking(true);
+    if (manageSpeakingState) notifySpeaking(true);
     await new Promise<void>((resolve) => {
       const utter = new SpeechSynthesisUtterance(webSpeechText);
       const targetLang = lang === "vi" ? "vi-VN" : accent;
@@ -178,7 +325,7 @@ export async function speakText(
       const finish = () => {
         clearTimeout(timer);
         if (activeFinishResolver === finish) activeFinishResolver = null;
-        notifySpeaking(false);
+        if (manageSpeakingState) notifySpeaking(false);
         resolve();
       };
       activeFinishResolver = finish;
@@ -190,6 +337,86 @@ export async function speakText(
   }
 
   return { mode: "unavailable" };
+}
+
+/**
+ * Plays synthesized bilingual speech via VieNeu-TTS / OpenAI TTS backend,
+ * falling back smoothly to the browser's Web Speech API when offline or unconfigured.
+ */
+export async function speakText(
+  text: string,
+  options: SpeakTextOptions = {}
+): Promise<{ mode: "backend-audio" | "cloud-mp3" | "web-speech" | "unavailable"; providerUsed?: string }> {
+  stopSpeaking();
+  const token = ++playbackToken;
+  return playSingleSegment(text, options, token, true);
+}
+
+/**
+ * Plays a sequence of language-tagged segments seamlessly (switching Vietnamese / English voices),
+ * keeping speaking state stable across segments and supporting instant cancellation via stopSpeaking().
+ */
+export async function speakBilingualSequence(
+  segments: BilingualSegment[],
+  options: SpeakBilingualOptions = {},
+  customSpeaker?: (seg: BilingualSegment, opts: SpeakTextOptions) => Promise<unknown>
+): Promise<{ playedCount: number; cancelled: boolean }> {
+  const valid = segments.filter((s) => s.text.trim().length > 0);
+  if (valid.length === 0) {
+    return { playedCount: 0, cancelled: false };
+  }
+
+  stopSpeaking();
+  const token = ++playbackToken;
+  notifySpeaking(true);
+  let playedCount = 0;
+
+  try {
+    for (const seg of valid) {
+      if (token !== playbackToken) {
+        return { playedCount, cancelled: true };
+      }
+      const segRate =
+        seg.lang === "vi"
+          ? Math.max(0.85, Math.min(1.2, options.viRate ?? 1.0))
+          : options.rate ?? 1.0;
+
+      const segOptions: SpeakTextOptions = {
+        lang: seg.lang,
+        accent: options.accent ?? "en-US",
+        rate: segRate,
+        voiceRole: options.voiceRole,
+        kidEmotionCue: seg.lang === "vi" ? options.kidEmotionCue : false,
+      };
+
+      if (customSpeaker) {
+        await customSpeaker(seg, segOptions);
+      } else {
+        await playSingleSegment(seg.text, segOptions, token, false);
+      }
+
+      if (token !== playbackToken) {
+        return { playedCount, cancelled: true };
+      }
+      playedCount += 1;
+    }
+    return { playedCount, cancelled: false };
+  } finally {
+    if (token === playbackToken) {
+      notifySpeaking(false);
+    }
+  }
+}
+
+/**
+ * Splits a mixed Vietnamese + English string and speaks each part in its matching voice.
+ */
+export async function speakMixedText(
+  text: string,
+  options: SpeakBilingualOptions = {}
+): Promise<{ playedCount: number; cancelled: boolean }> {
+  const segments = splitBilingualSegments(text, options.defaultLang ?? "vi");
+  return speakBilingualSequence(segments, options);
 }
 
 /**

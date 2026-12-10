@@ -171,9 +171,9 @@ const SKILLS = [
   },
   {
     icon: MessageCircle,
-    title: "Gia sư Giọng nói 1-kèm-1 & Lộ trình",
+    title: "Gia sư Giọng nói 1-kèm-1 & Song ngữ",
     color: "bg-violet-600",
-    desc: "AI Live Voice Teacher tự chia lộ trình 4 chặng, nói mẫu để bé nói theo, chấm từng chữ + phát âm và sửa thành câu bản xứ; kèm 3 Mini-Games & Sổ tay Lỗi → SRS.",
+    desc: "AI Live Voice Teacher tự chia lộ trình 4 chặng, chọn giọng hướng dẫn 100% Tiếng Anh hoặc Song ngữ thông minh (Việt đọc giọng Việt – Anh đọc giọng Anh), chấm từng chữ & nâng cấp bản xứ.",
   },
 ];
 
@@ -215,7 +215,7 @@ const AI_PROVIDERS = [
 const FAQS = [
   {
     q: "Phần mềm có hoạt động khi không có Internet hoặc chưa có API Key không?",
-    a: "Có. BrightPath English AI v1.5.0 tích hợp sẵn 144 bài học chuẩn K-12, 15 lộ trình Gia sư Giọng nói 1-kèm-1 (4 chặng/buổi có chấm từng chữ & nâng cấp bản xứ), 3 Mini-Games tương tác, Xưởng phụ kiện Mascot, 3 đề Đánh giá Năng lực 10 câu + Biểu đồ Xu hướng tiến bộ, Sổ tay Lỗi → SRS và báo cáo phụ huynh — hoạt động mượt trên cả Windows Desktop và Mobile Web / PWA (/app/).",
+    a: "Có. BrightPath English AI v1.5.1 tích hợp sẵn 144 bài học chuẩn K-12, 15 lộ trình Gia sư Giọng nói 1-kèm-1 (tùy chọn giọng hướng dẫn 100% Tiếng Anh hoặc Song ngữ tự động chuyển giọng Việt/Anh), 3 Mini-Games tương tác, Xưởng phụ kiện Mascot, 3 đề Đánh giá Năng lực 10 câu + Biểu đồ Xu hướng tiến bộ, Sổ tay Lỗi → SRS và báo cáo phụ huynh — hoạt động mượt trên cả Windows Desktop và Mobile Web / PWA (/app/).",
   },
   {
     q: "Dữ liệu học tập và API Key của gia đình có an toàn không?",

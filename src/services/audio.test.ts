@@ -5,7 +5,11 @@ import {
   encodeWav16kMono,
   mergeFloat32,
   prepareTtsText,
+  speakBilingualSequence,
+  splitBilingualSegments,
+  stopSpeaking,
   stripEmotionTags,
+  stripIpaAnnotations,
   VadMonitor,
 } from "./audio";
 
@@ -95,5 +99,66 @@ describe("Bilingual TTS text preparation", () => {
         kidEmotionCue: true,
       })
     ).toBe("Hello my friend!");
+  });
+
+  it("strips IPA phoneme notations without damaging normal words", () => {
+    expect(stripIpaAnnotations("Chú ý âm /θ/ và /ɪd/ trong từ 'visited' (/ˈvɪzɪtɪd/)")).toBe(
+      "Chú ý âm và trong từ 'visited'"
+    );
+  });
+
+  it("splits colon-separated and quoted bilingual Vietnamese/English sentences accurately", () => {
+    const segs1 = splitBilingualSegments(
+      "Chào con! Con nghe cô đọc mẫu rồi nói theo: My name is Minh and I love drawing."
+    );
+    expect(segs1).toEqual([
+      { text: "Chào con! Con nghe cô đọc mẫu rồi nói theo:", lang: "vi" },
+      { text: "My name is Minh and I love drawing.", lang: "en" },
+    ]);
+
+    const segs2 = splitBilingualSegments(
+      "Chú ý bật âm cuối /s/ ở 'cats' và 'books' nhé: I like cats and comic books."
+    );
+    expect(segs2).toEqual([
+      { text: "Chú ý bật âm cuối ở", lang: "vi" },
+      { text: "cats", lang: "en" },
+      { text: "và", lang: "vi" },
+      { text: "books", lang: "en" },
+      { text: "nhé:", lang: "vi" },
+      { text: "I like cats and comic books.", lang: "en" },
+    ]);
+
+    const pureEn = splitBilingualSegments("Hey, I'm Minh, and I'm really into drawing!", "en");
+    expect(pureEn).toEqual([
+      { text: "Hey, I'm Minh, and I'm really into drawing!", lang: "en" },
+    ]);
+
+    const pureVi = splitBilingualSegments(
+      "Hôm nay cô trò mình luyện giới thiệu bản thân thật tự tin nhé!"
+    );
+    expect(pureVi).toEqual([
+      { text: "Hôm nay cô trò mình luyện giới thiệu bản thân thật tự tin nhé!", lang: "vi" },
+    ]);
+  });
+
+  it("cancels remaining bilingual segments immediately when stopSpeaking() is called", async () => {
+    const spoken: string[] = [];
+    const res = await speakBilingualSequence(
+      [
+        { text: "Chào con!", lang: "vi" },
+        { text: "My name is Minh.", lang: "en" },
+        { text: "Giỏi lắm!", lang: "vi" },
+      ],
+      { rate: 0.85 },
+      async (seg) => {
+        spoken.push(`${seg.lang}:${seg.text}`);
+        if (spoken.length === 1) {
+          stopSpeaking();
+        }
+      }
+    );
+    expect(spoken).toEqual(["vi:Chào con!"]);
+    expect(res.cancelled).toBe(true);
+    expect(res.playedCount).toBe(0);
   });
 });

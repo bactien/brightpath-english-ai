@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   GraduationCap,
   Headphones,
+  Languages,
   Loader2,
   Mic,
   MicOff,
@@ -22,13 +23,17 @@ import { api } from "../services/api";
 import {
   ParallelSpeechTranscriber,
   WavMicRecorder,
+  speakBilingualSequence,
   speakText,
   stopSpeaking,
   subscribeSpeakingState,
+  type VoiceInstructionMode,
 } from "../services/audio";
 import {
   buildRespeakPrompt,
+  buildTutorGuidanceSegments,
   computeRoadmapProgress,
+  getDefaultVoiceInstructionMode,
   getWordStatusClasses,
 } from "../services/guidedTutor";
 import {
@@ -100,6 +105,26 @@ export function GuidedTutorView({
   const [isRespeakMode, setIsRespeakMode] = useState(false);
   const [respeakTargetEn, setRespeakTargetEn] = useState<string | null>(null);
   const [showViSubtitles, setShowViSubtitles] = useState(profile.schoolLevel !== "cap3");
+  const [voiceMode, setVoiceMode] = useState<VoiceInstructionMode>(() => {
+    try {
+      const saved = localStorage.getItem(`bp_tutor_voice_mode_v1_${profile.id}`);
+      if (saved === "en_only" || saved === "bilingual") return saved;
+    } catch {
+      // ignore storage error
+    }
+    return getDefaultVoiceInstructionMode(profile.schoolLevel);
+  });
+
+  const handleChangeVoiceMode = (next: VoiceInstructionMode) => {
+    playClickPop();
+    stopSpeaking();
+    setVoiceMode(next);
+    try {
+      localStorage.setItem(`bp_tutor_voice_mode_v1_${profile.id}`, next);
+    } catch {
+      // ignore storage error
+    }
+  };
 
   const [textInput, setTextInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -158,6 +183,16 @@ export function GuidedTutorView({
     setSummary(null);
     setLastTurn(null);
     setShowViSubtitles(profile.schoolLevel !== "cap3");
+    try {
+      const saved = localStorage.getItem(`bp_tutor_voice_mode_v1_${profile.id}`);
+      if (saved === "en_only" || saved === "bilingual") {
+        setVoiceMode(saved);
+      } else {
+        setVoiceMode(getDefaultVoiceInstructionMode(profile.schoolLevel));
+      }
+    } catch {
+      setVoiceMode(getDefaultVoiceInstructionMode(profile.schoolLevel));
+    }
     loadLobby();
   }, [profile.id, profile.schoolLevel, loadLobby]);
 
@@ -188,6 +223,37 @@ export function GuidedTutorView({
       });
     },
     [activeStart?.recommendedSpeed, defaultAccent, voiceRole]
+  );
+
+  const speakTeacherGuidance = useCallback(
+    async (params: {
+      promptEn: string;
+      promptVi: string;
+      targetPhraseEn?: string | null;
+      slow?: boolean;
+      recommendedSpeed?: number;
+      modeOverride?: VoiceInstructionMode;
+    }) => {
+      const mode = params.modeOverride ?? voiceMode;
+      const baseRate = params.recommendedSpeed ?? activeStart?.recommendedSpeed ?? 0.95;
+      const enRate = params.slow
+        ? Math.max(0.7, Number((baseRate * 0.78).toFixed(2)))
+        : baseRate;
+      const segments = buildTutorGuidanceSegments({
+        voiceMode: mode,
+        promptEn: params.promptEn,
+        promptVi: params.promptVi,
+        targetPhraseEn: params.targetPhraseEn,
+      });
+      await speakBilingualSequence(segments, {
+        accent: defaultAccent,
+        rate: enRate,
+        viRate: profile.schoolLevel === "cap1" ? 0.95 : 1.0,
+        voiceRole,
+        kidEmotionCue: profile.schoolLevel === "cap1",
+      });
+    },
+    [activeStart?.recommendedSpeed, defaultAccent, profile.schoolLevel, voiceMode, voiceRole]
   );
 
   const handleStartSession = async (opts: {
@@ -221,11 +287,11 @@ export function GuidedTutorView({
 
       const firstStep = started.track.steps[0];
       if (firstStep) {
-        void speakText(firstStep.teacherPromptEn, {
-          lang: "en",
-          accent: defaultAccent,
-          rate: started.recommendedSpeed,
-          voiceRole,
+        void speakTeacherGuidance({
+          promptEn: firstStep.teacherPromptEn,
+          promptVi: firstStep.teacherPromptVi,
+          targetPhraseEn: firstStep.targetPhraseEn,
+          recommendedSpeed: started.recommendedSpeed,
         });
       }
     } catch (err) {
@@ -301,7 +367,11 @@ export function GuidedTutorView({
           setAttemptInStep((n) => n + 1);
         }
 
-        await speakTeacherLine(res.teacherReplyEn, false);
+        await speakTeacherGuidance({
+          promptEn: res.teacherReplyEn,
+          promptVi: res.teacherReplyVi,
+          targetPhraseEn: res.shouldRetry ? activeExpectedPhrase : res.nativeUpgradeEn,
+        });
 
         if (isRespeakMode && !res.shouldRetry) {
           setIsRespeakMode(false);
@@ -326,7 +396,7 @@ export function GuidedTutorView({
       isRespeakMode,
       profile.id,
       profile.schoolLevel,
-      speakTeacherLine,
+      speakTeacherGuidance,
     ]
   );
 
@@ -375,16 +445,16 @@ export function GuidedTutorView({
           (bars) => setWaveBars(bars),
           withVad
             ? {
-                onAutoStop: () => {
-                  void stopRecordingAndSend(true);
-                },
-                options: {
-                  speechThreshold: 10,
-                  silenceTimeoutMs: 1300,
-                  minSpeechMs: 320,
-                  maxTurnMs: 14000,
-                },
-              }
+              onAutoStop: () => {
+                void stopRecordingAndSend(true);
+              },
+              options: {
+                speechThreshold: 10,
+                silenceTimeoutMs: 1300,
+                minSpeechMs: 320,
+                maxTurnMs: 14000,
+              },
+            }
             : undefined
         );
         stt.start(defaultAccent);
@@ -394,8 +464,7 @@ export function GuidedTutorView({
         recorderRef.current = null;
         setHandsFree(false);
         setVoiceNotice(
-          `Không mở được micro (${
-            err instanceof Error ? err.message : String(err)
+          `Không mở được micro (${err instanceof Error ? err.message : String(err)
           }). Em vẫn có thể gõ câu tiếng Anh bên dưới để Gia sư chấm từng chữ!`
         );
       }
@@ -444,7 +513,11 @@ export function GuidedTutorView({
     if (currentStep.stepIndex < activeStart.track.steps.length) {
       const nxt = activeStart.track.steps[currentStep.stepIndex];
       setCurrentStepIdx(nxt.stepIndex);
-      void speakTeacherLine(nxt.teacherPromptEn, false);
+      void speakTeacherGuidance({
+        promptEn: nxt.teacherPromptEn,
+        promptVi: nxt.teacherPromptVi,
+        targetPhraseEn: nxt.targetPhraseEn,
+      });
     } else {
       void handleFinishSession();
     }
@@ -457,7 +530,11 @@ export function GuidedTutorView({
     setIsRespeakMode(true);
     setRespeakTargetEn(target);
     const prompt = buildRespeakPrompt(target, profile.schoolLevel);
-    void speakTeacherLine(prompt.promptEn, false);
+    void speakTeacherGuidance({
+      promptEn: prompt.promptEn,
+      promptVi: prompt.promptVi,
+      targetPhraseEn: target,
+    });
   };
 
   const handleSaveToSrsAndMistakes = async (phrase: string, tipVi: string) => {
@@ -704,11 +781,10 @@ export function GuidedTutorView({
                     </div>
                   </div>
                   <span
-                    className={`rounded-full px-2.5 py-1 font-bold ${
-                      s.status === "completed"
+                    className={`rounded-full px-2.5 py-1 font-bold ${s.status === "completed"
                         ? "bg-emerald-100 text-emerald-800"
                         : "bg-amber-100 text-amber-800"
-                    }`}
+                      }`}
                   >
                     {s.status === "completed" ? `${s.avgAccuracy}% • Hoàn tất` : "Đang học"}
                   </span>
@@ -737,7 +813,37 @@ export function GuidedTutorView({
             <div className="text-xs font-bold text-indigo-600">{activeStart.teacherPersonaName}</div>
             <h2 className="text-base font-extrabold text-slate-900">{activeStart.track.title}</h2>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* 2-Mode Voice Instruction Selector */}
+            <div
+              className="inline-flex items-center rounded-xl border border-indigo-200 bg-indigo-50/70 p-0.5 text-xs font-bold"
+              role="group"
+              aria-label="Chế độ giọng đọc hướng dẫn"
+            >
+              <button
+                type="button"
+                onClick={() => handleChangeVoiceMode("en_only")}
+                className={`inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 py-1 transition cursor-pointer ${voiceMode === "en_only"
+                    ? "bg-indigo-600 text-white shadow-sm"
+                    : "text-slate-600 hover:text-slate-900"
+                  }`}
+                title="Đọc toàn bộ lời giảng và câu mẫu bằng giọng Tiếng Anh"
+              >
+                <span>🇬🇧 100% Tiếng Anh</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleChangeVoiceMode("bilingual")}
+                className={`inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 py-1 transition cursor-pointer ${voiceMode === "bilingual"
+                    ? "bg-emerald-600 text-white shadow-sm"
+                    : "text-slate-600 hover:text-slate-900"
+                  }`}
+                title="Chỗ tiếng Việt đọc giọng Việt, chỗ tiếng Anh tự chuyển sang giọng Anh"
+              >
+                <Languages className="h-3.5 w-3.5" />
+                <span>Song ngữ Anh–Việt</span>
+              </button>
+            </div>
             <button
               type="button"
               onClick={() => setShowViSubtitles((v) => !v)}
@@ -765,13 +871,12 @@ export function GuidedTutorView({
             return (
               <div
                 key={st.stepIndex}
-                className={`rounded-xl border px-3 py-2 text-xs transition ${
-                  active
+                className={`rounded-xl border px-3 py-2 text-xs transition ${active
                     ? "border-indigo-400 bg-indigo-50 text-indigo-900 font-bold"
                     : done
                       ? "border-emerald-300 bg-emerald-50 text-emerald-800 font-semibold"
                       : "border-slate-200 bg-slate-50 text-slate-500"
-                }`}
+                  }`}
               >
                 <div className="flex items-center justify-between">
                   <span>Bước {st.stepIndex}</span>
@@ -795,9 +900,8 @@ export function GuidedTutorView({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <div
-              className={`flex h-10 w-10 items-center justify-center rounded-full ${
-                isAiSpeaking ? "bg-indigo-600 text-white animate-pulse" : "bg-indigo-100 text-indigo-700"
-              }`}
+              className={`flex h-10 w-10 items-center justify-center rounded-full ${isAiSpeaking ? "bg-indigo-600 text-white animate-pulse" : "bg-indigo-100 text-indigo-700"
+                }`}
             >
               <GraduationCap className="h-5 w-5" />
             </div>
@@ -810,7 +914,29 @@ export function GuidedTutorView({
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const respeakP = isRespeakMode
+                  ? buildRespeakPrompt(activeExpectedPhrase, profile.schoolLevel)
+                  : null;
+                void speakTeacherGuidance({
+                  promptEn: respeakP ? respeakP.promptEn : currentStep.teacherPromptEn,
+                  promptVi: respeakP ? respeakP.promptVi : currentStep.teacherPromptVi,
+                  targetPhraseEn: activeExpectedPhrase,
+                });
+              }}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 cursor-pointer"
+              title={
+                voiceMode === "bilingual"
+                  ? "Đọc lời hướng dẫn tiếng Việt bằng giọng Việt và câu mẫu bằng giọng Anh"
+                  : "Đọc toàn bộ lời hướng dẫn bằng giọng Tiếng Anh"
+              }
+            >
+              <Languages className="h-3.5 w-3.5" />
+              {voiceMode === "bilingual" ? "Nghe hướng dẫn (Việt+Anh)" : "Nghe hướng dẫn (EN)"}
+            </button>
             <button
               type="button"
               onClick={() => void speakTeacherLine(activeExpectedPhrase, true)}
@@ -874,9 +1000,31 @@ export function GuidedTutorView({
                 <span className="font-bold text-emerald-700">{lastTurn.fluencyScore}%</span>
               </div>
             </div>
-            {lastStudentAudioUrl && (
-              <audio controls src={lastStudentAudioUrl} className="h-8 max-w-[220px]" />
-            )}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  void speakTeacherGuidance({
+                    promptEn: lastTurn.teacherReplyEn,
+                    promptVi: [
+                      lastTurn.teacherReplyVi,
+                      ...(lastTurn.pronunciationTipsVi.slice(0, 1)),
+                      lastTurn.nativeWhyVi,
+                    ]
+                      .filter(Boolean)
+                      .join(" "),
+                    targetPhraseEn: lastTurn.nativeUpgradeEn,
+                  })
+                }
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-800 hover:bg-indigo-100 cursor-pointer"
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+                Nghe nhận xét
+              </button>
+              {lastStudentAudioUrl && (
+                <audio controls src={lastStudentAudioUrl} className="h-8 max-w-[220px]" />
+              )}
+            </div>
           </div>
 
           {/* Layer 1: Word-by-word */}
@@ -1048,11 +1196,10 @@ export function GuidedTutorView({
           <button
             type="button"
             onClick={() => setHandsFree((v) => !v)}
-            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold cursor-pointer ${
-              handsFree
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold cursor-pointer ${handsFree
                 ? "border-emerald-300 bg-emerald-50 text-emerald-800"
                 : "border-slate-200 bg-slate-50 text-slate-600"
-            }`}
+              }`}
           >
             {handsFree ? <Radio className="h-4 w-4 text-emerald-600" /> : <MicOff className="h-4 w-4" />}
             <span>Rảnh tay VAD: {handsFree ? "Bật" : "Tắt"}</span>
