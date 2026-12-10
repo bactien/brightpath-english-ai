@@ -1,6 +1,7 @@
 use crate::ai::native_tts::preset_native_voices;
 use crate::ai::AiService;
 use crate::db::Database;
+use crate::grammar::list_grammar_topics as list_gr_topics;
 use crate::guided_tutor::{
     build_custom_guided_track, find_guided_tutor_track, list_guided_tutor_tracks as list_gt_tracks,
     pick_track_for_weakness,
@@ -8,7 +9,9 @@ use crate::guided_tutor::{
 use crate::models::{
     AddMistakeNoteInput, AddVocabInput, AiSettingsPublic, AssessmentAttemptRecord,
     BenchmarkAssessment, ChatMessageRecord, CompetencyReport, CompleteGuidedTutorInput,
-    CreateCustomRoleplayInput, CreateProfileInput, GuidedTutorSessionRecord,
+    CreateCustomRoleplayInput, CreateProfileInput, GrammarAttemptInput, GrammarAttemptRecord,
+    GrammarExercise, GrammarMistakeExplainResponse, GrammarProgressItem, GrammarTopic,
+    GuidedTutorSessionRecord,
     GuidedTutorSessionStartResponse, GuidedTutorSummary, GuidedTutorTrack, GuidedTutorTurnInput,
     GuidedTutorTurnResponse, LessonProgressItem, LessonRecord, MascotProfileConfig,
     MistakeNoteRecord, NativeVoiceInfo, PlacementQuestion, ProfileExportBundle, ProgressOverview,
@@ -801,5 +804,72 @@ pub fn list_guided_tutor_sessions(
 ) -> Result<Vec<GuidedTutorSessionRecord>, String> {
     let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
     db.list_guided_tutor_sessions(&profile_id)
+}
+
+#[tauri::command]
+pub fn list_grammar_topics(grade: Option<i32>) -> Result<Vec<GrammarTopic>, String> {
+    Ok(list_gr_topics(grade))
+}
+
+#[tauri::command]
+pub fn submit_grammar_attempt(
+    state: State<'_, AppState>,
+    input: GrammarAttemptInput,
+) -> Result<GrammarAttemptRecord, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.submit_grammar_attempt(&input)
+}
+
+#[tauri::command]
+pub fn list_grammar_progress(
+    state: State<'_, AppState>,
+    profile_id: String,
+) -> Result<Vec<GrammarProgressItem>, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.list_grammar_progress(&profile_id)
+}
+
+#[tauri::command]
+pub async fn explain_grammar_mistake(
+    state: State<'_, AppState>,
+    school_level: String,
+    topic_id: String,
+    prompt: String,
+    user_answer: String,
+    correct_answer: String,
+    base_explanation_vi: String,
+) -> Result<GrammarMistakeExplainResponse, String> {
+    let settings = {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        db.get_settings()?
+    };
+    Ok(state
+        .ai
+        .explain_grammar_mistake(
+            &settings,
+            &school_level,
+            &topic_id,
+            &prompt,
+            &user_answer,
+            &correct_answer,
+            &base_explanation_vi,
+        )
+        .await)
+}
+
+#[tauri::command]
+pub async fn generate_custom_grammar_drill(
+    state: State<'_, AppState>,
+    grade: i32,
+    focus_topic: String,
+) -> Result<Vec<GrammarExercise>, String> {
+    let settings = {
+        let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+        db.get_settings()?
+    };
+    state
+        .ai
+        .generate_custom_grammar_drill(&settings, grade, &focus_topic)
+        .await
 }
 

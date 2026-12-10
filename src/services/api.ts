@@ -12,6 +12,12 @@ import type {
   CompleteGuidedTutorInput,
   CreateCustomRoleplayInput,
   CreateProfileInput,
+  GrammarAttemptInput,
+  GrammarAttemptRecord,
+  GrammarExercise,
+  GrammarMistakeExplainResponse,
+  GrammarProgressItem,
+  GrammarTopic,
   GuidedTutorSessionRecord,
   GuidedTutorSessionStartResponse,
   GuidedTutorSummary,
@@ -390,4 +396,36 @@ export const api = {
     isTauriRuntime()
       ? invoke<GuidedTutorSessionRecord[]>("list_guided_tutor_sessions", { profileId })
       : webStorageAdapter.listGuidedTutorSessions(profileId),
+
+  listGrammarTopics: (grade?: number) =>
+    isTauriRuntime()
+      ? invoke<GrammarTopic[]>("list_grammar_topics", { grade: grade ?? null })
+      : webStorageAdapter.listGrammarTopics(grade),
+
+  submitGrammarAttempt: (input: GrammarAttemptInput) =>
+    isTauriRuntime()
+      ? invoke<GrammarAttemptRecord>("submit_grammar_attempt", { input })
+      : webStorageAdapter.submitGrammarAttempt(input),
+
+  listGrammarProgress: (profileId: string) =>
+    isTauriRuntime()
+      ? invoke<GrammarProgressItem[]>("list_grammar_progress", { profileId })
+      : webStorageAdapter.listGrammarProgress(profileId),
+
+  explainGrammarMistake: (input: {
+    schoolLevel: SchoolLevel;
+    topicId: string;
+    prompt: string;
+    userAnswer: string;
+    correctAnswer: string;
+    baseExplanationVi: string;
+  }) =>
+    isTauriRuntime()
+      ? invoke<GrammarMistakeExplainResponse>("explain_grammar_mistake", input)
+      : webStorageAdapter.explainGrammarMistake(input),
+
+  generateCustomGrammarDrill: (grade: number, focusTopic: string) =>
+    isTauriRuntime()
+      ? invoke<GrammarExercise[]>("generate_custom_grammar_drill", { grade, focusTopic })
+      : webStorageAdapter.generateCustomGrammarDrill(grade, focusTopic),
 };

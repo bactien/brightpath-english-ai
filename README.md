@@ -7,14 +7,18 @@
 - **Website giới thiệu & tải phần mềm (Vercel):** https://brightpath-english-ai.vercel.app
 - **Phiên bản Mobile Web / PWA (chạy & cài đặt trên iPhone / Android):** https://brightpath-english-ai.vercel.app/app/
 - **Mã nguồn GitHub:** https://github.com/bactien/brightpath-english-ai
-- **Trang tải bản phát hành (GitHub Releases v1.6.0):** https://github.com/bactien/brightpath-english-ai/releases/tag/v1.6.0
-  - Bộ cài đặt Windows (NSIS): `BrightPath-English-AI-1.6.0-Windows-Setup.exe`
-  - Bản Portable không cần cài: `BrightPath-English-AI-1.6.0-Windows-Portable.zip`
+- **Trang tải bản phát hành (GitHub Releases v1.7.0):** https://github.com/bactien/brightpath-english-ai/releases/tag/v1.7.0
+  - Bộ cài đặt Windows (NSIS): `BrightPath-English-AI-1.7.0-Windows-Setup.exe`
+  - Bản Portable không cần cài: `BrightPath-English-AI-1.7.0-Windows-Portable.zip`
   - Kiểm tra toàn vẹn: `SHA256SUMS.txt`
 
 ## Tính năng chính
 
-1. **Động cơ Giọng đọc Kép Siêu nhanh (`Dual-Engine TTS` & `2-Layer Cache` — mới ở `v1.6.0`):**
+1. **Học & Ôn Thi Ngữ pháp Tiếng Anh Lớp 1 → Lớp 9 (`GrammarLabView` — mới ở `v1.7.0`):**
+   - **46 chuyên đề & bộ đề tổng hợp chuẩn GDPT 2018 (319 bài tập):** Bao phủ đầy đủ từ **Lớp 1 → Lớp 5 (Tiểu học)** đến **Lớp 6 → Lớp 9 (THCS)**, kèm **Bộ đề Ôn thi Chuyển cấp Lớp 5 → Lớp 6 (12 câu)** và **Bộ đề Thi thử vào Lớp 10 chuẩn cấu trúc Sở GD&ĐT (15 câu)**.
+   - **3 Tab học tập trực quan:** *Lý thuyết & Công thức Nhớ nhanh* (có dấu hiệu nhận biết, cảnh báo bẫy học sinh Việt Nam hay mắc & ví dụ đọc giọng Bản xứ / Song ngữ), *Luyện tập 4 dạng bài* (Trắc nghiệm, Điền từ chấp nhận viết tắt `don't`/`do not`, Tìm lỗi sai, Viết lại/Sắp xếp câu chạm thẻ từ), và *Thi Thử Đếm Ngược* chấm thang 10 & 100 điểm.
+   - **Hỗ trợ AI & Sổ tay Lỗi:** Nút **Hỏi AI giải thích cặn kẽ**, **Tạo 5 câu luyện thêm theo chủ điểm yếu** (kiểm duyệt an toàn `safety.rs`) và lưu 1 chạm vào `mistake_notes` & SRS; lưu lịch sử trong bảng `grammar_attempts` (SQLite + `webStorageAdapter` + JSON backup).
+2. **Động cơ Giọng đọc Kép Siêu nhanh (`Dual-Engine TTS` & `2-Layer Cache`):**
    - **Bộ Giọng Tiếng Anh Bản Xứ Neural (12+ giọng Mỹ / Anh / Úc, 0đ API Key):** Tích hợp trực tiếp Microsoft Edge Read Aloud Neural TTS (`en-US-AnaNeural`, `Aria`, `AvaMultilingual`, `AndrewMultilingual`, `en-GB-MaisieNeural`, `Sonia`, `Ryan`, `en-AU-NatashaNeural`...) tự động chọn thông minh theo giọng & cấp lớp.
    - **Quản lý Vòng đời VieNeu-TTS 48kHz Tự động:** Tự phát hiện thư mục `VieNeu-TTS`, tự khởi chạy nền (`CREATE_NO_WINDOW`) & nạp sẵn model ONNX khi mở app và tự động tắt tiến trình sạch sẽ khi thoát ứng dụng.
    - **Tăng tốc TTS Toàn diện (0ms chuyển `0.75x`):** Bộ nhớ đệm 2 lớp **RAM LRU + Disk Cache (`AppData/tts_cache/`, giới hạn 150 MB)** kết hợp **Lookahead Prefetch Song ngữ** ở `audio.ts` (vừa phát câu tiếng Việt vừa tải trước câu tiếng Anh) và giữ cao độ tự nhiên (`preservesPitch = true`).
@@ -94,7 +98,7 @@ Sau khi build xong:
 - File chạy trực tiếp (kèm `WebView2Loader.dll` cùng thư mục):
   `src-tauri\target\release\brightpath-english-ai.exe`
 - Bộ cài đặt Windows (NSIS Setup):
-  `src-tauri\target\release\bundle\nsis\BrightPath English AI_1.6.0_x64-setup.exe`
+  `src-tauri\target\release\bundle\nsis\BrightPath English AI_1.7.0_x64-setup.exe`
 
 ### Build phiên bản Mobile PWA & Hướng dẫn build Android APK (Tauri v2)
 ```powershell

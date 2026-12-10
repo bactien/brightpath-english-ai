@@ -1,4 +1,5 @@
 import rawSeed from "./webSeedData.json";
+import { buildOfflineGrammarExplanation } from "./grammar";
 import {
   buildCustomGuidedTrackWeb,
   evaluateGuidedTurnOfflineWeb,
@@ -19,6 +20,12 @@ import type {
   CreateProfileInput,
   DailyActivityPoint,
   DailyQuestItem,
+  GrammarAttemptInput,
+  GrammarAttemptRecord,
+  GrammarExercise,
+  GrammarMistakeExplainResponse,
+  GrammarProgressItem,
+  GrammarTopic,
   GuidedTutorSessionRecord,
   GuidedTutorSessionStartResponse,
   GuidedTutorSummary,
@@ -89,6 +96,7 @@ const SEED = rawSeed as unknown as {
   vieneuVoices: VieneuVoiceInfo[];
   nativeEnglishVoices?: NativeVoiceInfo[];
   guidedTutorTracks?: GuidedTutorTrack[];
+  grammarTopics?: GrammarTopic[];
 };
 
 const KEYS = {
@@ -105,6 +113,7 @@ const KEYS = {
   mascot: "bp_pwa_mascot_v1",
   tutorSessions: "bp_pwa_guided_tutor_sessions_v1",
   customTutorTracks: "bp_pwa_guided_tutor_custom_tracks_v1",
+  grammarAttempts: "bp_pwa_grammar_attempts_v1",
 };
 
 const UNSAFE_WORDS = [
@@ -1270,8 +1279,11 @@ export const webStorageAdapter = {
     const competencySnapshots = readJson<CompetencySnapshot[]>(KEYS.snapshots, []).filter(
       (s) => s.profileId === profile.id
     );
+    const grammarAttempts = readJson<GrammarAttemptRecord[]>(KEYS.grammarAttempts, []).filter(
+      (g) => g.profileId === profile.id
+    );
     return {
-      version: "1.4.0",
+      version: "1.7.0",
       exportedAt: new Date().toISOString(),
       profile,
       vocabCards,
@@ -1280,6 +1292,7 @@ export const webStorageAdapter = {
       assessmentAttempts,
       mistakeNotes,
       competencySnapshots,
+      grammarAttempts,
     };
   },
 
@@ -1370,6 +1383,16 @@ export const webStorageAdapter = {
       }
     }
     writeJson(KEYS.snapshots, snaps);
+
+    const gramAttempts = readJson<GrammarAttemptRecord[]>(KEYS.grammarAttempts, []);
+    const gramIds = new Set(gramAttempts.map((g) => g.id));
+    for (const g of bundle.grammarAttempts ?? []) {
+      if (!gramIds.has(g.id)) {
+        gramAttempts.push({ ...g, profileId: targetId });
+        gramIds.add(g.id);
+      }
+    }
+    writeJson(KEYS.grammarAttempts, gramAttempts);
 
     return mergedProfile;
   },
@@ -2034,6 +2057,133 @@ export const webStorageAdapter = {
       coachSummaryVi,
       profile,
     };
+  },
+
+  listGrammarTopics: async (grade?: number): Promise<GrammarTopic[]> => {
+    const all = SEED.grammarTopics ?? [];
+    return typeof grade === "number" ? all.filter((t) => t.grade === grade) : all;
+  },
+
+  submitGrammarAttempt: async (input: GrammarAttemptInput): Promise<GrammarAttemptRecord> => {
+    const all = readJson<GrammarAttemptRecord[]>(KEYS.grammarAttempts, []);
+    const record: GrammarAttemptRecord = {
+      id: makeId("gram"),
+      profileId: input.profileId,
+      topicId: input.topicId,
+      grade: input.grade,
+      title: input.title,
+      isExam: input.isExam,
+      totalQuestions: input.totalQuestions,
+      correctCount: input.correctCount,
+      score: input.score,
+      wrongPoints: input.wrongPoints,
+      createdAt: new Date().toISOString(),
+    };
+    all.unshift(record);
+    writeJson(KEYS.grammarAttempts, all);
+
+    const xpEarned = input.isExam
+      ? input.score >= 80
+        ? 70
+        : 45
+      : input.score >= 80
+        ? 35
+        : 20;
+
+    await webStorageAdapter.recordActivity({
+      profileId: input.profileId,
+      skill: "writing",
+      lessonId: input.topicId,
+      title: `Ngữ pháp Lớp ${input.grade}: ${input.title}`,
+      score: input.score,
+      xpEarned,
+      durationSeconds: Math.max(30, input.durationSeconds),
+    });
+    await webStorageAdapter.recordCompetencySnapshot(input.profileId);
+    return record;
+  },
+
+  listGrammarProgress: async (profileId: string): Promise<GrammarProgressItem[]> => {
+    const all = readJson<GrammarAttemptRecord[]>(KEYS.grammarAttempts, []).filter(
+      (g) => g.profileId === profileId
+    );
+    const byTopic = new Map<string, GrammarProgressItem>();
+    for (const item of all) {
+      const existing = byTopic.get(item.topicId);
+      if (!existing) {
+        byTopic.set(item.topicId, {
+          topicId: item.topicId,
+          grade: item.grade,
+          attempts: 1,
+          bestScore: item.score,
+          lastScore: item.score,
+          lastAttemptAt: item.createdAt,
+        });
+      } else {
+        existing.attempts += 1;
+        existing.bestScore = Math.max(existing.bestScore, item.score);
+        if (item.createdAt > existing.lastAttemptAt) {
+          existing.lastScore = item.score;
+          existing.lastAttemptAt = item.createdAt;
+        }
+      }
+    }
+    return Array.from(byTopic.values()).sort((a, b) =>
+      b.lastAttemptAt.localeCompare(a.lastAttemptAt)
+    );
+  },
+
+  explainGrammarMistake: async (input: {
+    schoolLevel: SchoolLevel;
+    topicId: string;
+    prompt: string;
+    userAnswer: string;
+    correctAnswer: string;
+    baseExplanationVi: string;
+  }): Promise<GrammarMistakeExplainResponse> => {
+    const topic = (SEED.grammarTopics ?? []).find((t) => t.id === input.topicId);
+    return buildOfflineGrammarExplanation(
+      topic,
+      input.prompt,
+      input.userAnswer,
+      input.correctAnswer,
+      input.baseExplanationVi
+    );
+  },
+
+  generateCustomGrammarDrill: async (
+    grade: number,
+    focusTopic: string
+  ): Promise<GrammarExercise[]> => {
+    if (!isSafeText(focusTopic)) {
+      throw new Error("Chủ đề luyện tập không phù hợp môi trường học đường K-12.");
+    }
+    const clampedGrade = Math.max(1, Math.min(9, grade));
+    const topics = (SEED.grammarTopics ?? []).filter((t) => t.grade === clampedGrade);
+    const kw = focusTopic.trim().toLowerCase();
+    const out: GrammarExercise[] = [];
+    for (const t of topics) {
+      const hit =
+        !kw ||
+        t.title.toLowerCase().includes(kw) ||
+        t.titleVi.toLowerCase().includes(kw) ||
+        t.exercises.some((e) => e.grammarPoint.toLowerCase().includes(kw));
+      if (hit) {
+        for (const e of t.exercises) {
+          if (out.length >= 5) return out;
+          out.push(e);
+        }
+      }
+    }
+    for (const t of topics) {
+      for (const e of t.exercises) {
+        if (!out.some((x) => x.id === e.id)) {
+          out.push(e);
+          if (out.length >= 5) return out;
+        }
+      }
+    }
+    return out;
   },
 };
 

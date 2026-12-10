@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  BookCheck,
   BookOpen,
   Compass,
   Gamepad2,
@@ -40,6 +41,7 @@ interface SidebarProps {
 const NAV_ITEMS: Array<{ id: ActiveTab; label: string; shortLabel: string; icon: typeof LayoutDashboard }> = [
   { id: "dashboard", label: "Tổng quan & Nhiệm vụ", shortLabel: "Tổng quan", icon: LayoutDashboard },
   { id: "path", label: "Lộ trình học K-12", shortLabel: "Lộ trình", icon: MapIcon },
+  { id: "grammar", label: "Ngữ pháp & Ôn thi 1-9", shortLabel: "Ngữ pháp", icon: BookCheck },
   { id: "tutor", label: "Gia sư 1-kèm-1 (Voice)", shortLabel: "Gia sư AI", icon: GraduationCap },
   { id: "games", label: "Trò chơi Mini-Games", shortLabel: "Trò chơi", icon: Gamepad2 },
   { id: "assessment", label: "Năng lực & Kiểm tra", shortLabel: "Năng lực", icon: Radar },
@@ -98,7 +100,7 @@ export function Sidebar({
               BrightPath English
             </div>
             <div className="text-[11px] font-semibold text-slate-500">
-              {runtime === "desktop-tauri" ? "Desktop AI v1.6.0" : "Mobile / Web PWA"}
+              {runtime === "desktop-tauri" ? "Desktop AI v1.7.0" : "Mobile / Web PWA"}
             </div>
           </div>
         </div>

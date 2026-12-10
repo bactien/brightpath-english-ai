@@ -1,5 +1,6 @@
 use brightpath_english_ai_lib::ai::native_tts::preset_native_voices;
 use brightpath_english_ai_lib::ai::vieneu::preset_voices;
+use brightpath_english_ai_lib::grammar::list_grammar_topics;
 use brightpath_english_ai_lib::guided_tutor::list_all_guided_tutor_tracks;
 use brightpath_english_ai_lib::seed::{
     default_benchmark_assessments, default_lessons, default_placement_questions,
@@ -20,6 +21,7 @@ fn main() {
         "vieneuVoices": preset_voices(),
         "nativeEnglishVoices": preset_native_voices(),
         "guidedTutorTracks": list_all_guided_tutor_tracks(),
+        "grammarTopics": list_grammar_topics(None),
     });
     println!("{}", serde_json::to_string(&payload).expect("serialize seed"));
 }

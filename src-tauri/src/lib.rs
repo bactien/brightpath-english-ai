@@ -1,6 +1,7 @@
 pub mod ai;
 pub mod commands;
 pub mod db;
+pub mod grammar;
 pub mod guided_tutor;
 pub mod models;
 pub mod phonetics;
@@ -109,6 +110,11 @@ pub fn run() {
             commands::submit_guided_tutor_turn,
             commands::complete_guided_tutor_session,
             commands::list_guided_tutor_sessions,
+            commands::list_grammar_topics,
+            commands::submit_grammar_attempt,
+            commands::list_grammar_progress,
+            commands::explain_grammar_mistake,
+            commands::generate_custom_grammar_drill,
         ])
         .build(tauri::generate_context!())
         .expect("Lỗi khi khởi tạo BrightPath English AI");

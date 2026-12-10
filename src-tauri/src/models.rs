@@ -385,6 +385,8 @@ pub struct ProfileExportBundle {
     pub mistake_notes: Vec<MistakeNoteRecord>,
     #[serde(default)]
     pub competency_snapshots: Vec<CompetencySnapshot>,
+    #[serde(default)]
+    pub grammar_attempts: Vec<GrammarAttemptRecord>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -878,4 +880,98 @@ pub struct GuidedTutorSummary {
     pub phrases_mastered: Vec<String>,
     pub coach_summary_vi: String,
     pub profile: StudentProfile,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GrammarExample {
+    pub en: String,
+    pub vi: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GrammarExercise {
+    pub id: String,
+    /// "mcq" | "fill_blank" | "error_spot" | "rewrite"
+    pub kind: String,
+    pub prompt: String,
+    #[serde(default)]
+    pub options: Vec<String>,
+    pub correct_answer: String,
+    #[serde(default)]
+    pub accepted_answers: Vec<String>,
+    #[serde(default)]
+    pub word_bank: Vec<String>,
+    pub explanation_vi: String,
+    pub grammar_point: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GrammarTopic {
+    pub id: String,
+    pub grade: i32,
+    pub school_level: String,
+    pub title: String,
+    pub title_vi: String,
+    pub is_exam: bool,
+    pub duration_minutes: i32,
+    pub formula_summary: String,
+    pub usage_rules_vi: Vec<String>,
+    pub signal_words: Vec<String>,
+    pub common_mistakes_vi: Vec<String>,
+    pub examples: Vec<GrammarExample>,
+    pub exercises: Vec<GrammarExercise>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GrammarAttemptInput {
+    pub profile_id: String,
+    pub topic_id: String,
+    pub grade: i32,
+    pub title: String,
+    pub is_exam: bool,
+    pub total_questions: i32,
+    pub correct_count: i32,
+    pub score: i32,
+    pub wrong_points: Vec<String>,
+    pub duration_seconds: i32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GrammarAttemptRecord {
+    pub id: String,
+    pub profile_id: String,
+    pub topic_id: String,
+    pub grade: i32,
+    pub title: String,
+    pub is_exam: bool,
+    pub total_questions: i32,
+    pub correct_count: i32,
+    pub score: i32,
+    pub wrong_points: Vec<String>,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GrammarProgressItem {
+    pub topic_id: String,
+    pub grade: i32,
+    pub attempts: i32,
+    pub best_score: i32,
+    pub last_score: i32,
+    pub last_attempt_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GrammarMistakeExplainResponse {
+    pub explanation_vi: String,
+    pub formula_tip_vi: String,
+    pub memory_trick_vi: String,
+    pub provider_used: String,
 }

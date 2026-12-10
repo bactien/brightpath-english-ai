@@ -140,6 +140,12 @@ const LEVEL_DATA: Record<
 
 const SKILLS = [
   {
+    icon: Award,
+    title: "Ngữ pháp & Ôn Thi Lớp 1 → Lớp 9",
+    color: "bg-indigo-600",
+    desc: "46 chuyên đề & bộ đề ôn thi chuẩn GDPT 2018 (319 câu hỏi 4 dạng: Trắc nghiệm, Điền từ, Sửa lỗi, Viết lại câu), gồm Đề chuyển cấp Lớp 5 → 6 & Thi thử vào Lớp 10 đếm ngược.",
+  },
+  {
     icon: Volume2,
     title: "Dual-Engine TTS: Bản Xứ + VieNeu 48kHz",
     color: "bg-teal-600",
@@ -215,7 +221,7 @@ const AI_PROVIDERS = [
 const FAQS = [
   {
     q: "Phần mềm có hoạt động khi không có Internet hoặc chưa có API Key không?",
-    a: "Có. BrightPath English AI v1.6.0 tích hợp sẵn 144 bài học chuẩn K-12, 15 lộ trình Gia sư Giọng nói 1-kèm-1 (tùy chọn giọng hướng dẫn 100% Tiếng Anh hoặc Song ngữ tự động chuyển giọng Việt/Anh), Dual-Engine TTS (12+ giọng bản xứ Mỹ/Anh/Úc + VieNeu-TTS 48kHz tự nạp sẵn & Cache 2 lớp 0ms), 3 Mini-Games tương tác, Đánh giá Năng lực 6 trục & Sổ tay Lỗi → SRS — hoạt động mượt trên cả Windows Desktop và Mobile Web / PWA (/app/).",
+    a: "Có. BrightPath English AI v1.7.0 tích hợp sẵn 144 bài học chuẩn K-12, 46 chuyên đề & bộ đề Ôn thi Ngữ pháp Lớp 1 → Lớp 9 (319 câu hỏi + đề chuyển cấp Lớp 5→6 & thi thử vào Lớp 10), 15 lộ trình Gia sư Giọng nói 1-kèm-1 (tùy chọn giọng hướng dẫn 100% Tiếng Anh hoặc Song ngữ), Dual-Engine TTS (12+ giọng bản xứ + VieNeu-TTS 48kHz & Cache 2 lớp 0ms), 3 Mini-Games & Sổ tay Lỗi → SRS — chạy mượt trên cả Windows Desktop và Mobile Web / PWA (/app/).",
   },
   {
     q: "Dữ liệu học tập và API Key của gia đình có an toàn không?",

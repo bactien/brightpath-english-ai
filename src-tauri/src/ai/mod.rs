@@ -5,9 +5,11 @@ pub mod openai;
 pub mod tts_cache;
 pub mod vieneu;
 
+use crate::grammar::{generate_offline_grammar_drill, offline_explain_grammar_mistake};
 use crate::guided_tutor::{evaluate_guided_tutor_turn_offline, parse_guided_tutor_json};
 use crate::models::{
-    AiSettings, ChatMessageRecord, CreateCustomRoleplayInput, GuidedTutorStep, GuidedTutorTrack,
+    AiSettings, ChatMessageRecord, CreateCustomRoleplayInput, GrammarExercise,
+    GrammarMistakeExplainResponse, GuidedTutorStep, GuidedTutorTrack,
     GuidedTutorTurnInput, GuidedTutorTurnResponse, LessonRecord, PronunciationFeedback,
     ReadingWordLookup, RoleplayHint, RoleplaySessionSummary, RoleplayTurnInput,
     RoleplayTurnResponse, TtsAudioResponse, TtsEngineStatus, UsefulPhraseItem,
@@ -1338,6 +1340,179 @@ Return JSON with exact structure:
             is_custom: true,
         })
     }
+
+    pub async fn explain_grammar_mistake(
+        &self,
+        settings: &AiSettings,
+        school_level: &str,
+        topic_id: &str,
+        prompt: &str,
+        user_answer: &str,
+        correct_answer: &str,
+        base_explanation_vi: &str,
+    ) -> GrammarMistakeExplainResponse {
+        let offline = offline_explain_grammar_mistake(
+            topic_id,
+            prompt,
+            user_answer,
+            correct_answer,
+            base_explanation_vi,
+        );
+        if settings.provider == "offline" {
+            return offline;
+        }
+
+        let sys = build_tutor_system_prompt(school_level, "grammar_mistake_coach");
+        let llm_prompt = format!(
+            r#"Explain this English grammar mistake clearly in Vietnamese for a K-12 student ({}):
+Question: "{}"
+Student's answer: "{}"
+Correct answer: "{}"
+Base note: "{}"
+
+Return JSON only:
+{{
+  "explanationVi": "2-3 concise sentences explaining why student answer is wrong and why correct answer works",
+  "formulaTipVi": "Short memorable formula",
+  "memoryTrickVi": "Quick Vietnamese memory trick to avoid this trap"
+}}"#,
+            school_level, prompt, user_answer, correct_answer, base_explanation_vi
+        );
+
+        match self.call_llm_json(settings, &sys, &llm_prompt).await {
+            Ok((val, provider_used)) => GrammarMistakeExplainResponse {
+                explanation_vi: val["explanationVi"]
+                    .as_str()
+                    .filter(|s| !s.trim().is_empty())
+                    .unwrap_or(&offline.explanation_vi)
+                    .to_string(),
+                formula_tip_vi: val["formulaTipVi"]
+                    .as_str()
+                    .filter(|s| !s.trim().is_empty())
+                    .unwrap_or(&offline.formula_tip_vi)
+                    .to_string(),
+                memory_trick_vi: val["memoryTrickVi"]
+                    .as_str()
+                    .filter(|s| !s.trim().is_empty())
+                    .unwrap_or(&offline.memory_trick_vi)
+                    .to_string(),
+                provider_used,
+            },
+            Err(_) => offline,
+        }
+    }
+
+    pub async fn generate_custom_grammar_drill(
+        &self,
+        settings: &AiSettings,
+        grade: i32,
+        focus_topic: &str,
+    ) -> Result<Vec<GrammarExercise>, String> {
+        let clamped_grade = grade.clamp(1, 9);
+        let school_level = if clamped_grade <= 5 { "cap1" } else { "cap2" };
+        let safety = check_child_safety(focus_topic, school_level);
+        if !safety.allowed {
+            return Err(safety
+                .redirect_message_vi
+                .unwrap_or_else(|| "Chủ đề luyện tập không phù hợp môi trường K-12.".to_string()));
+        }
+
+        let offline_drill = generate_offline_grammar_drill(clamped_grade, focus_topic);
+        if settings.provider == "offline" {
+            return Ok(offline_drill);
+        }
+
+        let sys = build_tutor_system_prompt(school_level, "grammar_drill_generator");
+        let prompt = format!(
+            r#"Create 5 Grade {} English grammar practice questions for Vietnamese students focused on: "{}".
+Mix types ("mcq", "fill_blank", "error_spot", "rewrite") appropriate for Grade {}.
+Return JSON object only:
+{{
+  "exercises": [
+    {{
+      "id": "ai-drill-1",
+      "kind": "mcq",
+      "prompt": "Question text with ___",
+      "options": ["A", "B", "C", "D"],
+      "correctAnswer": "A",
+      "acceptedAnswers": ["A"],
+      "wordBank": [],
+      "explanationVi": "Vietnamese explanation",
+      "grammarPoint": "Grammar point name"
+    }}
+  ]
+}}"#,
+            clamped_grade, focus_topic, clamped_grade
+        );
+
+        match self.call_llm_json(settings, &sys, &prompt).await {
+            Ok((val, _)) => {
+                if let Some(arr) = val["exercises"].as_array() {
+                    let parsed: Vec<GrammarExercise> = arr
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(idx, item)| {
+                            let prompt = item["prompt"].as_str()?.trim().to_string();
+                            let correct_answer = item["correctAnswer"].as_str()?.trim().to_string();
+                            if prompt.is_empty() || correct_answer.is_empty() {
+                                return None;
+                            }
+                            let kind = item["kind"].as_str().unwrap_or("mcq").to_string();
+                            let options: Vec<String> = item["options"]
+                                .as_array()
+                                .map(|o| {
+                                    o.iter()
+                                        .filter_map(|x| x.as_str().map(|s| s.to_string()))
+                                        .collect()
+                                })
+                                .unwrap_or_default();
+                            let mut accepted: Vec<String> = item["acceptedAnswers"]
+                                .as_array()
+                                .map(|a| {
+                                    a.iter()
+                                        .filter_map(|x| x.as_str().map(|s| s.to_string()))
+                                        .collect()
+                                })
+                                .unwrap_or_default();
+                            if accepted.is_empty() {
+                                accepted.push(correct_answer.clone());
+                            }
+                            let word_bank: Vec<String> = item["wordBank"]
+                                .as_array()
+                                .map(|w| {
+                                    w.iter()
+                                        .filter_map(|x| x.as_str().map(|s| s.to_string()))
+                                        .collect()
+                                })
+                                .unwrap_or_default();
+                            Some(GrammarExercise {
+                                id: format!("ai-gr-{}-{}", clamped_grade, idx + 1),
+                                kind,
+                                prompt,
+                                options,
+                                correct_answer,
+                                accepted_answers: accepted,
+                                word_bank,
+                                explanation_vi: item["explanationVi"]
+                                    .as_str()
+                                    .unwrap_or("Kiểm tra lại công thức và dấu hiệu thì.")
+                                    .to_string(),
+                                grammar_point: item["grammarPoint"]
+                                    .as_str()
+                                    .unwrap_or(focus_topic)
+                                    .to_string(),
+                            })
+                        })
+                        .collect();
+                    if !parsed.is_empty() {
+                        return Ok(parsed);
+                    }
+                }
+                Ok(offline_drill)
+            }
+            Err(_) => Ok(offline_drill),
+        }
+    }
 }
 
 fn parse_pronunciation_json(
@@ -1843,6 +2018,33 @@ mod tests {
         assert_eq!(res.accuracy_score, 100);
         assert!(res.step_completed);
         assert_eq!(res.next_step_index, 2);
+    }
+
+    #[test]
+    fn custom_grammar_drill_enforces_safety_and_offline_fallback() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let svc = AiService::new();
+        let settings = AiSettings::default();
+
+        let blocked = rt.block_on(svc.generate_custom_grammar_drill(&settings, 5, "cocaine and violence"));
+        assert!(blocked.is_err());
+
+        let drill = rt
+            .block_on(svc.generate_custom_grammar_drill(&settings, 9, "Passive Voice"))
+            .unwrap();
+        assert_eq!(drill.len(), 5);
+
+        let explain = rt.block_on(svc.explain_grammar_mistake(
+            &settings,
+            "cap2",
+            "gr-9-passive",
+            "The bridge ___ built in 2010.",
+            "is",
+            "was",
+            "Năm 2010 trong quá khứ dùng was.",
+        ));
+        assert_eq!(explain.provider_used, "offline");
+        assert!(explain.explanation_vi.contains("was"));
     }
 }
 

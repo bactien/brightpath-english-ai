@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CompetencyReportView } from "./components/CompetencyReportView";
 import { DashboardView, type ActiveTab } from "./components/DashboardView";
+import { GrammarLabView } from "./components/GrammarLabView";
 import { GuidedTutorView } from "./components/GuidedTutorView";
 import { LearningPathView } from "./components/LearningPathView";
 import { ListeningLab } from "./components/ListeningLab";
@@ -211,6 +212,17 @@ export function App() {
               competency={competency}
               defaultAccent={settings.defaultAccent}
               onProfileUpdated={handleProfileUpdated}
+            />
+          )}
+
+          {activeTab === "grammar" && (
+            <GrammarLabView
+              profile={activeProfile}
+              defaultAccent={settings.defaultAccent}
+              onProfileUpdated={() => {
+                void loadProfilesAndSettings(activeProfile.id);
+                void refreshOverview(activeProfile.id);
+              }}
             />
           )}
 

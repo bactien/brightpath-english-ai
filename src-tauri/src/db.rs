@@ -2,11 +2,11 @@ use crate::models::{
     AchievementBadge, ActivityLog, AddMistakeNoteInput, AddVocabInput, AiSettings,
     AssessmentAttemptRecord, ChatMessageRecord, CompetencyReport, CompetencySnapshot,
     CompleteGuidedTutorInput, CreateProfileInput, DailyActivityPoint, DailyQuestItem,
-    GuidedTutorSessionRecord, GuidedTutorSummary, LessonProgressItem, LessonRecord,
-    MascotProfileConfig, MistakeNoteRecord, PlacementQuestion, ProfileExportBundle,
-    ProgressOverview, RecordActivityInput, RoleplayHint, SkillDiagnosticItem, SkillStat,
-    StudentProfile, SubmitAssessmentInput, UpdateAiSettingsInput, VocabCard, WritingFeedback,
-    WritingSubmissionRecord,
+    GrammarAttemptInput, GrammarAttemptRecord, GrammarProgressItem, GuidedTutorSessionRecord,
+    GuidedTutorSummary, LessonProgressItem, LessonRecord, MascotProfileConfig, MistakeNoteRecord,
+    PlacementQuestion, ProfileExportBundle, ProgressOverview, RecordActivityInput, RoleplayHint,
+    SkillDiagnosticItem, SkillStat, StudentProfile, SubmitAssessmentInput, UpdateAiSettingsInput,
+    VocabCard, WritingFeedback, WritingSubmissionRecord,
 };
 use crate::seed::{default_lessons, default_placement_questions, starter_vocab_for_level};
 use crate::srs::{compute_next_sm2, ReviewRating};
@@ -210,6 +210,21 @@ impl Database {
                 status TEXT NOT NULL DEFAULT 'active',
                 created_at TEXT NOT NULL,
                 completed_at TEXT,
+                FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS grammar_attempts (
+                id TEXT PRIMARY KEY,
+                profile_id TEXT NOT NULL,
+                topic_id TEXT NOT NULL,
+                grade INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                is_exam INTEGER NOT NULL DEFAULT 0,
+                total_questions INTEGER NOT NULL,
+                correct_count INTEGER NOT NULL,
+                score INTEGER NOT NULL,
+                wrong_points_json TEXT NOT NULL DEFAULT '[]',
+                created_at TEXT NOT NULL,
                 FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
             );
             "#,
@@ -1353,9 +1368,10 @@ impl Database {
         let assessment_attempts = self.list_assessment_attempts(profile_id)?;
         let mistake_notes = self.list_mistake_notes(profile_id, true)?;
         let competency_snapshots = self.list_competency_snapshots(profile_id)?;
+        let grammar_attempts = self.list_grammar_attempts(profile_id)?;
 
         Ok(ProfileExportBundle {
-            version: "1.4.0".to_string(),
+            version: "1.7.0".to_string(),
             exported_at: Utc::now().to_rfc3339(),
             profile,
             vocab_cards,
@@ -1364,6 +1380,7 @@ impl Database {
             assessment_attempts,
             mistake_notes,
             competency_snapshots,
+            grammar_attempts,
         })
     }
 
@@ -1573,6 +1590,29 @@ impl Database {
                         snap.roleplay_score,
                         snap.vocab_score,
                         snap.created_at
+                    ],
+                )
+                .map_err(|e| e.to_string())?;
+        }
+
+        for ga in &bundle.grammar_attempts {
+            let wp_json = serde_json::to_string(&ga.wrong_points).unwrap_or_else(|_| "[]".to_string());
+            self.conn
+                .execute(
+                    "INSERT OR IGNORE INTO grammar_attempts (id, profile_id, topic_id, grade, title, is_exam, total_questions, correct_count, score, wrong_points_json, created_at)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                    params![
+                        ga.id,
+                        target_id,
+                        ga.topic_id,
+                        ga.grade,
+                        ga.title,
+                        if ga.is_exam { 1 } else { 0 },
+                        ga.total_questions,
+                        ga.correct_count,
+                        ga.score,
+                        wp_json,
+                        ga.created_at
                     ],
                 )
                 .map_err(|e| e.to_string())?;
@@ -2560,6 +2600,142 @@ impl Database {
             .map_err(|e| e.to_string())?;
         rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
     }
+
+    pub fn submit_grammar_attempt(
+        &self,
+        input: &GrammarAttemptInput,
+    ) -> Result<GrammarAttemptRecord, String> {
+        let id = format!("gram-{}", Uuid::new_v4());
+        let now = Utc::now().to_rfc3339();
+        let wp_json =
+            serde_json::to_string(&input.wrong_points).unwrap_or_else(|_| "[]".to_string());
+
+        self.conn
+            .execute(
+                "INSERT INTO grammar_attempts (id, profile_id, topic_id, grade, title, is_exam, total_questions, correct_count, score, wrong_points_json, created_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                params![
+                    id,
+                    input.profile_id,
+                    input.topic_id,
+                    input.grade,
+                    input.title,
+                    if input.is_exam { 1 } else { 0 },
+                    input.total_questions,
+                    input.correct_count,
+                    input.score,
+                    wp_json,
+                    now
+                ],
+            )
+            .map_err(|e| e.to_string())?;
+
+        let xp = if input.is_exam {
+            if input.score >= 80 {
+                70
+            } else {
+                45
+            }
+        } else if input.score >= 80 {
+            35
+        } else {
+            20
+        };
+
+        let _ = self.record_activity(&RecordActivityInput {
+            profile_id: input.profile_id.clone(),
+            skill: "writing".to_string(),
+            lesson_id: Some(input.topic_id.clone()),
+            title: format!("Ngữ pháp Lớp {}: {}", input.grade, input.title),
+            score: input.score,
+            xp_earned: xp,
+            duration_seconds: input.duration_seconds.max(30),
+        });
+        let _ = self.record_competency_snapshot(&input.profile_id);
+
+        Ok(GrammarAttemptRecord {
+            id,
+            profile_id: input.profile_id.clone(),
+            topic_id: input.topic_id.clone(),
+            grade: input.grade,
+            title: input.title.clone(),
+            is_exam: input.is_exam,
+            total_questions: input.total_questions,
+            correct_count: input.correct_count,
+            score: input.score,
+            wrong_points: input.wrong_points.clone(),
+            created_at: now,
+        })
+    }
+
+    pub fn list_grammar_attempts(
+        &self,
+        profile_id: &str,
+    ) -> Result<Vec<GrammarAttemptRecord>, String> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT id, profile_id, topic_id, grade, title, is_exam, total_questions, correct_count, score, wrong_points_json, created_at
+                 FROM grammar_attempts
+                 WHERE profile_id = ?1
+                 ORDER BY created_at DESC",
+            )
+            .map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map(params![profile_id], |r| {
+                let is_exam_int: i64 = r.get(5)?;
+                let wp_raw: String = r.get(9)?;
+                let wrong_points: Vec<String> = serde_json::from_str(&wp_raw).unwrap_or_default();
+                Ok(GrammarAttemptRecord {
+                    id: r.get(0)?,
+                    profile_id: r.get(1)?,
+                    topic_id: r.get(2)?,
+                    grade: r.get(3)?,
+                    title: r.get(4)?,
+                    is_exam: is_exam_int != 0,
+                    total_questions: r.get(6)?,
+                    correct_count: r.get(7)?,
+                    score: r.get(8)?,
+                    wrong_points,
+                    created_at: r.get(10)?,
+                })
+            })
+            .map_err(|e| e.to_string())?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
+    }
+
+    pub fn list_grammar_progress(
+        &self,
+        profile_id: &str,
+    ) -> Result<Vec<GrammarProgressItem>, String> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT ga.topic_id, ga.grade, COUNT(*), MAX(ga.score),
+                        (SELECT ga2.score FROM grammar_attempts ga2
+                         WHERE ga2.profile_id = ?1 AND ga2.topic_id = ga.topic_id
+                         ORDER BY ga2.created_at DESC LIMIT 1) AS last_score,
+                        MAX(ga.created_at) AS last_attempt_at
+                 FROM grammar_attempts ga
+                 WHERE ga.profile_id = ?1
+                 GROUP BY ga.topic_id, ga.grade
+                 ORDER BY last_attempt_at DESC",
+            )
+            .map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map(params![profile_id], |r| {
+                Ok(GrammarProgressItem {
+                    topic_id: r.get(0)?,
+                    grade: r.get(1)?,
+                    attempts: r.get(2)?,
+                    best_score: r.get(3)?,
+                    last_score: r.get(4)?,
+                    last_attempt_at: r.get(5)?,
+                })
+            })
+            .map_err(|e| e.to_string())?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
+    }
 }
 
 #[cfg(test)]
@@ -2883,7 +3059,7 @@ mod tests {
         assert_eq!(report.seven_day_plan_vi.len(), 3);
 
         let bundle = db.export_profile_bundle(&p.id).unwrap();
-        assert_eq!(bundle.version, "1.4.0");
+        assert_eq!(bundle.version, "1.7.0");
         assert_eq!(bundle.mistake_notes.len(), 1);
         assert!(!bundle.competency_snapshots.is_empty());
 
@@ -2931,6 +3107,44 @@ mod tests {
         assert_eq!(sessions.len(), 1);
         assert_eq!(sessions[0].status, "completed");
         assert_eq!(sessions[0].phrases_mastered.len(), 1);
+    }
+
+    #[test]
+    fn grammar_attempts_progress_xp_and_bundle_roundtrip() {
+        let db = Database::open_in_memory().unwrap();
+        let p = &db.list_profiles().unwrap()[0];
+
+        let a1 = db
+            .submit_grammar_attempt(&GrammarAttemptInput {
+                profile_id: p.id.clone(),
+                topic_id: "gr-5-exam".into(),
+                grade: 5,
+                title: "Ôn thi Chuyển cấp Lớp 5 → Lớp 6".into(),
+                is_exam: true,
+                total_questions: 12,
+                correct_count: 10,
+                score: 83,
+                wrong_points: vec!["Quá khứ đơn".into()],
+                duration_seconds: 320,
+            })
+            .unwrap();
+        assert_eq!(a1.score, 83);
+        assert!(a1.is_exam);
+
+        let prog = db.list_grammar_progress(&p.id).unwrap();
+        assert_eq!(prog.len(), 1);
+        assert_eq!(prog[0].topic_id, "gr-5-exam");
+        assert_eq!(prog[0].best_score, 83);
+
+        let updated = db.get_profile(&p.id).unwrap();
+        assert!(updated.xp >= 70);
+
+        let bundle = db.export_profile_bundle(&p.id).unwrap();
+        assert_eq!(bundle.grammar_attempts.len(), 1);
+
+        let db2 = Database::open_in_memory().unwrap();
+        let imported = db2.import_profile_bundle(&bundle).unwrap();
+        assert_eq!(db2.list_grammar_progress(&imported.id).unwrap().len(), 1);
     }
 }
 

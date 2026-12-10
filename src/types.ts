@@ -210,6 +210,7 @@ export interface ProfileExportBundle {
   assessmentAttempts?: AssessmentAttemptRecord[];
   mistakeNotes?: MistakeNoteRecord[];
   competencySnapshots?: CompetencySnapshot[];
+  grammarAttempts?: GrammarAttemptRecord[];
 }
 
 export interface ProgressOverview {
@@ -614,4 +615,82 @@ export interface GuidedTutorSummary {
   phrasesMastered: string[];
   coachSummaryVi: string;
   profile: StudentProfile;
+}
+
+export type GrammarExerciseKind = "mcq" | "fill_blank" | "error_spot" | "rewrite";
+
+export interface GrammarExample {
+  en: string;
+  vi: string;
+}
+
+export interface GrammarExercise {
+  id: string;
+  kind: GrammarExerciseKind | string;
+  prompt: string;
+  options: string[];
+  correctAnswer: string;
+  acceptedAnswers: string[];
+  wordBank: string[];
+  explanationVi: string;
+  grammarPoint: string;
+}
+
+export interface GrammarTopic {
+  id: string;
+  grade: number;
+  schoolLevel: SchoolLevel;
+  title: string;
+  titleVi: string;
+  isExam: boolean;
+  durationMinutes: number;
+  formulaSummary: string;
+  usageRulesVi: string[];
+  signalWords: string[];
+  commonMistakesVi: string[];
+  examples: GrammarExample[];
+  exercises: GrammarExercise[];
+}
+
+export interface GrammarAttemptInput {
+  profileId: string;
+  topicId: string;
+  grade: number;
+  title: string;
+  isExam: boolean;
+  totalQuestions: number;
+  correctCount: number;
+  score: number;
+  wrongPoints: string[];
+  durationSeconds: number;
+}
+
+export interface GrammarAttemptRecord {
+  id: string;
+  profileId: string;
+  topicId: string;
+  grade: number;
+  title: string;
+  isExam: boolean;
+  totalQuestions: number;
+  correctCount: number;
+  score: number;
+  wrongPoints: string[];
+  createdAt: string;
+}
+
+export interface GrammarProgressItem {
+  topicId: string;
+  grade: number;
+  attempts: number;
+  bestScore: number;
+  lastScore: number;
+  lastAttemptAt: string;
+}
+
+export interface GrammarMistakeExplainResponse {
+  explanationVi: string;
+  formulaTipVi: string;
+  memoryTrickVi: string;
+  providerUsed: string;
 }

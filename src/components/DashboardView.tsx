@@ -30,6 +30,7 @@ import { MASCOT_ACCESSORIES, MascotCompanion } from "./MascotCompanion";
 export type ActiveTab =
   | "dashboard"
   | "path"
+  | "grammar"
   | "tutor"
   | "games"
   | "assessment"
@@ -443,11 +444,21 @@ export function DashboardView({
 
       {/* 5 Skill Cards */}
       <div>
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
             <Target className="h-5 w-5 text-indigo-600" />
             5 Kỹ năng học tập tích hợp AI
           </h2>
+          <button
+            type="button"
+            onClick={() => {
+              playClickPop();
+              onNavigate("grammar");
+            }}
+            className="rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-xs font-extrabold text-indigo-800 hover:bg-indigo-100 cursor-pointer"
+          >
+            📘 Ôn Ngữ pháp & Thi Lớp 1–9 →
+          </button>
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {SKILL_META.map((sk) => {
