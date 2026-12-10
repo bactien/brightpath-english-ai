@@ -151,6 +151,29 @@ export interface SkillStat {
   averageScore: number;
 }
 
+export interface DailyActivityPoint {
+  date: string;
+  minutes: number;
+  xp: number;
+  count: number;
+}
+
+export interface LessonProgressItem {
+  lessonId: string;
+  attempts: number;
+  bestScore: number;
+  lastCompletedAt: string;
+}
+
+export interface ProfileExportBundle {
+  version: string;
+  exportedAt: string;
+  profile: StudentProfile;
+  vocabCards: VocabCard[];
+  activityLogs: ActivityLog[];
+  writingSubmissions: WritingSubmissionRecord[];
+}
+
 export interface ProgressOverview {
   profile: StudentProfile;
   skillStats: SkillStat[];
@@ -160,6 +183,7 @@ export interface ProgressOverview {
   totalMinutes: number;
   recentLogs: ActivityLog[];
   badges: string[];
+  dailyActivity?: DailyActivityPoint[];
 }
 
 export interface RoleplayHint {

@@ -10,7 +10,7 @@ import {
 import { api } from "../services/api";
 import { speakEnglish, speakText, stopSpeaking } from "../services/audio";
 import { LEVEL_THEMES } from "../theme";
-import type { LessonRecord, SchoolLevel, StudentProfile } from "../types";
+import type { LessonProgressItem, LessonRecord, SchoolLevel, StudentProfile } from "../types";
 
 interface ListeningQuestion {
   type: string;
@@ -58,10 +58,25 @@ export function ListeningLab({
   const [dictationInput, setDictationInput] = useState("");
   const [checked, setChecked] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [progressMap, setProgressMap] = useState<Record<string, LessonProgressItem>>({});
+
+  const refreshProgress = () => {
+    api
+      .listLessonProgress(profile.id)
+      .then((items) => {
+        const next: Record<string, LessonProgressItem> = {};
+        items.forEach((it) => {
+          next[it.lessonId] = it;
+        });
+        setProgressMap(next);
+      })
+      .catch(console.error);
+  };
 
   useEffect(() => {
     setFilterLevel(profile.schoolLevel);
     setSpeed(LEVEL_THEMES[profile.schoolLevel].defaultSpeechRate);
+    refreshProgress();
   }, [profile.id, profile.schoolLevel]);
 
   useEffect(() => {
@@ -146,6 +161,7 @@ export function ListeningLab({
         durationSeconds: selected.durationMinutes * 60,
       });
       onProfileUpdated(updated);
+      refreshProgress();
       setStatusMsg(`Đã lưu kết quả ${score}/100 (+${xp} XP)!`);
     } catch (e) {
       setStatusMsg(String(e));
@@ -185,22 +201,32 @@ export function ListeningLab({
 
         {/* Lesson Tabs */}
         <div className="mt-4 flex flex-wrap gap-2">
-          {lessons.map((l) => (
-            <button
-              key={l.id}
-              onClick={() => selectLesson(l)}
-              className={`rounded-xl border px-3.5 py-2 text-left text-sm transition cursor-pointer ${
-                selected?.id === l.id
-                  ? "border-sky-500 bg-sky-50 font-semibold text-sky-900"
-                  : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-              }`}
-            >
-              <div>{l.titleVi}</div>
-              <div className="text-xs text-slate-500">
-                {l.cefr} • {l.topic}
-              </div>
-            </button>
-          ))}
+          {lessons.map((l) => {
+            const done = progressMap[l.id];
+            return (
+              <button
+                key={l.id}
+                onClick={() => selectLesson(l)}
+                className={`rounded-xl border px-3.5 py-2 text-left text-sm transition cursor-pointer ${
+                  selected?.id === l.id
+                    ? "border-sky-500 bg-sky-50 font-semibold text-sky-900"
+                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                <div className="flex items-center gap-1.5">
+                  <span>{l.titleVi}</span>
+                  {done && (
+                    <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                      ✓ {done.bestScore}%
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs text-slate-500">
+                  {l.cefr} • {l.topic}
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
 

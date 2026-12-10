@@ -290,6 +290,54 @@ pub fn generate_offline_roleplay_turn(
                 ],
             ),
         },
+        "c1-roleplay-6" => match user_turns {
+            0 => (
+                "Thank you for sharing your name and letting me sit here! My favorite subject is English and Art. What game do we play at break time?",
+                "Cảm ơn bạn đã giới thiệu tên và cho mình ngồi cùng nhé! Môn mình thích nhất là Tiếng Anh và Mỹ thuật. Giờ ra chơi lớp mình hay chơi trò gì thế?",
+                vec![
+                    hint("We play jump rope and badminton in the yard!", "Chúng mình chơi nhảy dây và cầu lông ngoài sân đấy!"),
+                    hint("Let's walk to the playground together at break time.", "Giờ ra chơi cùng mình ra sân chơi nhé."),
+                ],
+            ),
+            1 => (
+                "That sounds super fun! Now I feel much happier and braver about my new class!",
+                "Nghe vui quá! Giờ mình thấy vui vẻ và dạn dĩ hơn hẳn với lớp học mới rồi!",
+                vec![
+                    hint("You are welcome! We will be great friends!", "Không có gì đâu! Chúng ta sẽ là những người bạn tuyệt vời!"),
+                ],
+            ),
+            _ => (
+                "Yay! Let's eat lunch and play games together after class, my new friend!",
+                "Hoan hô! Tan học chúng mình cùng ăn trưa và chơi trò chơi nhé, bạn mới ơi!",
+                vec![
+                    hint("See you at break time, Tom!", "Hẹn gặp bạn giờ ra chơi nhé, Tom!"),
+                ],
+            ),
+        },
+        "c1-roleplay-7" => match user_turns {
+            0 => (
+                "Sure, here is the shiny race car! Be gentle with its red wheels. Do you also have a favorite toy or book to share?",
+                "Chắc chắn rồi, chiếc xe đua lấp lánh của bạn đây! Nhớ chơi nhẹ tay với bánh xe đỏ nhé. Bạn cũng có món đồ chơi hay sách truyện nào muốn chia sẻ không?",
+                vec![
+                    hint("Yes! You can play with my wooden robot.", "Có chứ! Bạn chơi chú rô-bốt gỗ của mình nhé."),
+                    hint("Look at my colorful comic book—we can read it together!", "Xem quyển truyện tranh sặc sỡ của mình nè—tụi mình đọc cùng nhau!"),
+                ],
+            ),
+            1 => (
+                "Whoa, your toy is awesome! Sharing makes playtime twice as fun, doesn't it?",
+                "Chà, đồ chơi của bạn xịn quá! Chia sẻ làm giờ chơi vui gấp đôi luôn nhỉ?",
+                vec![
+                    hint("Yes, sharing is fun! Thank you for the race car.", "Đúng rồi, chia sẻ thật vui! Cảm ơn bạn cho mượn xe đua nhé."),
+                ],
+            ),
+            _ => (
+                "Thank you for playing so kindly today! Let's trade toys again tomorrow after school!",
+                "Cảm ơn bạn hôm nay chơi thật ngoan nhé! Ngày mai tan học tụi mình đổi đồ chơi tiếp nha!",
+                vec![
+                    hint("Thank you, Lily! See you tomorrow!", "Cảm ơn Lily! Hẹn gặp lại ngày mai!"),
+                ],
+            ),
+        },
         "c2-roleplay-1" => match user_turns {
             0 => {
                 if lower.contains("solar") {
@@ -428,6 +476,54 @@ pub fn generate_offline_roleplay_turn(
                 ],
             ),
         },
+        "c2-roleplay-6" => match user_turns {
+            0 => (
+                "Nice! Strong curiosity and clear writing fit our Press Club well. What school topic or student story would you pitch for your first issue?",
+                "Tuyệt! Sự ham tìm tòi và viết mạch lạc rất hợp với CLB Báo chí. Bạn muốn đề xuất chủ đề học đường hay câu chuyện học sinh nào cho số báo đầu tiên?",
+                vec![
+                    hint("I'd love to spotlight how students keep our campus green and plastic-free.", "Mình muốn viết bài tôn vinh cách các bạn giữ trường xanh và không rác nhựa."),
+                    hint("Let's interview classmates on balancing exam prep and healthy sleep.", "Mình sẽ phỏng vấn bạn bè cách cân bằng ôn thi và giấc ngủ lành mạnh."),
+                ],
+            ),
+            1 => (
+                "Compelling pitch! Can you commit to turning in drafts every Thursday afternoon before layout?",
+                "Đề tài rất hấp dẫn! Bạn có cam kết nộp bản thảo đúng hạn vào chiều thứ Năm hằng tuần trước khi dàn trang không?",
+                vec![
+                    hint("Yes, I manage my time carefully and will always meet Thursday deadlines!", "Chắc chắn ạ, mình quản lý thời gian tốt và sẽ luôn nộp đúng hạn thứ Năm!"),
+                ],
+            ),
+            _ => (
+                "Welcome aboard our Press Club, young reporter! Check our notice board on Monday for your first press pass.",
+                "Chào mừng phóng viên trẻ gia nhập CLB Báo chí! Thứ Hai hãy xem bảng tin để nhận thẻ phóng viên đầu tiên nhé.",
+                vec![
+                    hint("Thank you so much, Minh Anh! I'm excited to start!", "Cảm ơn Minh Anh nhiều! Mình rất háo hức bắt đầu!"),
+                ],
+            ),
+        },
+        "c2-roleplay-7" => match user_turns {
+            0 => (
+                "Thanks for telling me! How many hours do you sleep each night, and how much water do you drink during school breaks?",
+                "Cảm ơn em đã chia sẻ! Mỗi tối em ngủ mấy tiếng và giờ ra chơi em có uống đủ nước không?",
+                vec![
+                    hint("I usually sleep around 7 hours and drink two small bottles of water.", "Em thường ngủ khoảng 7 tiếng và uống 2 chai nước nhỏ ạ."),
+                    hint("Sometimes I stay up late using my phone after finishing homework.", "Đôi khi làm xong bài em thức muộn xem điện thoại ạ."),
+                ],
+            ),
+            1 => (
+                "Got it! Try resting your eyes every 20 minutes of screen use and muting notifications 45 minutes before bed. Does that sound doable?",
+                "Cô hiểu rồi! Em hãy cho mắt nghỉ sau mỗi 20 phút nhìn màn hình và tắt thông báo 45 phút trước khi ngủ nhé. Em thấy thực hiện được không?",
+                vec![
+                    hint("Yes, I will rest my eyes and sleep earlier tonight. Thank you!", "Vâng ạ, tối nay em sẽ cho mắt nghỉ và ngủ sớm hơn. Em cảm ơn cô!"),
+                ],
+            ),
+            _ => (
+                "Wonderful! Drink water regularly, keep cycling gently, and come back next week if you still feel tired. Take care!",
+                "Tuyệt lắm! Nhớ uống nước đều, đạp xe nhẹ nhàng và quay lại phòng y tế tuần sau nếu còn mỏi nhé. Giữ gìn sức khỏe!",
+                vec![
+                    hint("Thank you for your helpful advice!", "Em cảm ơn lời khuyên hữu ích của cô ạ!"),
+                ],
+            ),
+        },
         "c3-roleplay-1" => match user_turns {
             0 => (
                 "I appreciate how you handled that challenge! Why did you choose this university major, and how does it align with your long-term goals?",
@@ -550,6 +646,54 @@ pub fn generate_offline_roleplay_turn(
                 "Cảm ơn đóng góp truyền cảm hứng tại Diễn đàn Thanh niên UNESCO! Tầm nhìn cân bằng giữa di sản và đổi mới của bạn rất ấn tượng.",
                 vec![
                     hint("Thank you very much for this meaningful dialogue!", "Xin cảm ơn rất nhiều vì cuộc đối thoại ý nghĩa này!"),
+                ],
+            ),
+        },
+        "c3-roleplay-6" => match user_turns {
+            0 => (
+                "That demonstrates strong composure under deadline pressure! What specific skills from our summer internship do you hope to apply—and what questions do you have for our team?",
+                "Điều đó cho thấy bản lĩnh xử lý áp lực tiến độ rất tốt! Bạn kỳ vọng ứng dụng kỹ năng gì ở kỳ thực tập hè này—và bạn có câu hỏi nào cho đội ngũ bên anh không?",
+                vec![
+                    hint("I hope to practice bilingual user documentation and learn agile code reviews. How are interns mentored week to week?", "Em mong được rèn viết tài liệu song ngữ và học review code agile. Thực tập sinh được cố vấn hàng tuần ra sao ạ?"),
+                    hint("What defines success for a high school intern in the first four weeks?", "Điều gì đánh giá một thực tập sinh THPT làm tốt trong 4 tuần đầu ạ?"),
+                ],
+            ),
+            1 => (
+                "Great question! Every intern pairs with a senior mentor for weekly feedback and contributes to one real user feature by week four. Would you be comfortable presenting in English at our Friday demo?",
+                "Câu hỏi rất hay! Mỗi bạn đều có mentor đồng hành góp ý hàng tuần và tham gia tính năng thật vào tuần 4. Bạn có tự tin thuyết trình bằng tiếng Anh ở buổi demo thứ Sáu không?",
+                vec![
+                    hint("Definitely! Presenting bilingual demos in English is something I truly enjoy.", "Chắc chắn ạ! Thuyết trình demo song ngữ bằng tiếng Anh là điều em rất hứng thú."),
+                ],
+            ),
+            _ => (
+                "We appreciate your clarity and enthusiasm! Expect our internship offer update by email early next week. Thank you!",
+                "Anh đánh giá cao sự mạch lạc và nhiệt huyết của bạn! Hãy chờ thông báo kết quả thực tập qua email đầu tuần tới nhé. Cảm ơn bạn!",
+                vec![
+                    hint("Thank you so much for your time, Mr. Kevin!", "Em cảm ơn anh Kevin rất nhiều vì buổi phỏng vấn!"),
+                ],
+            ),
+        },
+        "c3-roleplay-7" => match user_turns {
+            0 => (
+                "That balanced framing actually lowers tension right away! Still, who will handle recording the backup video vs. polishing the slides before Thursday night?",
+                "Cách nhìn nhận cân bằng đó thực sự làm dịu căng thẳng ngay! Nhưng ai sẽ phụ trách quay video dự phòng và ai hoàn thiện slide trước tối thứ Năm?",
+                vec![
+                    hint("Jordan and I can polish the core slides today while Mai records a crisp 90-second demo video as backup.", "Jordan và mình sẽ chỉnh slide chính hôm nay, còn Mai quay video demo 90 giây dự phòng."),
+                    hint("Let's run a 10-minute rehearsal tomorrow so everyone feels confident.", "Ngày mai cả nhóm tổng duyệt 10 phút để ai cũng tự tin nhé."),
+                ],
+            ),
+            1 => (
+                "Preparing a slide deck plus a recorded backup solves both the reliability worry and shows off our working app! Should we schedule a quick test call tonight?",
+                "Làm slide chuẩn kèm video demo dự phòng giải quyết trọn vẹn nỗi lo trục trặc mà vẫn phô diễn được app chạy thật! Tối nay họp kiểm tra nhanh 10 phút nhé?",
+                vec![
+                    hint("Yes, 8 PM works cleanly for me. Thanks for collaborating constructively, Jordan!", "Nhất trí, 8 giờ tối nhé. Cảm ơn Jordan đã phối hợp xây dựng tích cực!"),
+                ],
+            ),
+            _ => (
+                "Our team feels aligned and motivated again! With clear backup planning, Friday's presentation is going to shine.",
+                "Cả nhóm lại tìm được tiếng nói chung và đầy động lực rồi! Với phương án dự phòng rõ ràng, bài thuyết trình thứ Sáu chắc chắn sẽ tỏa sáng.",
+                vec![
+                    hint("Together we've got this! See you at rehearsal!", "Cùng nhau chúng ta sẽ làm tốt! Hẹn gặp ở buổi tổng duyệt!"),
                 ],
             ),
         },
@@ -811,8 +955,14 @@ mod tests {
     fn offline_roleplay_supports_fifth_scenario_each_level() {
         for (sid, lv, msg) in [
             ("c1-roleplay-5", "cap1", "I like a red jacket for Tet!"),
+            ("c1-roleplay-6", "cap1", "Yes, please sit here! My name is An."),
+            ("c1-roleplay-7", "cap1", "May I play with the race car?"),
             ("c2-roleplay-5", "cap2", "We can showcase Banh Mi and silk lanterns."),
+            ("c2-roleplay-6", "cap2", "I enjoy interviewing teachers about clubs."),
+            ("c2-roleplay-7", "cap2", "My eyes feel tired after screens."),
             ("c3-roleplay-5", "cap3", "Digitizing Quan Ho folk songs with subtitles preserves heritage."),
+            ("c3-roleplay-6", "cap3", "I led our school bilingual STEM demo."),
+            ("c3-roleplay-7", "cap3", "Let us pair slides with a recorded backup demo."),
         ] {
             let resp = generate_offline_roleplay_turn(
                 &RoleplayTurnInput {

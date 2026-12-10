@@ -3,6 +3,7 @@ use crate::models::{
     PlacementQuestion, ProgressOverview, RecordActivityInput, RoleplayHint, SkillStat,
     StudentProfile, UpdateAiSettingsInput, VocabCard, WritingFeedback, WritingSubmissionRecord,
 };
+use crate::models::{DailyActivityPoint, LessonProgressItem, ProfileExportBundle};
 use crate::seed::{default_lessons, default_placement_questions, starter_vocab_for_level};
 use crate::srs::{compute_next_sm2, ReviewRating};
 use chrono::Utc;
@@ -191,7 +192,7 @@ impl Database {
             .query_row("SELECT COUNT(*) FROM placement_questions", [], |r| r.get(0))
             .map_err(|e| e.to_string())?;
 
-        if pt_count < 12 {
+        if pt_count < 15 {
             for q in default_placement_questions() {
                 let opts = serde_json::to_string(&q.options).map_err(|e| e.to_string())?;
                 self.conn
@@ -935,6 +936,56 @@ impl Database {
             badges.push("🌱 Tân binh sẵn sàng bứt phá".to_string());
         }
 
+        let cutoff_date = (Utc::now() - chrono::Duration::days(13))
+            .format("%Y-%m-%d")
+            .to_string();
+        let mut day_stmt = self
+            .conn
+            .prepare(
+                "SELECT substr(created_at, 1, 10) AS day,
+                        COALESCE(SUM(duration_seconds), 0) AS total_secs,
+                        COALESCE(SUM(xp_earned), 0) AS total_xp,
+                        COUNT(*) AS cnt
+                 FROM activity_logs
+                 WHERE profile_id = ?1 AND substr(created_at, 1, 10) >= ?2
+                 GROUP BY day
+                 ORDER BY day ASC",
+            )
+            .map_err(|e| e.to_string())?;
+        let day_rows = day_stmt
+            .query_map(params![profile_id, cutoff_date], |r| {
+                let date: String = r.get(0)?;
+                let secs: i64 = r.get(1)?;
+                let xp: i32 = r.get(2)?;
+                let count: i32 = r.get(3)?;
+                Ok((date, secs, xp, count))
+            })
+            .map_err(|e| e.to_string())?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| e.to_string())?;
+
+        let mut daily_activity = Vec::with_capacity(14);
+        for offset in (0..14).rev() {
+            let day_str = (Utc::now() - chrono::Duration::days(offset))
+                .format("%Y-%m-%d")
+                .to_string();
+            if let Some((_, secs, xp, cnt)) = day_rows.iter().find(|r| r.0 == day_str) {
+                daily_activity.push(DailyActivityPoint {
+                    date: day_str,
+                    minutes: (*secs / 60).max(if *cnt > 0 { 1 } else { 0 }) as i32,
+                    xp: *xp,
+                    count: *cnt,
+                });
+            } else {
+                daily_activity.push(DailyActivityPoint {
+                    date: day_str,
+                    minutes: 0,
+                    xp: 0,
+                    count: 0,
+                });
+            }
+        }
+
         Ok(ProgressOverview {
             profile,
             skill_stats,
@@ -944,6 +995,7 @@ impl Database {
             total_minutes: (total_secs / 60) as i32,
             recent_logs,
             badges,
+            daily_activity,
         })
     }
 
@@ -1112,6 +1164,248 @@ impl Database {
             .map_err(|e| e.to_string())?;
         rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
     }
+
+    pub fn list_lesson_progress(&self, profile_id: &str) -> Result<Vec<LessonProgressItem>, String> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT lesson_id, COUNT(*), MAX(score), MAX(created_at)
+                 FROM activity_logs
+                 WHERE profile_id = ?1 AND lesson_id IS NOT NULL AND TRIM(lesson_id) != ''
+                 GROUP BY lesson_id",
+            )
+            .map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map(params![profile_id], |r| {
+                Ok(LessonProgressItem {
+                    lesson_id: r.get(0)?,
+                    attempts: r.get(1)?,
+                    best_score: r.get(2)?,
+                    last_completed_at: r.get(3)?,
+                })
+            })
+            .map_err(|e| e.to_string())?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
+    }
+
+    pub fn export_profile_bundle(&self, profile_id: &str) -> Result<ProfileExportBundle, String> {
+        let profile = self.get_profile(profile_id)?;
+        let vocab_cards = self.list_vocab_cards(profile_id, false)?;
+
+        let mut act_stmt = self
+            .conn
+            .prepare(
+                "SELECT id, profile_id, skill, lesson_id, title, score, xp_earned, duration_seconds, created_at
+                 FROM activity_logs WHERE profile_id = ?1 ORDER BY created_at DESC",
+            )
+            .map_err(|e| e.to_string())?;
+        let activity_logs = act_stmt
+            .query_map(params![profile_id], |r| {
+                Ok(ActivityLog {
+                    id: r.get(0)?,
+                    profile_id: r.get(1)?,
+                    skill: r.get(2)?,
+                    lesson_id: r.get(3)?,
+                    title: r.get(4)?,
+                    score: r.get(5)?,
+                    xp_earned: r.get(6)?,
+                    duration_seconds: r.get(7)?,
+                    created_at: r.get(8)?,
+                })
+            })
+            .map_err(|e| e.to_string())?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| e.to_string())?;
+
+        let mut wrt_stmt = self
+            .conn
+            .prepare(
+                "SELECT id, profile_id, lesson_id, prompt_title, submitted_text, feedback_json, created_at
+                 FROM writing_submissions WHERE profile_id = ?1 ORDER BY created_at DESC",
+            )
+            .map_err(|e| e.to_string())?;
+        let writing_submissions = wrt_stmt
+            .query_map(params![profile_id], |r| {
+                let fb_raw: String = r.get(5)?;
+                let feedback: WritingFeedback = serde_json::from_str(&fb_raw).map_err(|e| {
+                    rusqlite::Error::FromSqlConversionFailure(
+                        5,
+                        rusqlite::types::Type::Text,
+                        Box::new(e),
+                    )
+                })?;
+                Ok(WritingSubmissionRecord {
+                    id: r.get(0)?,
+                    profile_id: r.get(1)?,
+                    lesson_id: r.get(2)?,
+                    prompt_title: r.get(3)?,
+                    submitted_text: r.get(4)?,
+                    feedback,
+                    created_at: r.get(6)?,
+                })
+            })
+            .map_err(|e| e.to_string())?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| e.to_string())?;
+
+        Ok(ProfileExportBundle {
+            version: "1.2.0".to_string(),
+            exported_at: Utc::now().to_rfc3339(),
+            profile,
+            vocab_cards,
+            activity_logs,
+            writing_submissions,
+        })
+    }
+
+    pub fn import_profile_bundle(&self, bundle: &ProfileExportBundle) -> Result<StudentProfile, String> {
+        let p = &bundle.profile;
+        if p.name.trim().is_empty() {
+            return Err("File sao lưu không hợp lệ: thiếu tên hồ sơ.".to_string());
+        }
+        let target_id = if p.id.trim().is_empty() {
+            format!("prof-{}", Uuid::new_v4())
+        } else {
+            p.id.trim().to_string()
+        };
+
+        self.conn
+            .execute(
+                "INSERT INTO profiles (id, name, grade, school_level, cefr_level, avatar, xp, streak_days, daily_goal_minutes, last_study_date, created_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+                 ON CONFLICT(id) DO UPDATE SET
+                   name = excluded.name,
+                   grade = excluded.grade,
+                   school_level = excluded.school_level,
+                   cefr_level = excluded.cefr_level,
+                   avatar = excluded.avatar,
+                   xp = MAX(profiles.xp, excluded.xp),
+                   streak_days = MAX(profiles.streak_days, excluded.streak_days),
+                   daily_goal_minutes = excluded.daily_goal_minutes,
+                   last_study_date = COALESCE(excluded.last_study_date, profiles.last_study_date)",
+                params![
+                    target_id,
+                    p.name.trim(),
+                    p.grade.clamp(1, 12),
+                    p.school_level,
+                    p.cefr_level,
+                    p.avatar,
+                    p.xp.max(0),
+                    p.streak_days.max(1),
+                    p.daily_goal_minutes.clamp(5, 180),
+                    p.last_study_date,
+                    if p.created_at.trim().is_empty() {
+                        Utc::now().to_rfc3339()
+                    } else {
+                        p.created_at.clone()
+                    }
+                ],
+            )
+            .map_err(|e| format!("Không thể nhập hồ sơ: {}", e))?;
+
+        for card in &bundle.vocab_cards {
+            let word_norm = card.word.trim().to_string();
+            if word_norm.is_empty() {
+                continue;
+            }
+            let existing: Option<(String, i32)> = self
+                .conn
+                .query_row(
+                    "SELECT id, repetitions FROM vocab_cards WHERE profile_id = ?1 AND LOWER(word) = LOWER(?2)",
+                    params![target_id, word_norm],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .optional()
+                .map_err(|e| e.to_string())?;
+
+            if let Some((eid, reps)) = existing {
+                if card.repetitions > reps {
+                    self.conn
+                        .execute(
+                            "UPDATE vocab_cards SET ease_factor = ?1, interval_days = ?2, repetitions = ?3, due_at = ?4, last_reviewed_at = ?5 WHERE id = ?6",
+                            params![
+                                card.ease_factor,
+                                card.interval_days,
+                                card.repetitions,
+                                card.due_at,
+                                card.last_reviewed_at,
+                                eid
+                            ],
+                        )
+                        .map_err(|e| e.to_string())?;
+                }
+            } else {
+                let cid = if card.id.trim().is_empty() {
+                    format!("voc-{}", Uuid::new_v4())
+                } else {
+                    card.id.clone()
+                };
+                self.conn
+                    .execute(
+                        "INSERT OR IGNORE INTO vocab_cards (id, profile_id, word, phonetic, meaning_vi, part_of_speech, example_en, example_vi, school_level, ease_factor, interval_days, repetitions, due_at, last_reviewed_at)
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                        params![
+                            cid,
+                            target_id,
+                            word_norm,
+                            card.phonetic,
+                            card.meaning_vi,
+                            card.part_of_speech,
+                            card.example_en,
+                            card.example_vi,
+                            card.school_level,
+                            card.ease_factor,
+                            card.interval_days,
+                            card.repetitions,
+                            card.due_at,
+                            card.last_reviewed_at
+                        ],
+                    )
+                    .map_err(|e| e.to_string())?;
+            }
+        }
+
+        for log in &bundle.activity_logs {
+            self.conn
+                .execute(
+                    "INSERT OR IGNORE INTO activity_logs (id, profile_id, skill, lesson_id, title, score, xp_earned, duration_seconds, created_at)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                    params![
+                        log.id,
+                        target_id,
+                        log.skill,
+                        log.lesson_id,
+                        log.title,
+                        log.score,
+                        log.xp_earned,
+                        log.duration_seconds,
+                        log.created_at
+                    ],
+                )
+                .map_err(|e| e.to_string())?;
+        }
+
+        for sub in &bundle.writing_submissions {
+            let fb_json = serde_json::to_string(&sub.feedback).map_err(|e| e.to_string())?;
+            self.conn
+                .execute(
+                    "INSERT OR IGNORE INTO writing_submissions (id, profile_id, lesson_id, prompt_title, submitted_text, feedback_json, created_at)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                    params![
+                        sub.id,
+                        target_id,
+                        sub.lesson_id,
+                        sub.prompt_title,
+                        sub.submitted_text,
+                        fb_json,
+                        sub.created_at
+                    ],
+                )
+                .map_err(|e| e.to_string())?;
+        }
+
+        self.get_profile(&target_id)
+    }
 }
 
 #[cfg(test)]
@@ -1127,15 +1421,15 @@ mod tests {
         let cap1_lessons = db.list_lessons(Some("cap1"), None).unwrap();
         let cap2_lessons = db.list_lessons(Some("cap2"), None).unwrap();
         let cap3_lessons = db.list_lessons(Some("cap3"), None).unwrap();
-        assert_eq!(cap1_lessons.len(), 21);
-        assert_eq!(cap2_lessons.len(), 21);
-        assert_eq!(cap3_lessons.len(), 21);
+        assert_eq!(cap1_lessons.len(), 33);
+        assert_eq!(cap2_lessons.len(), 33);
+        assert_eq!(cap3_lessons.len(), 33);
 
         let pt = db.list_placement_questions().unwrap();
-        assert_eq!(pt.len(), 12);
+        assert_eq!(pt.len(), 15);
 
         let starter = &profiles[0];
-        assert!(db.list_vocab_cards(&starter.id, false).unwrap().len() >= 12);
+        assert!(db.list_vocab_cards(&starter.id, false).unwrap().len() >= 18);
     }
 
     #[test]
@@ -1273,26 +1567,74 @@ mod tests {
     fn seeds_full_expanded_curriculum_counts_per_level_and_skill() {
         let db = Database::open_in_memory().unwrap();
         for lv in ["cap1", "cap2", "cap3"] {
-            assert!(db.list_lessons(Some(lv), Some("listening")).unwrap().len() >= 4);
-            assert!(db.list_lessons(Some(lv), Some("speaking")).unwrap().len() >= 4);
-            assert!(db.list_lessons(Some(lv), Some("reading")).unwrap().len() >= 4);
-            assert!(db.list_lessons(Some(lv), Some("writing")).unwrap().len() >= 4);
-            assert!(db.list_lessons(Some(lv), Some("roleplay")).unwrap().len() >= 5);
+            assert!(db.list_lessons(Some(lv), Some("listening")).unwrap().len() >= 6);
+            assert!(db.list_lessons(Some(lv), Some("speaking")).unwrap().len() >= 6);
+            assert!(db.list_lessons(Some(lv), Some("reading")).unwrap().len() >= 6);
+            assert!(db.list_lessons(Some(lv), Some("writing")).unwrap().len() >= 6);
+            assert!(db.list_lessons(Some(lv), Some("roleplay")).unwrap().len() >= 7);
         }
     }
 
     #[test]
-    fn seed_curriculum_upgrades_legacy_nine_question_placement_bank_to_twelve() {
+    fn seed_curriculum_upgrades_legacy_nine_or_twelve_placement_bank_to_fifteen() {
         let db = Database::open_in_memory().unwrap();
         db.conn
             .execute(
-                "DELETE FROM placement_questions WHERE id IN ('pt-10', 'pt-11', 'pt-12')",
+                "DELETE FROM placement_questions WHERE id IN ('pt-10', 'pt-11', 'pt-12', 'pt-13', 'pt-14', 'pt-15')",
                 [],
             )
             .unwrap();
         assert_eq!(db.list_placement_questions().unwrap().len(), 9);
         db.seed_curriculum().unwrap();
-        assert_eq!(db.list_placement_questions().unwrap().len(), 12);
+        assert_eq!(db.list_placement_questions().unwrap().len(), 15);
+    }
+
+    #[test]
+    fn lesson_progress_daily_activity_and_profile_bundle_roundtrip() {
+        let db = Database::open_in_memory().unwrap();
+        let p = &db.list_profiles().unwrap()[0];
+
+        let _ = db
+            .record_activity(&RecordActivityInput {
+                profile_id: p.id.clone(),
+                skill: "reading".into(),
+                lesson_id: Some("c1-read-1".into()),
+                title: "A Picnic".into(),
+                score: 80,
+                xp_earned: 30,
+                duration_seconds: 90,
+            })
+            .unwrap();
+        let _ = db
+            .record_activity(&RecordActivityInput {
+                profile_id: p.id.clone(),
+                skill: "reading".into(),
+                lesson_id: Some("c1-read-1".into()),
+                title: "A Picnic".into(),
+                score: 95,
+                xp_earned: 30,
+                duration_seconds: 120,
+            })
+            .unwrap();
+
+        let progress = db.list_lesson_progress(&p.id).unwrap();
+        assert_eq!(progress.len(), 1);
+        assert_eq!(progress[0].lesson_id, "c1-read-1");
+        assert_eq!(progress[0].attempts, 2);
+        assert_eq!(progress[0].best_score, 95);
+
+        let overview = db.get_progress_overview(&p.id).unwrap();
+        assert_eq!(overview.daily_activity.len(), 14);
+        assert!(overview.daily_activity.last().unwrap().xp >= 60);
+
+        let bundle = db.export_profile_bundle(&p.id).unwrap();
+        let json_str = serde_json::to_string(&bundle).unwrap();
+        let parsed: ProfileExportBundle = serde_json::from_str(&json_str).unwrap();
+
+        let db2 = Database::open_in_memory().unwrap();
+        let imported = db2.import_profile_bundle(&parsed).unwrap();
+        assert_eq!(imported.xp, overview.profile.xp);
+        assert_eq!(db2.list_lesson_progress(&imported.id).unwrap()[0].best_score, 95);
     }
 }
 

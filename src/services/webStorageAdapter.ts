@@ -1,0 +1,1258 @@
+import rawSeed from "./webSeedData.json";
+import type {
+  ActivityLog,
+  AddVocabInput,
+  AiSettingsPublic,
+  ChatMessageRecord,
+  CreateCustomRoleplayInput,
+  CreateProfileInput,
+  DailyActivityPoint,
+  LessonProgressItem,
+  LessonRecord,
+  PlacementQuestion,
+  ProfileExportBundle,
+  ProgressOverview,
+  PronunciationFeedback,
+  ReadingWordLookup,
+  RoleplayHint,
+  RoleplaySessionSummary,
+  RoleplayTurnResponse,
+  SchoolLevel,
+  SkillKind,
+  SkillStat,
+  StudentProfile,
+  TtsAudioResponse,
+  TtsProviderKind,
+  UpdateAiSettingsInput,
+  VieneuVoiceInfo,
+  VocabCard,
+  VoiceRole,
+  WritingFeedback,
+  WritingSubmissionRecord,
+} from "../types";
+
+interface StoredAiSettings {
+  provider: "offline" | "gemini" | "openai" | "ollama";
+  geminiApiKey: string;
+  geminiModel: string;
+  openaiApiKey: string;
+  openaiBaseUrl: string;
+  openaiModel: string;
+  ollamaUrl: string;
+  ollamaModel: string;
+  defaultAccent: "en-US" | "en-GB";
+  defaultSpeed: number;
+  parentPin: string;
+  ttsProvider: TtsProviderKind;
+  vieneuBaseUrl: string;
+  vieneuApiKey: string;
+  vieneuVoiceEn: string;
+  vieneuVoiceVi: string;
+  vieneuRepoPath: string;
+}
+
+const SEED = rawSeed as unknown as {
+  lessons: LessonRecord[];
+  placementQuestions: PlacementQuestion[];
+  starterVocab: Record<SchoolLevel, AddVocabInput[]>;
+  vieneuVoices: VieneuVoiceInfo[];
+};
+
+const KEYS = {
+  profiles: "bp_pwa_profiles_v1",
+  settings: "bp_pwa_settings_v1",
+  vocab: "bp_pwa_vocab_v1",
+  logs: "bp_pwa_logs_v1",
+  customLessons: "bp_pwa_custom_lessons_v1",
+  chat: "bp_pwa_chat_v1",
+  writing: "bp_pwa_writing_v1",
+};
+
+const UNSAFE_WORDS = [
+  "heroin",
+  "cocaine",
+  "meth",
+  "ma túy",
+  "ma tuy",
+  "suicide",
+  "tự tử",
+  "kill",
+  "murder",
+  "porn",
+  "sex",
+  "bomb",
+  "gun",
+];
+
+function isSafeText(text: string): boolean {
+  const lower = text.toLowerCase();
+  return !UNSAFE_WORDS.some((w) => {
+    if (w.includes(" ")) return lower.includes(w);
+    const re = new RegExp(`(^|[^a-z0-9])${w}([^a-z0-9]|$)`, "i");
+    return re.test(lower);
+  });
+}
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson<T>(key: string, val: T): void {
+  localStorage.setItem(key, JSON.stringify(val));
+}
+
+function makeId(prefix: string): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `${prefix}-${crypto.randomUUID()}`;
+  }
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function maskSecret(s: string): string {
+  const t = s.trim();
+  if (!t) return "";
+  if (t.length <= 6) return "******";
+  return `••••••${t.slice(-4)}`;
+}
+
+function defaultStoredSettings(): StoredAiSettings {
+  return {
+    provider: "offline",
+    geminiApiKey: "",
+    geminiModel: "gemini-2.5-flash",
+    openaiApiKey: "",
+    openaiBaseUrl: "https://api.openai.com/v1",
+    openaiModel: "gpt-4o-mini",
+    ollamaUrl: "http://localhost:11434",
+    ollamaModel: "llama3.1:8b",
+    defaultAccent: "en-US",
+    defaultSpeed: 1.0,
+    parentPin: "",
+    ttsProvider: "webspeech",
+    vieneuBaseUrl: "http://127.0.0.1:8000/v1",
+    vieneuApiKey: "",
+    vieneuVoiceEn: "Mai Anh",
+    vieneuVoiceVi: "Ngọc Huyền",
+    vieneuRepoPath: "D:\\VieNeu-TTS",
+  };
+}
+
+function toPublicSettings(s: StoredAiSettings): AiSettingsPublic {
+  return {
+    provider: s.provider,
+    geminiKeyMasked: maskSecret(s.geminiApiKey),
+    hasGeminiKey: Boolean(s.geminiApiKey.trim()),
+    geminiModel: s.geminiModel,
+    openaiKeyMasked: maskSecret(s.openaiApiKey),
+    hasOpenaiKey: Boolean(s.openaiApiKey.trim()),
+    openaiBaseUrl: s.openaiBaseUrl,
+    openaiModel: s.openaiModel,
+    ollamaUrl: s.ollamaUrl,
+    ollamaModel: s.ollamaModel,
+    defaultAccent: s.defaultAccent,
+    defaultSpeed: s.defaultSpeed,
+    hasParentPin: Boolean(s.parentPin.trim()),
+    ttsProvider: s.ttsProvider,
+    vieneuBaseUrl: s.vieneuBaseUrl,
+    vieneuKeyMasked: maskSecret(s.vieneuApiKey),
+    hasVieneuKey: Boolean(s.vieneuApiKey.trim()),
+    vieneuVoiceEn: s.vieneuVoiceEn,
+    vieneuVoiceVi: s.vieneuVoiceVi,
+    vieneuRepoPath: s.vieneuRepoPath,
+  };
+}
+
+function seedVocabForProfile(profileId: string, level: SchoolLevel): void {
+  const cards = readJson<VocabCard[]>(KEYS.vocab, []);
+  const starters = SEED.starterVocab[level] ?? SEED.starterVocab.cap1 ?? [];
+  const now = new Date().toISOString();
+  for (const item of starters) {
+    const exists = cards.some(
+      (c) => c.profileId === profileId && c.word.toLowerCase() === item.word.toLowerCase()
+    );
+    if (!exists) {
+      cards.push({
+        id: makeId("voc"),
+        profileId,
+        word: item.word,
+        phonetic: item.phonetic,
+        meaningVi: item.meaningVi,
+        partOfSpeech: item.partOfSpeech,
+        exampleEn: item.exampleEn,
+        exampleVi: item.exampleVi,
+        schoolLevel: level,
+        easeFactor: 2.5,
+        intervalDays: 0,
+        repetitions: 0,
+        dueAt: now,
+        lastReviewedAt: null,
+      });
+    }
+  }
+  writeJson(KEYS.vocab, cards);
+}
+
+function ensureBootstrappedProfiles(): StudentProfile[] {
+  let profiles = readJson<StudentProfile[]>(KEYS.profiles, []);
+  if (profiles.length > 0) return profiles;
+
+  const now = new Date().toISOString();
+  profiles = [
+    {
+      id: "starter-cap1",
+      name: "Bé An (Tiểu học)",
+      grade: 4,
+      schoolLevel: "cap1",
+      cefrLevel: "A1",
+      avatar: "🐣",
+      xp: 0,
+      streakDays: 1,
+      dailyGoalMinutes: 15,
+      lastStudyDate: null,
+      createdAt: now,
+    },
+    {
+      id: "starter-cap2",
+      name: "Minh Khang (THCS)",
+      grade: 8,
+      schoolLevel: "cap2",
+      cefrLevel: "A2",
+      avatar: "🚀",
+      xp: 0,
+      streakDays: 1,
+      dailyGoalMinutes: 20,
+      lastStudyDate: null,
+      createdAt: now,
+    },
+    {
+      id: "starter-cap3",
+      name: "Thảo Vy (THPT)",
+      grade: 11,
+      schoolLevel: "cap3",
+      cefrLevel: "B1",
+      avatar: "🎓",
+      xp: 0,
+      streakDays: 1,
+      dailyGoalMinutes: 25,
+      lastStudyDate: null,
+      createdAt: now,
+    },
+  ];
+  writeJson(KEYS.profiles, profiles);
+  for (const p of profiles) {
+    seedVocabForProfile(p.id, p.schoolLevel);
+  }
+  return profiles;
+}
+
+function patchStreamingWavBytes(bytes: Uint8Array): Uint8Array {
+  if (
+    bytes.length >= 44 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46
+  ) {
+    const out = new Uint8Array(bytes);
+    const view = new DataView(out.buffer);
+    if (view.getUint32(4, true) === 0xffffffff) {
+      view.setUint32(4, Math.max(36, out.length - 8), true);
+    }
+    for (let i = 12; i + 8 <= out.length; i++) {
+      if (
+        out[i] === 0x64 &&
+        out[i + 1] === 0x61 &&
+        out[i + 2] === 0x74 &&
+        out[i + 3] === 0x61 &&
+        view.getUint32(i + 4, true) === 0xffffffff
+      ) {
+        view.setUint32(i + 4, out.length - (i + 8), true);
+        break;
+      }
+    }
+    return out;
+  }
+  return bytes;
+}
+
+function uint8ToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+async function callDirectLlmJson(
+  settings: StoredAiSettings,
+  systemPrompt: string,
+  userPrompt: string
+): Promise<{ val: Record<string, unknown>; used: string } | null> {
+  if (settings.provider === "gemini" && settings.geminiApiKey.trim()) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      settings.geminiModel || "gemini-2.5-flash"
+    )}:generateContent?key=${encodeURIComponent(settings.geminiApiKey.trim())}`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+        generationConfig: { responseMimeType: "application/json" },
+      }),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+    try {
+      return { val: JSON.parse(raw) as Record<string, unknown>, used: `gemini:${settings.geminiModel}` };
+    } catch {
+      return null;
+    }
+  }
+
+  if (settings.provider === "openai" && settings.openaiApiKey.trim()) {
+    const base = settings.openaiBaseUrl.replace(/\/+$/, "");
+    const res = await fetch(`${base}/chat/completions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${settings.openaiApiKey.trim()}`,
+      },
+      body: JSON.stringify({
+        model: settings.openaiModel || "gpt-4o-mini",
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ],
+      }),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const raw = data.choices?.[0]?.message?.content ?? "";
+    try {
+      return { val: JSON.parse(raw) as Record<string, unknown>, used: `openai:${settings.openaiModel}` };
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+export const webStorageAdapter = {
+  listProfiles: async (): Promise<StudentProfile[]> => ensureBootstrappedProfiles(),
+
+  createProfile: async (input: CreateProfileInput): Promise<StudentProfile> => {
+    const profiles = ensureBootstrappedProfiles();
+    const now = new Date().toISOString();
+    const profile: StudentProfile = {
+      id: makeId("prof"),
+      name: input.name.trim(),
+      grade: Math.max(1, Math.min(12, input.grade)),
+      schoolLevel: input.schoolLevel,
+      cefrLevel: input.cefrLevel,
+      avatar: input.avatar,
+      xp: 0,
+      streakDays: 1,
+      dailyGoalMinutes: input.dailyGoalMinutes ?? 15,
+      lastStudyDate: null,
+      createdAt: now,
+    };
+    profiles.push(profile);
+    writeJson(KEYS.profiles, profiles);
+    seedVocabForProfile(profile.id, profile.schoolLevel);
+    return profile;
+  },
+
+  deleteProfile: async (profileId: string): Promise<void> => {
+    const profiles = ensureBootstrappedProfiles();
+    if (profiles.length <= 1) {
+      throw new Error("Cần giữ lại ít nhất 1 hồ sơ học sinh.");
+    }
+    writeJson(
+      KEYS.profiles,
+      profiles.filter((p) => p.id !== profileId)
+    );
+  },
+
+  updateProfileLevel: async (
+    profileId: string,
+    schoolLevel: SchoolLevel,
+    cefrLevel: string
+  ): Promise<StudentProfile> => {
+    const profiles = ensureBootstrappedProfiles();
+    const idx = profiles.findIndex((p) => p.id === profileId);
+    if (idx < 0) throw new Error("Không tìm thấy hồ sơ học sinh.");
+    profiles[idx] = { ...profiles[idx], schoolLevel, cefrLevel };
+    writeJson(KEYS.profiles, profiles);
+    return profiles[idx];
+  },
+
+  getProgressOverview: async (profileId: string): Promise<ProgressOverview> => {
+    const profiles = ensureBootstrappedProfiles();
+    const profile = profiles.find((p) => p.id === profileId) ?? profiles[0];
+    const logs = readJson<ActivityLog[]>(KEYS.logs, []).filter(
+      (l) => l.profileId === profile.id
+    );
+    const cards = readJson<VocabCard[]>(KEYS.vocab, []).filter(
+      (c) => c.profileId === profile.id
+    );
+
+    const skills: SkillKind[] = ["listening", "speaking", "reading", "writing", "roleplay"];
+    const skillStats: SkillStat[] = skills.map((sk) => {
+      const items = logs.filter((l) => l.skill === sk);
+      const avg =
+        items.length > 0
+          ? Math.round(items.reduce((a, b) => a + b.score, 0) / items.length)
+          : 0;
+      return { skill: sk, completedCount: items.length, averageScore: avg };
+    });
+
+    const nowIso = new Date().toISOString();
+    const masteredVocab = cards.filter((c) => c.repetitions >= 2).length;
+    const dueVocab = cards.filter((c) => c.dueAt <= nowIso).length;
+    const totalSecs = logs.reduce((a, b) => a + b.durationSeconds, 0);
+
+    const dailyActivity: DailyActivityPoint[] = [];
+    for (let offset = 13; offset >= 0; offset--) {
+      const d = new Date(Date.now() - offset * 86400000).toISOString().slice(0, 10);
+      const dayLogs = logs.filter((l) => l.createdAt.slice(0, 10) === d);
+      const daySecs = dayLogs.reduce((a, b) => a + b.durationSeconds, 0);
+      const dayXp = dayLogs.reduce((a, b) => a + b.xpEarned, 0);
+      dailyActivity.push({
+        date: d,
+        minutes: dayLogs.length > 0 ? Math.max(1, Math.floor(daySecs / 60)) : 0,
+        xp: dayXp,
+        count: dayLogs.length,
+      });
+    }
+
+    const badges: string[] = [];
+    if (profile.xp >= 50) badges.push("🌟 Người khởi hành chăm chỉ (50+ XP)");
+    if (profile.xp >= 200) badges.push("🏆 Chiến binh Tiếng Anh (200+ XP)");
+    if (masteredVocab >= 5) badges.push("📚 Bậc thầy Từ vựng SRS");
+    if (profile.streakDays >= 3) badges.push("🔥 Chuỗi học tập 3+ ngày");
+    if (badges.length === 0) badges.push("🌱 Tân binh sẵn sàng bứt phá");
+
+    return {
+      profile,
+      skillStats,
+      totalVocab: cards.length,
+      masteredVocab,
+      dueVocab,
+      totalMinutes: Math.floor(totalSecs / 60),
+      recentLogs: [...logs].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 12),
+      badges,
+      dailyActivity,
+    };
+  },
+
+  recordActivity: async (input: {
+    profileId: string;
+    skill: string;
+    lessonId?: string;
+    title: string;
+    score: number;
+    xpEarned: number;
+    durationSeconds: number;
+  }): Promise<StudentProfile> => {
+    const logs = readJson<ActivityLog[]>(KEYS.logs, []);
+    const nowIso = new Date().toISOString();
+    const today = nowIso.slice(0, 10);
+    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+
+    logs.push({
+      id: makeId("act"),
+      profileId: input.profileId,
+      skill: input.skill,
+      lessonId: input.lessonId ?? null,
+      title: input.title,
+      score: Math.max(0, Math.min(100, input.score)),
+      xpEarned: Math.max(0, input.xpEarned),
+      durationSeconds: Math.max(10, input.durationSeconds),
+      createdAt: nowIso,
+    });
+    writeJson(KEYS.logs, logs);
+
+    const profiles = ensureBootstrappedProfiles();
+    const idx = profiles.findIndex((p) => p.id === input.profileId);
+    if (idx >= 0) {
+      const p = profiles[idx];
+      const nextStreak =
+        p.lastStudyDate === today
+          ? p.streakDays
+          : p.lastStudyDate === yesterday
+            ? p.streakDays + 1
+            : 1;
+      profiles[idx] = {
+        ...p,
+        xp: p.xp + Math.max(0, input.xpEarned),
+        streakDays: nextStreak,
+        lastStudyDate: today,
+      };
+      writeJson(KEYS.profiles, profiles);
+      return profiles[idx];
+    }
+    return profiles[0];
+  },
+
+  listLessonProgress: async (profileId: string): Promise<LessonProgressItem[]> => {
+    const logs = readJson<ActivityLog[]>(KEYS.logs, []).filter(
+      (l) => l.profileId === profileId && l.lessonId
+    );
+    const map = new Map<string, LessonProgressItem>();
+    for (const l of logs) {
+      if (!l.lessonId) continue;
+      const cur = map.get(l.lessonId);
+      if (!cur) {
+        map.set(l.lessonId, {
+          lessonId: l.lessonId,
+          attempts: 1,
+          bestScore: l.score,
+          lastCompletedAt: l.createdAt,
+        });
+      } else {
+        cur.attempts += 1;
+        cur.bestScore = Math.max(cur.bestScore, l.score);
+        if (l.createdAt > cur.lastCompletedAt) cur.lastCompletedAt = l.createdAt;
+      }
+    }
+    return Array.from(map.values());
+  },
+
+  getAiSettings: async (): Promise<AiSettingsPublic> => {
+    const stored = { ...defaultStoredSettings(), ...readJson<Partial<StoredAiSettings>>(KEYS.settings, {}) };
+    return toPublicSettings(stored);
+  },
+
+  saveAiSettings: async (input: UpdateAiSettingsInput): Promise<AiSettingsPublic> => {
+    const cur = { ...defaultStoredSettings(), ...readJson<Partial<StoredAiSettings>>(KEYS.settings, {}) };
+    cur.provider = input.provider;
+    cur.geminiModel = input.geminiModel.trim() || cur.geminiModel;
+    cur.openaiBaseUrl = input.openaiBaseUrl.trim() || cur.openaiBaseUrl;
+    cur.openaiModel = input.openaiModel.trim() || cur.openaiModel;
+    cur.ollamaUrl = input.ollamaUrl.trim() || cur.ollamaUrl;
+    cur.ollamaModel = input.ollamaModel.trim() || cur.ollamaModel;
+    cur.defaultAccent = input.defaultAccent;
+    cur.defaultSpeed = Math.max(0.6, Math.min(1.5, input.defaultSpeed));
+
+    if (input.geminiApiKey && input.geminiApiKey.trim() && !input.geminiApiKey.includes("••••") && input.geminiApiKey.trim() !== "******") {
+      cur.geminiApiKey = input.geminiApiKey.trim();
+    }
+    if (input.openaiApiKey && input.openaiApiKey.trim() && !input.openaiApiKey.includes("••••") && input.openaiApiKey.trim() !== "******") {
+      cur.openaiApiKey = input.openaiApiKey.trim();
+    }
+    if (input.ttsProvider) cur.ttsProvider = input.ttsProvider;
+    if (input.vieneuBaseUrl?.trim()) cur.vieneuBaseUrl = input.vieneuBaseUrl.trim().replace(/\/+$/, "");
+    if (input.vieneuApiKey && input.vieneuApiKey.trim() && !input.vieneuApiKey.includes("••••") && input.vieneuApiKey.trim() !== "******") {
+      cur.vieneuApiKey = input.vieneuApiKey.trim();
+    }
+    if (input.vieneuVoiceEn?.trim()) cur.vieneuVoiceEn = input.vieneuVoiceEn.trim();
+    if (input.vieneuVoiceVi?.trim()) cur.vieneuVoiceVi = input.vieneuVoiceVi.trim();
+    if (input.vieneuRepoPath !== undefined) cur.vieneuRepoPath = input.vieneuRepoPath.trim();
+    if (input.clearParentPin) cur.parentPin = "";
+    else if (input.parentPin?.trim()) cur.parentPin = input.parentPin.trim();
+
+    writeJson(KEYS.settings, cur);
+    return toPublicSettings(cur);
+  },
+
+  verifyParentPin: async (pin: string): Promise<boolean> => {
+    const cur = { ...defaultStoredSettings(), ...readJson<Partial<StoredAiSettings>>(KEYS.settings, {}) };
+    if (!cur.parentPin.trim()) return true;
+    return cur.parentPin.trim() === pin.trim();
+  },
+
+  testAiConnection: async (): Promise<string> => {
+    const cur = { ...defaultStoredSettings(), ...readJson<Partial<StoredAiSettings>>(KEYS.settings, {}) };
+    if (cur.provider === "offline") {
+      return "Đang sử dụng Chế độ Offline Curriculum trên trình duyệt/PWA (sẵn 99 bài học mẫu).";
+    }
+    const res = await callDirectLlmJson(cur, "Return JSON.", '{"ok": true}');
+    if (res) return `Kết nối trực tiếp thành công (${res.used})!`;
+    throw new Error("Không kết nối được API từ trình duyệt. Hãy kiểm tra lại API Key hoặc mạng.");
+  },
+
+  testTtsConnection: async (): Promise<string> => {
+    const cur = { ...defaultStoredSettings(), ...readJson<Partial<StoredAiSettings>>(KEYS.settings, {}) };
+    if (cur.ttsProvider === "webspeech") {
+      return "Đang dùng Web Speech API tích hợp sẵn của thiết bị.";
+    }
+    if (cur.ttsProvider === "vieneu_local" || cur.ttsProvider === "vieneu_cloud") {
+      const base = cur.ttsProvider === "vieneu_cloud" && cur.vieneuBaseUrl.includes("127.0.0.1")
+        ? "https://api.vieneu.io/api/v1"
+        : cur.vieneuBaseUrl.replace(/\/+$/, "");
+      const resp = await fetch(`${base}/voices`, {
+        headers: cur.vieneuApiKey ? { Authorization: `Bearer ${cur.vieneuApiKey}` } : undefined,
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status} khi kiểm tra VieNeu Endpoint.`);
+      return `Kết nối VieNeu TTS (${base}) thành công!`;
+    }
+    return "OpenAI Neural TTS sẽ gọi qua OpenAI API Key khi có mạng.";
+  },
+
+  listVieneuVoices: async (): Promise<VieneuVoiceInfo[]> => SEED.vieneuVoices,
+
+  startVieneuServer: async (): Promise<string> => {
+    throw new Error(
+      "Trên Mobile / Web PWA không thể khởi chạy server Python nội bộ trực tiếp. Hãy chọn 'VieNeu Cloud API', 'Web Speech API', hoặc nhập IP LAN máy tính chạy VieNeu-TTS trong gia đình (ví dụ http://192.168.1.10:8000/v1)."
+    );
+  },
+
+  listLessons: async (
+    schoolLevel?: SchoolLevel,
+    skill?: SkillKind
+  ): Promise<LessonRecord[]> => {
+    const custom = readJson<LessonRecord[]>(KEYS.customLessons, []);
+    const merged = [...custom, ...SEED.lessons];
+    return merged.filter(
+      (l) =>
+        (!schoolLevel || l.schoolLevel === schoolLevel) &&
+        (!skill || l.skill === skill)
+    );
+  },
+
+  listPlacementQuestions: async (): Promise<PlacementQuestion[]> => SEED.placementQuestions,
+
+  generateCustomReadingLesson: async (
+    schoolLevel: SchoolLevel,
+    topic: string
+  ): Promise<LessonRecord> => {
+    if (!isSafeText(topic)) {
+      throw new Error("Chủ đề chưa phù hợp với môi trường học đường K-12.");
+    }
+    const cur = { ...defaultStoredSettings(), ...readJson<Partial<StoredAiSettings>>(KEYS.settings, {}) };
+    if (cur.provider === "offline") {
+      throw new Error("Tạo bài đọc AI mới yêu cầu bật Gemini hoặc OpenAI Key trong Cài đặt.");
+    }
+    const res = await callDirectLlmJson(
+      cur,
+      `Create an age-appropriate English reading lesson for Vietnamese ${schoolLevel} learners.`,
+      `Topic: "${topic}". Return JSON with keys: title, titleVi, cefr, passage, translationVi, glossary, questions.`
+    );
+    if (!res) throw new Error("Không gọi được AI tạo bài đọc mới.");
+    const v = res.val;
+    const lesson: LessonRecord = {
+      id: makeId("custom-read"),
+      schoolLevel,
+      skill: "reading",
+      title: String(v.title || `Topic: ${topic}`),
+      titleVi: String(v.titleVi || `Bài đọc AI: ${topic}`),
+      cefr: String(v.cefr || "A2"),
+      topic,
+      durationMinutes: 6,
+      isCustom: true,
+      content: {
+        passage: v.passage || "",
+        translationVi: v.translationVi || "",
+        glossary: v.glossary || {},
+        questions: v.questions || [],
+      },
+    };
+    const custom = readJson<LessonRecord[]>(KEYS.customLessons, []);
+    custom.unshift(lesson);
+    writeJson(KEYS.customLessons, custom);
+    return lesson;
+  },
+
+  generateTtsAudio: async (
+    text: string,
+    accent?: string,
+    speed?: number,
+    _voiceRole?: VoiceRole,
+    lang?: "en" | "vi"
+  ): Promise<TtsAudioResponse> => {
+    const cur = { ...defaultStoredSettings(), ...readJson<Partial<StoredAiSettings>>(KEYS.settings, {}) };
+    const chosenAccent = accent || cur.defaultAccent;
+    const chosenSpeed = speed ?? cur.defaultSpeed;
+
+    if (cur.ttsProvider === "vieneu_local" || cur.ttsProvider === "vieneu_cloud") {
+      try {
+        const base =
+          cur.ttsProvider === "vieneu_cloud" && cur.vieneuBaseUrl.includes("127.0.0.1")
+            ? "https://api.vieneu.io/api/v1"
+            : cur.vieneuBaseUrl.replace(/\/+$/, "");
+        const voice = lang === "vi" ? cur.vieneuVoiceVi : cur.vieneuVoiceEn;
+        const headers: Record<string, string> = { "Content-Type": "application/json" };
+        if (cur.vieneuApiKey.trim()) headers.Authorization = `Bearer ${cur.vieneuApiKey.trim()}`;
+        const resp = await fetch(`${base}/audio/speech`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            model: "vieneu-v3-turbo",
+            input: text,
+            voice,
+            response_format: "wav",
+            sample_rate: 48000,
+          }),
+        });
+        if (resp.ok) {
+          const buf = new Uint8Array(await resp.arrayBuffer());
+          const patched = patchStreamingWavBytes(buf);
+          return {
+            audioBase64: uint8ToBase64(patched),
+            mimeType: "audio/wav",
+            fallbackWebSpeech: false,
+            rate: chosenSpeed,
+            accent: chosenAccent,
+            providerUsed: cur.ttsProvider,
+          };
+        }
+      } catch {
+        // Fallback to Web Speech smoothly
+      }
+    }
+
+    return {
+      audioBase64: null,
+      mimeType: null,
+      fallbackWebSpeech: true,
+      rate: chosenSpeed,
+      accent: chosenAccent,
+      providerUsed: "webspeech",
+    };
+  },
+
+  evaluatePronunciation: async (input: {
+    schoolLevel: SchoolLevel;
+    expectedText: string;
+    spokenTranscript?: string;
+    audioBase64?: string;
+  }): Promise<PronunciationFeedback> => {
+    const expectedWords = input.expectedText
+      .split(/\s+/)
+      .map((w) => w.replace(/[^a-zA-Z0-9']/g, ""))
+      .filter(Boolean);
+    const spokenWords = (input.spokenTranscript || "")
+      .toLowerCase()
+      .split(/\s+/)
+      .map((w) => w.replace(/[^a-zA-Z0-9']/g, ""))
+      .filter(Boolean);
+
+    const wordScores = expectedWords.map((w) => {
+      const lw = w.toLowerCase();
+      const exact = spokenWords.includes(lw);
+      const close = !exact && spokenWords.some((s) => s.startsWith(lw.slice(0, 3)));
+      return {
+        word: w,
+        status: (exact ? "exact" : close ? "close" : "missing") as "exact" | "close" | "missing",
+        tipVi: exact
+          ? null
+          : "Chú ý đọc rõ phụ âm cuối và trọng âm của từ này nhé!",
+      };
+    });
+
+    const hitScore = wordScores.reduce(
+      (acc, ws) => acc + (ws.status === "exact" ? 1 : ws.status === "close" ? 0.6 : 0),
+      0
+    );
+    const accuracyScore =
+      expectedWords.length > 0 && spokenWords.length > 0
+        ? Math.round((hitScore / expectedWords.length) * 100)
+        : input.audioBase64
+          ? 76
+          : 0;
+    const fluencyScore = Math.max(60, Math.min(100, accuracyScore));
+
+    return {
+      accuracyScore,
+      fluencyScore,
+      transcript: input.spokenTranscript?.trim() || "(Đã ghi nhận bản thu âm trên Mobile Web)",
+      wordScores,
+      vietnameseTips:
+        accuracyScore >= 85
+          ? ["Bạn phát âm rõ và bám sát câu mẫu rất tốt!"]
+          : ["Hãy nhấn nút Nghe chậm 0.75x rồi đọc theo từng cụm từ và bật rõ âm gió cuối câu."],
+      encouragementVi:
+        accuracyScore >= 80
+          ? "Tuyệt vời! Phát âm rõ ràng và tự tin!"
+          : "Cố lên nhé! Luyện thêm 1–2 lượt Shadowing sẽ chuẩn hơn nhiều.",
+      providerUsed: "mobile-offline-phonetics",
+    };
+  },
+
+  lookupReadingWord: async (input: {
+    word: string;
+    contextSentence: string;
+    schoolLevel: SchoolLevel;
+    glossaryHint?: ReadingWordLookup;
+  }): Promise<ReadingWordLookup> => {
+    if (input.glossaryHint) return input.glossaryHint;
+    return {
+      word: input.word,
+      phonetic: `/${input.word.toLowerCase()}/`,
+      partOfSpeech: "vocabulary",
+      meaningVi: `Từ vựng trong ngữ cảnh (${input.word})`,
+      explanationVi: `Từ "${input.word}" xuất hiện trong câu: "${input.contextSentence}". Hãy bấm lưu vào Sổ tay SRS để ôn tập nhé.`,
+      exampleEn: input.contextSentence,
+      exampleVi: "Ví dụ trích từ bài đọc.",
+    };
+  },
+
+  explainReadingAnswer: async (input: {
+    fallbackExplanation: string;
+  }): Promise<string> => input.fallbackExplanation,
+
+  gradeWriting: async (input: {
+    profileId: string;
+    lessonId: string;
+    schoolLevel: SchoolLevel;
+    promptTitle: string;
+    submittedText: string;
+  }): Promise<WritingFeedback> => {
+    const text = input.submittedText.trim();
+    const words = text.split(/\s+/).filter(Boolean).length;
+    const base = Math.min(95, Math.max(55, 50 + Math.round(words * 0.6)));
+    const fb: WritingFeedback = {
+      overallScore: base,
+      criteria: {
+        taskResponse: base,
+        coherence: Math.max(55, base - 2),
+        vocabulary: Math.max(55, base - 4),
+        grammar: Math.max(55, base - 1),
+      },
+      summaryVi: `Bài viết dài ${words} từ, bám sát chủ đề "${input.promptTitle}". Hãy kiểm tra kỹ dấu câu cuối câu và dùng thêm từ nối để tăng tính mạch lạc.`,
+      corrections: text.endsWith(".") || text.endsWith("!") || text.endsWith("?")
+        ? []
+        : [
+            {
+              original: text.slice(-24),
+              corrected: `${text.slice(-24)}.`,
+              errorType: "punctuation",
+              explanationVi: "Nên đặt dấu chấm (.) kết thúc câu hoàn chỉnh.",
+            },
+          ],
+      paraphrasedVersion: text,
+      vocabularyUpgrades: ["furthermore", "meaningful", "consequently"],
+      providerUsed: "mobile-offline-rubric",
+    };
+
+    const subs = readJson<WritingSubmissionRecord[]>(KEYS.writing, []);
+    subs.unshift({
+      id: makeId("wrt"),
+      profileId: input.profileId,
+      lessonId: input.lessonId,
+      promptTitle: input.promptTitle,
+      submittedText: text,
+      feedback: fb,
+      createdAt: new Date().toISOString(),
+    });
+    writeJson(KEYS.writing, subs);
+    await webStorageAdapter.recordActivity({
+      profileId: input.profileId,
+      skill: "writing",
+      lessonId: input.lessonId,
+      title: input.promptTitle,
+      score: fb.overallScore,
+      xpEarned: Math.max(15, Math.round(fb.overallScore / 4)),
+      durationSeconds: 180,
+    });
+    return fb;
+  },
+
+  listWritingSubmissions: async (profileId: string): Promise<WritingSubmissionRecord[]> =>
+    readJson<WritingSubmissionRecord[]>(KEYS.writing, [])
+      .filter((s) => s.profileId === profileId)
+      .slice(0, 10),
+
+  listChatMessages: async (
+    profileId: string,
+    scenarioId: string
+  ): Promise<ChatMessageRecord[]> =>
+    readJson<ChatMessageRecord[]>(KEYS.chat, []).filter(
+      (m) => m.profileId === profileId && m.scenarioId === scenarioId
+    ),
+
+  sendRoleplayTurn: async (input: {
+    profileId: string;
+    scenarioId: string;
+    scenarioTitle: string;
+    schoolLevel: SchoolLevel;
+    persona?: string;
+    goals?: string[];
+    completedGoals?: number[];
+    userMessage: string;
+    audioBase64?: string;
+  }): Promise<RoleplayTurnResponse> => {
+    const userText = input.userMessage.trim() || "(Tin nhắn thoại)";
+    if (!isSafeText(userText)) {
+      return {
+        userTranscript: userText,
+        replyEn: "Let's keep our English practice friendly and focused on school topics! What else would you like to talk about?",
+        replyVi: "Chúng mình hãy giữ cuộc trò chuyện vui vẻ, tích cực và phù hợp lứa tuổi nhé!",
+        hints: [{ en: "Let's talk about our favorite hobbies!", vi: "Hãy nói về sở thích nhé!" }],
+        feedbackVi: "Nội dung đã được bộ lọc an toàn học đường điều hướng nhẹ nhàng.",
+        correctedEn: null,
+        nativeUpgradeEn: null,
+        pronunciationNoteVi: null,
+        newlyCompletedGoals: [],
+        safetyFlagged: true,
+        providerUsed: "safety-guard",
+      };
+    }
+
+    const cur = { ...defaultStoredSettings(), ...readJson<Partial<StoredAiSettings>>(KEYS.settings, {}) };
+    const msgs = readJson<ChatMessageRecord[]>(KEYS.chat, []);
+    const hist = msgs.filter((m) => m.profileId === input.profileId && m.scenarioId === input.scenarioId);
+    const doneSet = new Set(input.completedGoals ?? []);
+    const goalsCount = input.goals?.length ?? 3;
+    let nextGoal: number[] = [];
+    for (let i = 0; i < goalsCount; i++) {
+      if (!doneSet.has(i)) {
+        nextGoal = [i];
+        doneSet.add(i);
+        break;
+      }
+    }
+
+    let replyEn = "That sounds awesome! Can you share one more detail or ask a follow-up question?";
+    let replyVi = "Nghe thật tuyệt! Bạn có thể chia sẻ thêm một chi tiết hoặc đặt thêm câu hỏi không?";
+    let correctedEn: string | null = null;
+    let nativeUpgradeEn: string | null = null;
+    let feedbackVi = "Bạn phản xạ rất tự nhiên! Hãy giữ mạch hội thoại nhé.";
+    let hints: RoleplayHint[] = [
+      { en: "Yes, I'd love to tell you more!", vi: "Vâng, mình rất muốn kể thêm!" },
+      { en: "Thank you for asking!", vi: "Cảm ơn bạn đã hỏi thăm!" },
+    ];
+    let providerUsed = "mobile-offline-roleplay";
+
+    if (cur.provider !== "offline") {
+      const llm = await callDirectLlmJson(
+        cur,
+        `You are a friendly K-12 English tutor playing "${input.persona || "Tutor"}" in "${input.scenarioTitle}" for Vietnamese ${input.schoolLevel} learners.`,
+        `Student said: "${userText}". Respond in JSON with exact keys: userTranscript, replyEn, replyVi, correctedEn, nativeUpgradeEn, pronunciationNoteVi, feedbackVi, hints ([{en, vi}]).`
+      );
+      if (llm) {
+        const v = llm.val;
+        replyEn = String(v.replyEn || replyEn);
+        replyVi = String(v.replyVi || replyVi);
+        correctedEn = v.correctedEn ? String(v.correctedEn) : null;
+        nativeUpgradeEn = v.nativeUpgradeEn ? String(v.nativeUpgradeEn) : null;
+        feedbackVi = v.feedbackVi ? String(v.feedbackVi) : feedbackVi;
+        if (Array.isArray(v.hints) && v.hints.length > 0) {
+          hints = v.hints as RoleplayHint[];
+        }
+        providerUsed = llm.used;
+      }
+    } else if (hist.length >= 4) {
+      replyEn = "Wonderful conversation today! You completed the scenario goals clearly. Thank you!";
+      replyVi = "Cuộc hội thoại hôm nay thật tuyệt! Bạn đã hoàn thành các nhiệm vụ giao tiếp rõ ràng. Cảm ơn nhé!";
+    }
+
+    const now = new Date().toISOString();
+    msgs.push(
+      {
+        id: makeId("msg"),
+        profileId: input.profileId,
+        scenarioId: input.scenarioId,
+        role: "user",
+        contentEn: userText,
+        contentVi: null,
+        hints: [],
+        feedbackVi: null,
+        correctedEn: null,
+        nativeUpgradeEn: null,
+        pronunciationNoteVi: null,
+        completedGoals: Array.from(doneSet),
+        createdAt: now,
+      },
+      {
+        id: makeId("msg"),
+        profileId: input.profileId,
+        scenarioId: input.scenarioId,
+        role: "assistant",
+        contentEn: replyEn,
+        contentVi: replyVi,
+        hints,
+        feedbackVi,
+        correctedEn,
+        nativeUpgradeEn,
+        pronunciationNoteVi: null,
+        completedGoals: Array.from(doneSet),
+        createdAt: new Date(Date.now() + 10).toISOString(),
+      }
+    );
+    writeJson(KEYS.chat, msgs);
+    await webStorageAdapter.recordActivity({
+      profileId: input.profileId,
+      skill: "roleplay",
+      lessonId: input.scenarioId,
+      title: input.scenarioTitle,
+      score: 85,
+      xpEarned: 15,
+      durationSeconds: 45,
+    });
+
+    return {
+      userTranscript: userText,
+      replyEn,
+      replyVi,
+      hints,
+      feedbackVi,
+      correctedEn,
+      nativeUpgradeEn,
+      pronunciationNoteVi: null,
+      newlyCompletedGoals: nextGoal,
+      safetyFlagged: false,
+      providerUsed,
+    };
+  },
+
+  clearChatHistory: async (profileId: string, scenarioId: string): Promise<void> => {
+    const msgs = readJson<ChatMessageRecord[]>(KEYS.chat, []);
+    writeJson(
+      KEYS.chat,
+      msgs.filter((m) => !(m.profileId === profileId && m.scenarioId === scenarioId))
+    );
+  },
+
+  createCustomRoleplayScenario: async (
+    input: CreateCustomRoleplayInput
+  ): Promise<LessonRecord> => {
+    if (!isSafeText(`${input.titleVi} ${input.persona} ${input.settingDesc}`)) {
+      throw new Error("Tình huống chưa phù hợp với môi trường học đường K-12.");
+    }
+    const lesson: LessonRecord = {
+      id: makeId("custom-rp"),
+      schoolLevel: input.schoolLevel,
+      skill: "roleplay",
+      title: input.titleVi,
+      titleVi: input.titleVi,
+      cefr: input.schoolLevel === "cap1" ? "A1" : input.schoolLevel === "cap2" ? "A2 / B1" : "B2",
+      topic: "Custom Scenario",
+      durationMinutes: 8,
+      isCustom: true,
+      content: {
+        persona: input.persona,
+        voiceRole: input.schoolLevel === "cap1" ? "kid_friendly" : input.schoolLevel === "cap3" ? "academic" : "teacher",
+        openingEn: `Hello! I'm ${input.persona}. Welcome to ${input.settingDesc}. Ready to start our English conversation?`,
+        openingVi: `Xin chào! Tôi là ${input.persona}. Chào mừng bạn tới ${input.settingDesc}. Mình bắt đầu hội thoại tiếng Anh nhé!`,
+        goals: [
+          "Chào hỏi và nêu rõ mục đích giao tiếp",
+          "Trao đổi thông tin chi tiết theo bối cảnh",
+          "Kết thúc cuộc trò chuyện lịch sự",
+        ],
+        starterHints: [
+          { en: "Hello! Nice to meet you today.", vi: "Xin chào! Rất vui được gặp bạn hôm nay." },
+        ],
+      },
+    };
+    const custom = readJson<LessonRecord[]>(KEYS.customLessons, []);
+    custom.unshift(lesson);
+    writeJson(KEYS.customLessons, custom);
+    return lesson;
+  },
+
+  evaluateRoleplaySession: async (input: {
+    profileId: string;
+    scenarioId: string;
+    scenarioTitle: string;
+    schoolLevel: SchoolLevel;
+    goalsCount: number;
+    completedGoalsCount: number;
+  }): Promise<RoleplaySessionSummary> => {
+    const pct =
+      input.goalsCount > 0
+        ? Math.min(100, Math.round((input.completedGoalsCount / input.goalsCount) * 100))
+        : 100;
+    const overall = Math.max(70, Math.round(70 + pct * 0.25));
+    return {
+      overallScore: overall,
+      fluencyScore: overall,
+      grammarScore: Math.max(72, overall - 2),
+      goalCompletionPercent: pct,
+      xpAwarded: 25,
+      summaryVi: `Bạn đã hoàn thành ${input.completedGoalsCount}/${input.goalsCount} mục tiêu trong tình huống "${input.scenarioTitle}" trên thiết bị di động/trình duyệt!`,
+      strengthsVi: ["Chủ động mở lời và phản xạ giao tiếp tích cực."],
+      nextFocusVi: "Lưu thêm mẫu câu tự nhiên vào Sổ tay SRS để ghi nhớ dài hạn.",
+      usefulPhrases: [
+        {
+          phrase: "Could you clarify...?",
+          phonetic: "/kʊd juː ˈklærɪfaɪ/",
+          meaningVi: "Bạn có thể làm rõ ... được không?",
+          exampleEn: "Could you clarify your suggestion?",
+          exampleVi: "Bạn có thể làm rõ đề xuất của mình không?",
+        },
+      ],
+      providerUsed: "mobile-offline-coach",
+    };
+  },
+
+  listVocabCards: async (profileId: string, dueOnly: boolean): Promise<VocabCard[]> => {
+    const cards = readJson<VocabCard[]>(KEYS.vocab, []).filter(
+      (c) => c.profileId === profileId
+    );
+    if (!dueOnly) return cards;
+    const nowIso = new Date().toISOString();
+    return cards.filter((c) => c.dueAt <= nowIso);
+  },
+
+  addVocabCard: async (input: AddVocabInput): Promise<VocabCard> => {
+    const cards = readJson<VocabCard[]>(KEYS.vocab, []);
+    const existing = cards.find(
+      (c) =>
+        c.profileId === input.profileId &&
+        c.word.toLowerCase() === input.word.trim().toLowerCase()
+    );
+    if (existing) return existing;
+
+    const card: VocabCard = {
+      id: makeId("voc"),
+      profileId: input.profileId,
+      word: input.word.trim(),
+      phonetic: input.phonetic,
+      meaningVi: input.meaningVi,
+      partOfSpeech: input.partOfSpeech,
+      exampleEn: input.exampleEn,
+      exampleVi: input.exampleVi,
+      schoolLevel: input.schoolLevel,
+      easeFactor: 2.5,
+      intervalDays: 0,
+      repetitions: 0,
+      dueAt: new Date().toISOString(),
+      lastReviewedAt: null,
+    };
+    cards.push(card);
+    writeJson(KEYS.vocab, cards);
+    return card;
+  },
+
+  reviewVocabCard: async (cardId: string, ratingScore: number): Promise<VocabCard> => {
+    const cards = readJson<VocabCard[]>(KEYS.vocab, []);
+    const idx = cards.findIndex((c) => c.id === cardId);
+    if (idx < 0) throw new Error("Không tìm thấy thẻ từ vựng.");
+    const card = cards[idx];
+    const q = Math.max(0, Math.min(5, ratingScore));
+
+    let reps = card.repetitions;
+    let interval = card.intervalDays;
+    if (q < 3) {
+      reps = 0;
+      interval = 1;
+    } else {
+      reps += 1;
+      if (reps === 1) interval = 1;
+      else if (reps === 2) interval = 6;
+      else interval = Math.max(1, Math.round(interval * card.easeFactor));
+    }
+    const nextEf = Math.max(
+      1.3,
+      card.easeFactor + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))
+    );
+    const now = Date.now();
+    cards[idx] = {
+      ...card,
+      easeFactor: nextEf,
+      intervalDays: interval,
+      repetitions: reps,
+      lastReviewedAt: new Date(now).toISOString(),
+      dueAt: new Date(now + interval * 86400000).toISOString(),
+    };
+    writeJson(KEYS.vocab, cards);
+    return cards[idx];
+  },
+
+  deleteVocabCard: async (cardId: string): Promise<void> => {
+    const cards = readJson<VocabCard[]>(KEYS.vocab, []);
+    writeJson(
+      KEYS.vocab,
+      cards.filter((c) => c.id !== cardId)
+    );
+  },
+
+  exportProfileBundle: async (profileId: string): Promise<ProfileExportBundle> => {
+    const profiles = ensureBootstrappedProfiles();
+    const profile = profiles.find((p) => p.id === profileId) ?? profiles[0];
+    const vocabCards = readJson<VocabCard[]>(KEYS.vocab, []).filter(
+      (c) => c.profileId === profile.id
+    );
+    const activityLogs = readJson<ActivityLog[]>(KEYS.logs, []).filter(
+      (l) => l.profileId === profile.id
+    );
+    const writingSubmissions = readJson<WritingSubmissionRecord[]>(KEYS.writing, []).filter(
+      (w) => w.profileId === profile.id
+    );
+    return {
+      version: "1.2.0",
+      exportedAt: new Date().toISOString(),
+      profile,
+      vocabCards,
+      activityLogs,
+      writingSubmissions,
+    };
+  },
+
+  importProfileBundle: async (bundleJson: string): Promise<StudentProfile> => {
+    const bundle = JSON.parse(bundleJson) as ProfileExportBundle;
+    if (!bundle?.profile?.name?.trim()) {
+      throw new Error("File JSON đồng bộ không hợp lệ hoặc thiếu tên hồ sơ.");
+    }
+    const profiles = ensureBootstrappedProfiles();
+    const targetId = bundle.profile.id?.trim() || makeId("prof");
+    const idx = profiles.findIndex((p) => p.id === targetId);
+    const mergedProfile: StudentProfile =
+      idx >= 0
+        ? {
+            ...profiles[idx],
+            ...bundle.profile,
+            id: targetId,
+            xp: Math.max(profiles[idx].xp, bundle.profile.xp),
+            streakDays: Math.max(profiles[idx].streakDays, bundle.profile.streakDays),
+          }
+        : { ...bundle.profile, id: targetId };
+
+    if (idx >= 0) profiles[idx] = mergedProfile;
+    else profiles.push(mergedProfile);
+    writeJson(KEYS.profiles, profiles);
+
+    const cards = readJson<VocabCard[]>(KEYS.vocab, []);
+    for (const c of bundle.vocabCards ?? []) {
+      const existingIdx = cards.findIndex(
+        (x) => x.profileId === targetId && x.word.toLowerCase() === c.word.toLowerCase()
+      );
+      if (existingIdx >= 0) {
+        if (c.repetitions > cards[existingIdx].repetitions) {
+          cards[existingIdx] = { ...c, id: cards[existingIdx].id, profileId: targetId };
+        }
+      } else {
+        cards.push({ ...c, profileId: targetId });
+      }
+    }
+    writeJson(KEYS.vocab, cards);
+
+    const logs = readJson<ActivityLog[]>(KEYS.logs, []);
+    const logIds = new Set(logs.map((l) => l.id));
+    for (const l of bundle.activityLogs ?? []) {
+      if (!logIds.has(l.id)) {
+        logs.push({ ...l, profileId: targetId });
+        logIds.add(l.id);
+      }
+    }
+    writeJson(KEYS.logs, logs);
+
+    const subs = readJson<WritingSubmissionRecord[]>(KEYS.writing, []);
+    const subIds = new Set(subs.map((s) => s.id));
+    for (const s of bundle.writingSubmissions ?? []) {
+      if (!subIds.has(s.id)) {
+        subs.push({ ...s, profileId: targetId });
+        subIds.add(s.id);
+      }
+    }
+    writeJson(KEYS.writing, subs);
+
+    return mergedProfile;
+  },
+};
+

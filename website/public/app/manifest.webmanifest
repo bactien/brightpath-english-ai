@@ -1,0 +1,26 @@
+{
+  "name": "BrightPath English AI",
+  "short_name": "BrightPath AI",
+  "description": "Gia sư Tiếng Anh AI cho học sinh Việt Nam Cấp 1, Cấp 2, Cấp 3 — Nghe, Nói, Đọc, Viết, Giao tiếp & SRS.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "./icons/icon-128.png",
+      "sizes": "128x128",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-256.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
+

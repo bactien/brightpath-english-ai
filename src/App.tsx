@@ -11,6 +11,7 @@ import { SpeakingStudio } from "./components/SpeakingStudio";
 import { VocabSrsView } from "./components/VocabSrsView";
 import { WritingCoach } from "./components/WritingCoach";
 import { api } from "./services/api";
+import { unlockMobileAudio } from "./services/audio";
 import { LEVEL_THEMES } from "./theme";
 import type {
   AiSettingsPublic,
@@ -117,7 +118,10 @@ export function App() {
   const theme = LEVEL_THEMES[activeProfile.schoolLevel] ?? LEVEL_THEMES.cap1;
 
   return (
-    <div className={`flex h-screen overflow-hidden ${theme.pageBg} ${theme.fontScale}`}>
+    <div
+      onTouchStart={() => unlockMobileAudio()}
+      className={`flex h-[100dvh] flex-col md:flex-row overflow-hidden ${theme.pageBg} ${theme.fontScale}`}
+    >
       <Sidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -127,7 +131,7 @@ export function App() {
         onOpenNewProfile={() => setModalOpen(true)}
       />
 
-      <main className="flex-1 overflow-y-auto p-6">
+      <main className="flex-1 overflow-y-auto p-3 pb-24 md:p-6 md:pb-6">
         <div className="mx-auto max-w-6xl">
           {activeTab === "dashboard" && (
             <DashboardView

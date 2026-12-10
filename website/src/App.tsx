@@ -16,6 +16,7 @@ import {
   Mic,
   PenTool,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Volume2,
 } from "lucide-react";
@@ -67,6 +68,8 @@ const LEVEL_DATA: Record<
       "Đưa thú cưng đi khám bác sĩ",
       "Gọi bữa trưa ở căng-tin",
       "Chọn áo mới đón Tết cùng Gấu Bông",
+      "Làm quen bạn mới chuyển trường",
+      "Chia sẻ & đổi đồ chơi vui vẻ",
     ],
     sampleStudent: "I very like chocolate ice cream!",
     sampleAi:
@@ -94,6 +97,8 @@ const LEVEL_DATA: Record<
       "Đặt bàn & gọi món ở nhà hàng",
       "Giao lưu bạn bè trại hè quốc tế",
       "Gian hàng Văn hóa & Ẩm thực Việt",
+      "Phỏng vấn vào CLB Báo chí trường",
+      "Khám sức khỏe & tư vấn y tế trường",
     ],
     sampleStudent: "I want go to the science club because it fun.",
     sampleAi:
@@ -121,6 +126,8 @@ const LEVEL_DATA: Record<
       "Thuyết trình dự án Khởi nghiệp xanh",
       "Xử lý thất lạc hành lý tại sân bay",
       "Diễn đàn Công dân Toàn cầu & Di sản",
+      "Phỏng vấn thực tập hè bằng tiếng Anh",
+      "Điều phối & giải quyết bất đồng nhóm",
     ],
     sampleStudent: "In my opinion, AI is very good for students study faster.",
     sampleAi:
@@ -142,31 +149,31 @@ const SKILLS = [
     icon: Headphones,
     title: "Nghe hiểu (Listening Lab)",
     color: "bg-sky-500",
-    desc: "12 bài nghe chuẩn K-12, chọn Anh-Mỹ / Anh-Anh, chỉnh tốc độ 0.75x–1.25x, trắc nghiệm, điền từ, Dictation & nghe dịch tiếng Việt.",
+    desc: "21 bài nghe chuẩn GDPT 2018 (7 bài/cấp), chọn Anh-Mỹ/Anh-Anh, chỉnh tốc độ 0.75x–1.25x, điền từ, Dictation & đánh dấu bài đã hoàn thành.",
   },
   {
     icon: Mic,
     title: "Nói & Phát âm (Speaking Studio)",
     color: "bg-rose-500",
-    desc: "12 bài Phonics & Trọng âm/Nối âm, thu âm WAV 16kHz kèm sóng âm, nghe Shadowing và chỉ lỗi thiếu âm cuối của học sinh Việt Nam.",
+    desc: "18 bài Phonics, cụm phụ âm, trọng âm & phản biện; thu âm WAV 16kHz kèm sóng âm, nghe Shadowing và chỉ lỗi âm cuối của học sinh Việt Nam.",
   },
   {
     icon: BookOpen,
     title: "Đọc hiểu tương tác (Reading)",
     color: "bg-emerald-500",
-    desc: "12 bài đọc song ngữ kèm từ điển tại chỗ: bấm vào bất kỳ từ nào để nghe phát âm, xem giải thích tiếng Việt và lưu ngay vào SRS.",
+    desc: "21 bài đọc song ngữ kèm từ điển tại chỗ: bấm vào bất kỳ từ nào để nghe phát âm, tra nghĩa tiếng Việt, lưu SRS hoặc nhờ AI tạo bài đọc mới.",
   },
   {
     icon: PenTool,
     title: "Viết luận (Writing Coach)",
     color: "bg-amber-500",
-    desc: "12 chủ đề phân cấp từ viết câu ngắn đến luận B2, chấm 4 tiêu chí rubric, gạch sửa lỗi ngữ pháp và gợi ý paraphrase tự nhiên.",
+    desc: "18 đề phân cấp từ viết câu ngắn đến mô tả biểu đồ & luận B2, chấm 4 tiêu chí rubric, gạch sửa lỗi ngữ pháp và gợi ý paraphrase.",
   },
   {
     icon: MessageCircle,
-    title: "Giao tiếp Giọng nói & SRS",
+    title: "Giao tiếp AI & SRS 3 chế độ",
     color: "bg-violet-600",
-    desc: "15 kịch bản chuẩn + tự tạo tình huống, Push-to-Talk (Space), Rảnh tay VAD, sửa câu inline, Phiếu tổng kết và Sổ tay SRS SM-2.",
+    desc: "21 kịch bản chuẩn + tự tạo tình huống, Push-to-Talk, Rảnh tay VAD, Sổ tay SRS 3 chế độ (Lật thẻ, Trắc nghiệm, Chính tả) & đồng bộ JSON.",
   },
 ];
 
@@ -208,7 +215,7 @@ const AI_PROVIDERS = [
 const FAQS = [
   {
     q: "Phần mềm có hoạt động khi không có Internet hoặc chưa có API Key không?",
-    a: "Có. BrightPath English AI v1.1.0 tích hợp sẵn 63 bài học chuẩn K-12 cho cả Cấp 1–2–3 (4 Nghe, 4 Nói, 4 Đọc, 4 Viết và 5 kịch bản Giao tiếp mỗi cấp), 12 câu Placement Test, sổ tay SRS 12 từ vựng/cấp và động cơ hội thoại đa lượt offline. Hỗ trợ chạy thêm VieNeu-TTS Local 48kHz miễn phí hoặc kết nối Gemini/OpenAI/Ollama.",
+    a: "Có. BrightPath English AI v1.2.0 tích hợp sẵn 99 bài học chuẩn K-12 cho cả Cấp 1–2–3 (7 Nghe, 6 Nói, 7 Đọc, 6 Viết và 7 kịch bản Giao tiếp mỗi cấp), 15 câu Placement Test, sổ tay SRS 18 từ vựng/cấp với 3 chế độ ôn tập và động cơ hội thoại đa lượt offline — hoạt động trên cả Windows Desktop và phiên bản Mobile Web / PWA (/app/).",
   },
   {
     q: "Dữ liệu học tập và API Key của gia đình có an toàn không?",
@@ -264,6 +271,13 @@ export function App() {
           </nav>
 
           <div className="flex items-center gap-2.5">
+            <a
+              href={RELEASE_CONFIG.mobilePwaPath}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
+            >
+              <Smartphone className="h-3.5 w-3.5" />
+              Mở trên Điện thoại
+            </a>
             <a
               href={getRepoUrl()}
               target="_blank"
@@ -323,6 +337,13 @@ export function App() {
               >
                 <Archive className="h-4 w-4" />
                 Tải Bản Portable (.zip)
+              </a>
+              <a
+                href={RELEASE_CONFIG.mobilePwaPath}
+                className="inline-flex items-center gap-2 rounded-2xl border border-emerald-300/40 bg-emerald-500/20 px-5 py-3.5 text-sm font-bold text-emerald-100 backdrop-blur-xs transition hover:bg-emerald-500/30"
+              >
+                <Smartphone className="h-4 w-4" />
+                Học ngay trên Điện thoại (Mobile PWA)
               </a>
             </div>
 
@@ -475,7 +496,7 @@ export function App() {
 
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                5 Kịch bản Giao tiếp Roleplay tích hợp sẵn
+                7 Kịch bản Giao tiếp Roleplay tích hợp sẵn
               </h4>
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {currentLevel.scenarios.map((sc) => (
@@ -604,7 +625,7 @@ export function App() {
                   Chọn hồ sơ hoặc Làm Placement Test
                 </h3>
                 <p className="text-sm text-slate-600">
-                  Dùng thử ngay 3 hồ sơ mẫu (Cấp 1, 2, 3) hoặc tạo hồ sơ riêng cho bé và làm 12 câu kiểm tra xếp lớp nhanh.
+                  Dùng thử ngay 3 hồ sơ mẫu (Cấp 1, 2, 3) hoặc tạo hồ sơ riêng cho bé và làm 15 câu kiểm tra xếp lớp nhanh. Có thể xuất/nhập tiến độ JSON giữa Windows và Điện thoại.
                 </p>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 space-y-2">

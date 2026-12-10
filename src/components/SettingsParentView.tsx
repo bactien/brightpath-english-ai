@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   CheckCircle2,
   Cpu,
+  Download,
   Lock,
   Play,
   Save,
@@ -9,6 +10,7 @@ import {
   Shield,
   Trash2,
   Unlock,
+  Upload,
   Volume2,
   Wifi,
 } from "lucide-react";
@@ -734,6 +736,73 @@ export function SettingsParentView({
             <Play className="h-3.5 w-3.5 text-emerald-600" />
             Nghe thử giọng Việt
           </button>
+        </div>
+      </div>
+
+      {/* Sync / Export-Import Profile JSON */}
+      <div className={`border border-slate-200 bg-white p-5 shadow-sm space-y-3 ${theme.cardRadius}`}>
+        <h3 className="text-base font-bold text-slate-900">
+          Sao lưu & Đồng bộ Tiến độ (Desktop ↔ Mobile JSON)
+        </h3>
+        <p className="text-xs text-slate-600">
+          Xuất toàn bộ XP, thẻ từ vựng SRS, lịch sử bài làm và bài viết của{" "}
+          <strong>{profile.name}</strong> ra tệp JSON để chuyển mượt giữa máy tính Windows và điện thoại Mobile PWA.
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                const bundle = await api.exportProfileBundle(profile.id);
+                const blob = new Blob([JSON.stringify(bundle, null, 2)], {
+                  type: "application/json",
+                });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                const safeName = profile.name.replace(/[^\w\u00C0-\u024F-]+/g, "_");
+                a.href = url;
+                a.download = `BrightPath-${safeName}-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                setStatusMsg({
+                  ok: true,
+                  text: `Đã xuất ${bundle.vocabCards.length} thẻ SRS & ${bundle.activityLogs.length} hoạt động!`,
+                });
+              } catch (e) {
+                setStatusMsg({ ok: false, text: String(e) });
+              }
+            }}
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-sky-600 px-4 py-2 text-xs font-bold text-white hover:bg-sky-700 cursor-pointer"
+          >
+            <Download className="h-4 w-4" />
+            Xuất file tiến độ (.json)
+          </button>
+
+          <label className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">
+            <Upload className="h-4 w-4 text-emerald-600" />
+            <span>Nhập file tiến độ (.json)</span>
+            <input
+              type="file"
+              accept=".json,application/json"
+              className="hidden"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                try {
+                  const jsonText = await file.text();
+                  const imported = await api.importProfileBundle(jsonText);
+                  onProfilesChanged();
+                  setStatusMsg({
+                    ok: true,
+                    text: `Đã đồng bộ hồ sơ "${imported.name}" (${imported.xp} XP)!`,
+                  });
+                } catch (err) {
+                  setStatusMsg({ ok: false, text: String(err) });
+                }
+              }}
+            />
+          </label>
         </div>
       </div>
 

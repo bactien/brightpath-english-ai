@@ -1,12 +1,16 @@
 import { invoke } from "@tauri-apps/api/core";
+import { isTauriRuntime } from "./platform";
+import { webStorageAdapter } from "./webStorageAdapter";
 import type {
   AddVocabInput,
   AiSettingsPublic,
   ChatMessageRecord,
   CreateCustomRoleplayInput,
   CreateProfileInput,
+  LessonProgressItem,
   LessonRecord,
   PlacementQuestion,
+  ProfileExportBundle,
   ProgressOverview,
   PronunciationFeedback,
   ReadingWordLookup,
@@ -25,27 +29,38 @@ import type {
 } from "../types";
 
 export const api = {
-  listProfiles: () => invoke<StudentProfile[]>("list_profiles"),
+  listProfiles: () =>
+    isTauriRuntime()
+      ? invoke<StudentProfile[]>("list_profiles")
+      : webStorageAdapter.listProfiles(),
 
   createProfile: (input: CreateProfileInput) =>
-    invoke<StudentProfile>("create_profile", { input }),
+    isTauriRuntime()
+      ? invoke<StudentProfile>("create_profile", { input })
+      : webStorageAdapter.createProfile(input),
 
   deleteProfile: (profileId: string) =>
-    invoke<void>("delete_profile", { profileId }),
+    isTauriRuntime()
+      ? invoke<void>("delete_profile", { profileId })
+      : webStorageAdapter.deleteProfile(profileId),
 
   updateProfileLevel: (
     profileId: string,
     schoolLevel: SchoolLevel,
     cefrLevel: string
   ) =>
-    invoke<StudentProfile>("update_profile_level", {
-      profileId,
-      schoolLevel,
-      cefrLevel,
-    }),
+    isTauriRuntime()
+      ? invoke<StudentProfile>("update_profile_level", {
+          profileId,
+          schoolLevel,
+          cefrLevel,
+        })
+      : webStorageAdapter.updateProfileLevel(profileId, schoolLevel, cefrLevel),
 
   getProgressOverview: (profileId: string) =>
-    invoke<ProgressOverview>("get_progress_overview", { profileId }),
+    isTauriRuntime()
+      ? invoke<ProgressOverview>("get_progress_overview", { profileId })
+      : webStorageAdapter.getProgressOverview(profileId),
 
   recordActivity: (input: {
     profileId: string;
@@ -55,42 +70,74 @@ export const api = {
     score: number;
     xpEarned: number;
     durationSeconds: number;
-  }) => invoke<StudentProfile>("record_activity", { input }),
+  }) =>
+    isTauriRuntime()
+      ? invoke<StudentProfile>("record_activity", { input })
+      : webStorageAdapter.recordActivity(input),
 
-  getAiSettings: () => invoke<AiSettingsPublic>("get_ai_settings"),
+  listLessonProgress: (profileId: string) =>
+    isTauriRuntime()
+      ? invoke<LessonProgressItem[]>("list_lesson_progress", { profileId })
+      : webStorageAdapter.listLessonProgress(profileId),
+
+  getAiSettings: () =>
+    isTauriRuntime()
+      ? invoke<AiSettingsPublic>("get_ai_settings")
+      : webStorageAdapter.getAiSettings(),
 
   saveAiSettings: (input: UpdateAiSettingsInput) =>
-    invoke<AiSettingsPublic>("save_ai_settings", { input }),
+    isTauriRuntime()
+      ? invoke<AiSettingsPublic>("save_ai_settings", { input })
+      : webStorageAdapter.saveAiSettings(input),
 
   verifyParentPin: (pin: string) =>
-    invoke<boolean>("verify_parent_pin", { pin }),
+    isTauriRuntime()
+      ? invoke<boolean>("verify_parent_pin", { pin })
+      : webStorageAdapter.verifyParentPin(pin),
 
-  testAiConnection: () => invoke<string>("test_ai_connection"),
+  testAiConnection: () =>
+    isTauriRuntime()
+      ? invoke<string>("test_ai_connection")
+      : webStorageAdapter.testAiConnection(),
 
-  testTtsConnection: () => invoke<string>("test_tts_connection"),
+  testTtsConnection: () =>
+    isTauriRuntime()
+      ? invoke<string>("test_tts_connection")
+      : webStorageAdapter.testTtsConnection(),
 
-  listVieneuVoices: () => invoke<VieneuVoiceInfo[]>("list_vieneu_voices"),
+  listVieneuVoices: () =>
+    isTauriRuntime()
+      ? invoke<VieneuVoiceInfo[]>("list_vieneu_voices")
+      : webStorageAdapter.listVieneuVoices(),
 
   startVieneuServer: (repoPath?: string, baseUrl?: string) =>
-    invoke<string>("start_vieneu_server", {
-      repoPath: repoPath ?? null,
-      baseUrl: baseUrl ?? null,
-    }),
+    isTauriRuntime()
+      ? invoke<string>("start_vieneu_server", {
+          repoPath: repoPath ?? null,
+          baseUrl: baseUrl ?? null,
+        })
+      : webStorageAdapter.startVieneuServer(),
 
   listLessons: (schoolLevel?: SchoolLevel, skill?: SkillKind) =>
-    invoke<LessonRecord[]>("list_lessons", {
-      schoolLevel: schoolLevel ?? null,
-      skill: skill ?? null,
-    }),
+    isTauriRuntime()
+      ? invoke<LessonRecord[]>("list_lessons", {
+          schoolLevel: schoolLevel ?? null,
+          skill: skill ?? null,
+        })
+      : webStorageAdapter.listLessons(schoolLevel, skill),
 
   listPlacementQuestions: () =>
-    invoke<PlacementQuestion[]>("list_placement_questions"),
+    isTauriRuntime()
+      ? invoke<PlacementQuestion[]>("list_placement_questions")
+      : webStorageAdapter.listPlacementQuestions(),
 
   generateCustomReadingLesson: (schoolLevel: SchoolLevel, topic: string) =>
-    invoke<LessonRecord>("generate_custom_reading_lesson", {
-      schoolLevel,
-      topic,
-    }),
+    isTauriRuntime()
+      ? invoke<LessonRecord>("generate_custom_reading_lesson", {
+          schoolLevel,
+          topic,
+        })
+      : webStorageAdapter.generateCustomReadingLesson(schoolLevel, topic),
 
   generateTtsAudio: (
     text: string,
@@ -99,13 +146,15 @@ export const api = {
     voiceRole?: VoiceRole,
     lang?: "en" | "vi"
   ) =>
-    invoke<TtsAudioResponse>("generate_tts_audio", {
-      text,
-      accent: accent ?? null,
-      speed: speed ?? null,
-      voiceRole: voiceRole ?? null,
-      lang: lang ?? null,
-    }),
+    isTauriRuntime()
+      ? invoke<TtsAudioResponse>("generate_tts_audio", {
+          text,
+          accent: accent ?? null,
+          speed: speed ?? null,
+          voiceRole: voiceRole ?? null,
+          lang: lang ?? null,
+        })
+      : webStorageAdapter.generateTtsAudio(text, accent, speed, voiceRole, lang),
 
   evaluatePronunciation: (input: {
     schoolLevel: SchoolLevel;
@@ -113,12 +162,14 @@ export const api = {
     spokenTranscript?: string;
     audioBase64?: string;
   }) =>
-    invoke<PronunciationFeedback>("evaluate_pronunciation", {
-      schoolLevel: input.schoolLevel,
-      expectedText: input.expectedText,
-      spokenTranscript: input.spokenTranscript ?? null,
-      audioBase64: input.audioBase64 ?? null,
-    }),
+    isTauriRuntime()
+      ? invoke<PronunciationFeedback>("evaluate_pronunciation", {
+          schoolLevel: input.schoolLevel,
+          expectedText: input.expectedText,
+          spokenTranscript: input.spokenTranscript ?? null,
+          audioBase64: input.audioBase64 ?? null,
+        })
+      : webStorageAdapter.evaluatePronunciation(input),
 
   lookupReadingWord: (input: {
     word: string;
@@ -126,12 +177,14 @@ export const api = {
     schoolLevel: SchoolLevel;
     glossaryHint?: ReadingWordLookup;
   }) =>
-    invoke<ReadingWordLookup>("lookup_reading_word", {
-      word: input.word,
-      contextSentence: input.contextSentence,
-      schoolLevel: input.schoolLevel,
-      glossaryHint: input.glossaryHint ?? null,
-    }),
+    isTauriRuntime()
+      ? invoke<ReadingWordLookup>("lookup_reading_word", {
+          word: input.word,
+          contextSentence: input.contextSentence,
+          schoolLevel: input.schoolLevel,
+          glossaryHint: input.glossaryHint ?? null,
+        })
+      : webStorageAdapter.lookupReadingWord(input),
 
   explainReadingAnswer: (input: {
     schoolLevel: SchoolLevel;
@@ -140,7 +193,10 @@ export const api = {
     chosenOption: string;
     correctOption: string;
     fallbackExplanation: string;
-  }) => invoke<string>("explain_reading_answer", input),
+  }) =>
+    isTauriRuntime()
+      ? invoke<string>("explain_reading_answer", input)
+      : webStorageAdapter.explainReadingAnswer(input),
 
   gradeWriting: (input: {
     profileId: string;
@@ -148,16 +204,23 @@ export const api = {
     schoolLevel: SchoolLevel;
     promptTitle: string;
     submittedText: string;
-  }) => invoke<WritingFeedback>("grade_writing", input),
+  }) =>
+    isTauriRuntime()
+      ? invoke<WritingFeedback>("grade_writing", input)
+      : webStorageAdapter.gradeWriting(input),
 
   listWritingSubmissions: (profileId: string) =>
-    invoke<WritingSubmissionRecord[]>("list_writing_submissions", { profileId }),
+    isTauriRuntime()
+      ? invoke<WritingSubmissionRecord[]>("list_writing_submissions", { profileId })
+      : webStorageAdapter.listWritingSubmissions(profileId),
 
   listChatMessages: (profileId: string, scenarioId: string) =>
-    invoke<ChatMessageRecord[]>("list_chat_messages", {
-      profileId,
-      scenarioId,
-    }),
+    isTauriRuntime()
+      ? invoke<ChatMessageRecord[]>("list_chat_messages", {
+          profileId,
+          scenarioId,
+        })
+      : webStorageAdapter.listChatMessages(profileId, scenarioId),
 
   sendRoleplayTurn: (input: {
     profileId: string;
@@ -169,13 +232,20 @@ export const api = {
     completedGoals?: number[];
     userMessage: string;
     audioBase64?: string;
-  }) => invoke<RoleplayTurnResponse>("send_roleplay_turn", { input }),
+  }) =>
+    isTauriRuntime()
+      ? invoke<RoleplayTurnResponse>("send_roleplay_turn", { input })
+      : webStorageAdapter.sendRoleplayTurn(input),
 
   clearChatHistory: (profileId: string, scenarioId: string) =>
-    invoke<void>("clear_chat_history", { profileId, scenarioId }),
+    isTauriRuntime()
+      ? invoke<void>("clear_chat_history", { profileId, scenarioId })
+      : webStorageAdapter.clearChatHistory(profileId, scenarioId),
 
   createCustomRoleplayScenario: (input: CreateCustomRoleplayInput) =>
-    invoke<LessonRecord>("create_custom_roleplay_scenario", { input }),
+    isTauriRuntime()
+      ? invoke<LessonRecord>("create_custom_roleplay_scenario", { input })
+      : webStorageAdapter.createCustomRoleplayScenario(input),
 
   evaluateRoleplaySession: (input: {
     profileId: string;
@@ -184,17 +254,38 @@ export const api = {
     schoolLevel: SchoolLevel;
     goalsCount: number;
     completedGoalsCount: number;
-  }) => invoke<RoleplaySessionSummary>("evaluate_roleplay_session", input),
+  }) =>
+    isTauriRuntime()
+      ? invoke<RoleplaySessionSummary>("evaluate_roleplay_session", input)
+      : webStorageAdapter.evaluateRoleplaySession(input),
 
   listVocabCards: (profileId: string, dueOnly: boolean) =>
-    invoke<VocabCard[]>("list_vocab_cards", { profileId, dueOnly }),
+    isTauriRuntime()
+      ? invoke<VocabCard[]>("list_vocab_cards", { profileId, dueOnly })
+      : webStorageAdapter.listVocabCards(profileId, dueOnly),
 
   addVocabCard: (input: AddVocabInput) =>
-    invoke<VocabCard>("add_vocab_card", { input }),
+    isTauriRuntime()
+      ? invoke<VocabCard>("add_vocab_card", { input })
+      : webStorageAdapter.addVocabCard(input),
 
   reviewVocabCard: (cardId: string, ratingScore: number) =>
-    invoke<VocabCard>("review_vocab_card", { cardId, ratingScore }),
+    isTauriRuntime()
+      ? invoke<VocabCard>("review_vocab_card", { cardId, ratingScore })
+      : webStorageAdapter.reviewVocabCard(cardId, ratingScore),
 
   deleteVocabCard: (cardId: string) =>
-    invoke<void>("delete_vocab_card", { cardId }),
+    isTauriRuntime()
+      ? invoke<void>("delete_vocab_card", { cardId })
+      : webStorageAdapter.deleteVocabCard(cardId),
+
+  exportProfileBundle: (profileId: string) =>
+    isTauriRuntime()
+      ? invoke<ProfileExportBundle>("export_profile_bundle", { profileId })
+      : webStorageAdapter.exportProfileBundle(profileId),
+
+  importProfileBundle: (bundleJson: string) =>
+    isTauriRuntime()
+      ? invoke<StudentProfile>("import_profile_bundle", { bundleJson })
+      : webStorageAdapter.importProfileBundle(bundleJson),
 };

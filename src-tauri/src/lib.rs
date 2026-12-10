@@ -62,6 +62,9 @@ pub fn run() {
             commands::add_vocab_card,
             commands::review_vocab_card,
             commands::delete_vocab_card,
+            commands::list_lesson_progress,
+            commands::export_profile_bundle,
+            commands::import_profile_bundle,
         ])
         .run(tauri::generate_context!())
         .expect("Lỗi khi khởi chạy BrightPath English AI");

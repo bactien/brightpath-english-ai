@@ -39,6 +39,25 @@ export function stopSpeaking(): void {
  * Plays TTS audio (OpenAI Neural MP3 when configured, or Web Speech API fallback).
  * Returns a Promise that resolves once playback ends (or is interrupted via stopSpeaking).
  */
+export function unlockMobileAudio(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (AudioCtx) {
+      const ctx = new AudioCtx();
+      if (ctx.state === "suspended") {
+        void ctx.resume().then(() => ctx.close()).catch(() => {});
+      } else {
+        void ctx.close().catch(() => {});
+      }
+    }
+  } catch {
+    // Ignore unsupported audio unlock
+  }
+}
+
 export interface SpeakTextOptions {
   lang?: "en" | "vi";
   accent?: "en-US" | "en-GB";
@@ -309,6 +328,9 @@ export class WavMicRecorder {
       window.AudioContext ||
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     this.audioCtx = new AudioCtx();
+    if (this.audioCtx.state === "suspended") {
+      await this.audioCtx.resume().catch(() => {});
+    }
     this.inputSampleRate = this.audioCtx.sampleRate;
     this.source = this.audioCtx.createMediaStreamSource(this.stream);
     this.analyser = this.audioCtx.createAnalyser();

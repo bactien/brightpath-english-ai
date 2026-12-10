@@ -5,8 +5,13 @@ import tailwindcss from "@tailwindcss/vite";
 const host = process.env.TAURI_DEV_HOST;
 
 export default defineConfig({
+  base: process.env.VITE_BASE_PATH || "./",
   plugins: [react(), tailwindcss()],
   clearScreen: false,
+  build: {
+    outDir: process.env.VITE_OUT_DIR || "dist",
+    emptyOutDir: true,
+  },
   server: {
     port: 1420,
     strictPort: true,
@@ -23,4 +28,3 @@ export default defineConfig({
     },
   },
 });
-

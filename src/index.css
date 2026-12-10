@@ -5,7 +5,16 @@
     font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
     background-color: #f8fafc;
     color: #0f172a;
+    -webkit-tap-highlight-color: transparent;
   }
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* Custom sleek scrollbar */

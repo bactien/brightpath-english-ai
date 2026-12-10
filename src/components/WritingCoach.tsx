@@ -3,6 +3,7 @@ import { Check, History, PenTool, Sparkles } from "lucide-react";
 import { api } from "../services/api";
 import { LEVEL_THEMES } from "../theme";
 import type {
+  LessonProgressItem,
   LessonRecord,
   SchoolLevel,
   StudentProfile,
@@ -33,9 +34,24 @@ export function WritingCoach({ profile, onProfileUpdated }: WritingCoachProps) {
   const [grading, setGrading] = useState(false);
   const [feedback, setFeedback] = useState<WritingFeedback | null>(null);
   const [history, setHistory] = useState<WritingSubmissionRecord[]>([]);
+  const [progressMap, setProgressMap] = useState<Record<string, LessonProgressItem>>({});
+
+  const refreshProgress = () => {
+    api
+      .listLessonProgress(profile.id)
+      .then((items) => {
+        const next: Record<string, LessonProgressItem> = {};
+        items.forEach((it) => {
+          next[it.lessonId] = it;
+        });
+        setProgressMap(next);
+      })
+      .catch(console.error);
+  };
 
   useEffect(() => {
     setFilterLevel(profile.schoolLevel);
+    refreshProgress();
   }, [profile.id, profile.schoolLevel]);
 
   useEffect(() => {
@@ -74,6 +90,7 @@ export function WritingCoach({ profile, onProfileUpdated }: WritingCoachProps) {
         api.listWritingSubmissions(profile.id),
       ]);
       onProfileUpdated(updatedProfile);
+      refreshProgress();
       setHistory(subs);
     } catch (e) {
       console.error(e);
@@ -113,23 +130,31 @@ export function WritingCoach({ profile, onProfileUpdated }: WritingCoachProps) {
         </div>
 
         <div className="mt-3 flex flex-wrap gap-2">
-          {lessons.map((l) => (
-            <button
-              key={l.id}
-              onClick={() => {
-                setSelected(l);
-                setFeedback(null);
-                setText("");
-              }}
-              className={`rounded-xl border px-3.5 py-2 text-sm cursor-pointer ${
-                selected?.id === l.id
-                  ? "border-amber-500 bg-amber-50 font-semibold text-amber-900"
-                  : "border-slate-200 bg-slate-50 text-slate-700"
-              }`}
-            >
-              {l.titleVi}
-            </button>
-          ))}
+          {lessons.map((l) => {
+            const done = progressMap[l.id];
+            return (
+              <button
+                key={l.id}
+                onClick={() => {
+                  setSelected(l);
+                  setFeedback(null);
+                  setText("");
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm cursor-pointer ${
+                  selected?.id === l.id
+                    ? "border-amber-500 bg-amber-50 font-semibold text-amber-900"
+                    : "border-slate-200 bg-slate-50 text-slate-700"
+                }`}
+              >
+                <span>{l.titleVi}</span>
+                {done && (
+                  <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                    ✓ {done.bestScore}%
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 

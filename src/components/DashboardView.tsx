@@ -11,6 +11,7 @@ import {
   Sparkles,
   Target,
   Timer,
+  TrendingUp,
 } from "lucide-react";
 import { LEVEL_THEMES } from "../theme";
 import type { ProgressOverview, StudentProfile } from "../types";
@@ -97,6 +98,36 @@ export function DashboardView({
       completedCount: 0,
       averageScore: 0,
     };
+
+  const recommendedSkill = (() => {
+    if ((overview?.dueVocab ?? 0) >= 6) {
+      return {
+        tab: "vocab" as ActiveTab,
+        title: `Ôn tập ${overview?.dueVocab} thẻ Từ vựng SRS đến hạn`,
+        reason: "Hệ thống SM-2 gợi ý ôn ngay hôm nay để giữ trí nhớ dài hạn.",
+      };
+    }
+    const sorted = [...SKILL_META].sort((a, b) => {
+      const sa = getSkillStat(a.key);
+      const sb = getSkillStat(b.key);
+      if (sa.completedCount !== sb.completedCount) {
+        return sa.completedCount - sb.completedCount;
+      }
+      return sa.averageScore - sb.averageScore;
+    });
+    const pick = sorted[0];
+    return {
+      tab: pick.tab,
+      title: `Bài học đề xuất tiếp theo: ${pick.name}`,
+      reason:
+        getSkillStat(pick.key).completedCount === 0
+          ? "Kỹ năng này bạn chưa thực hành bài nào — thử 1 bài để mở khóa điểm XP!"
+          : `Điểm trung bình hiện tại ${getSkillStat(pick.key).averageScore}/100 — luyện thêm để bứt phá.`,
+    };
+  })();
+
+  const dailyPoints = overview?.dailyActivity ?? [];
+  const maxDailyXp = Math.max(20, ...dailyPoints.map((d) => d.xp));
 
   return (
     <div className="space-y-6">
@@ -206,6 +237,70 @@ export function DashboardView({
           <p className="mt-1 text-xs text-slate-500">
             {overview?.recentLogs.length ?? 0} hoạt động gần đây
           </p>
+        </div>
+      </div>
+
+      {/* Recommended Next + 14-day Activity Streak Chart */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className={`lg:col-span-5 border border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-sky-50 p-5 shadow-sm flex flex-col justify-between gap-4 ${theme.cardRadius}`}>
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-bold uppercase text-indigo-800">
+              <Sparkles className="h-3.5 w-3.5" /> Đề xuất hôm nay
+            </div>
+            <h3 className="text-base font-extrabold text-slate-900">
+              {recommendedSkill.title}
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              {recommendedSkill.reason}
+            </p>
+          </div>
+          <button
+            onClick={() => onNavigate(recommendedSkill.tab)}
+            className={`w-full rounded-xl ${theme.accentBg} ${theme.accentBgHover} px-4 py-2.5 text-sm font-bold text-white transition cursor-pointer`}
+          >
+            Bắt đầu ngay →
+          </button>
+        </div>
+
+        <div className={`lg:col-span-7 border border-slate-200 bg-white p-5 shadow-sm ${theme.cardRadius}`}>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
+              <TrendingUp className="h-4 w-4 text-emerald-600" />
+              Nhịp học 14 ngày gần nhất
+            </h3>
+            <span className="text-xs font-semibold text-slate-500">
+              {dailyPoints.filter((d) => d.count > 0).length}/14 ngày có học
+            </span>
+          </div>
+          {dailyPoints.length > 0 ? (
+            <div className="mt-4 grid grid-cols-14 items-end gap-1.5 h-24">
+              {dailyPoints.map((d) => {
+                const heightPct = d.xp > 0 ? Math.max(18, Math.round((d.xp / maxDailyXp) * 100)) : 8;
+                const active = d.count > 0;
+                return (
+                  <div
+                    key={d.date}
+                    className="flex h-full flex-col items-center justify-end gap-1"
+                    title={`${d.date}: ${d.count} bài • +${d.xp} XP • ${d.minutes} phút`}
+                  >
+                    <div
+                      className={`w-full rounded-t-md transition-all ${
+                        active ? "bg-emerald-500" : "bg-slate-200"
+                      }`}
+                      style={{ height: `${heightPct}%` }}
+                    />
+                    <span className="text-[9px] font-semibold text-slate-400">
+                      {d.date.slice(8, 10)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="mt-4 text-xs text-slate-500">
+              Hoàn thành bài học đầu tiên để bắt đầu vẽ biểu đồ streak 14 ngày!
+            </p>
+          )}
         </div>
       </div>
 

@@ -3,7 +3,9 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use reqwest::Client;
 use serde_json::{json, Value};
 use std::net::{SocketAddr, TcpStream};
+#[cfg(not(mobile))]
 use std::path::Path;
+#[cfg(not(mobile))]
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
@@ -261,7 +263,8 @@ fn check_port_open(base_url: &str) -> bool {
 }
 
 /// Starts the local VieNeu-TTS OpenAI-compatible speech server (`uv run python -m apps.openai_speech`)
-/// in the background if not already listening.
+/// in the background if not already listening (Desktop only).
+#[cfg(not(mobile))]
 pub fn start_local_server(repo_path: &str, base_url: &str) -> Result<String, String> {
     if check_port_open(base_url) {
         return Ok("VieNeu-TTS Server đang chạy sẵn sàng!".to_string());
@@ -295,6 +298,11 @@ pub fn start_local_server(repo_path: &str, base_url: &str) -> Result<String, Str
         .map_err(|e| format!("Không khởi chạy được `uv run` cho VieNeu-TTS: {}", e))?;
 
     Ok("Đang khởi động VieNeu-TTS Server ở chế độ nền (mất ~5–15 giây lần đầu để nạp model 48kHz). Hãy bấm 'Kiểm tra kết nối TTS' sau vài giây!".to_string())
+}
+
+#[cfg(mobile)]
+pub fn start_local_server(_repo_path: &str, _base_url: &str) -> Result<String, String> {
+    Err("Trên thiết bị di động không chạy server Python cục bộ. Hãy chọn VieNeu Cloud hoặc nhập địa chỉ IP LAN của máy tính chạy VieNeu-TTS (ví dụ http://192.168.1.x:8000/v1).".to_string())
 }
 
 #[cfg(test)]

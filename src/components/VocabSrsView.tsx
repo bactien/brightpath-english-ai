@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
-import { Layers, Plus, RotateCw, Trash2, Volume2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CheckCircle2, Keyboard, Layers, ListChecks, Plus, RotateCw, Trash2, Volume2, XCircle } from "lucide-react";
 import { api } from "../services/api";
-import { speakEnglish } from "../services/audio";
+import { speakEnglish, speakText } from "../services/audio";
+import { buildSrsQuizOptions, checkSpellingAnswer } from "../services/srsQuiz";
 import { LEVEL_THEMES } from "../theme";
 import type { StudentProfile, VocabCard } from "../types";
 
@@ -11,6 +12,8 @@ interface VocabSrsViewProps {
   onProfileUpdated: (p: StudentProfile) => void;
 }
 
+type SrsMode = "flashcard" | "quiz" | "spelling";
+
 export function VocabSrsView({
   profile,
   defaultAccent,
@@ -19,7 +22,12 @@ export function VocabSrsView({
   const theme = LEVEL_THEMES[profile.schoolLevel] ?? LEVEL_THEMES.cap1;
   const [cards, setCards] = useState<VocabCard[]>([]);
   const [dueCards, setDueCards] = useState<VocabCard[]>([]);
+  const [mode, setMode] = useState<SrsMode>("flashcard");
   const [flipped, setFlipped] = useState(false);
+
+  const [quizPicked, setQuizPicked] = useState<string | null>(null);
+  const [spellingInput, setSpellingInput] = useState("");
+  const [spellingResult, setSpellingResult] = useState<boolean | null>(null);
 
   const [word, setWord] = useState("");
   const [phonetic, setPhonetic] = useState("");
@@ -40,24 +48,46 @@ export function VocabSrsView({
   useEffect(() => {
     refresh().catch(console.error);
     setFlipped(false);
+    setQuizPicked(null);
+    setSpellingInput("");
+    setSpellingResult(null);
   }, [profile.id]);
 
   const activeCard = dueCards[0];
+  const quizOptions = useMemo(
+    () => (activeCard ? buildSrsQuizOptions(activeCard, cards, 4) : []),
+    [activeCard?.id, cards.length]
+  );
 
   const handleRate = async (score: number) => {
     if (!activeCard) return;
     await api.reviewVocabCard(activeCard.id, score);
     setFlipped(false);
+    setQuizPicked(null);
+    setSpellingInput("");
+    setSpellingResult(null);
     await refresh();
     const updated = await api.recordActivity({
       profileId: profile.id,
       skill: "reading",
       title: `Ôn SRS: ${activeCard.word}`,
-      score: score >= 4 ? 100 : 75,
-      xpEarned: 8,
+      score: score >= 4 ? 100 : score >= 3 ? 75 : 50,
+      xpEarned: score >= 4 ? 10 : 6,
       durationSeconds: 20,
     });
     onProfileUpdated(updated);
+  };
+
+  const handlePickQuiz = (option: string) => {
+    if (!activeCard || quizPicked !== null) return;
+    setQuizPicked(option);
+  };
+
+  const handleCheckSpelling = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeCard || spellingResult !== null) return;
+    const check = checkSpellingAnswer(activeCard.word, spellingInput);
+    setSpellingResult(check.correct);
   };
 
   const handleAdd = async (e: React.FormEvent) => {
@@ -94,21 +124,52 @@ export function VocabSrsView({
           <div>
             <h2 className="flex items-center gap-2 text-xl font-bold text-slate-900">
               <Layers className="h-6 w-6 text-sky-600" />
-              Sổ tay Từ vựng Thông minh (SM-2 Spaced Repetition)
+              Sổ tay Từ vựng Thông minh (SM-2)
             </h2>
             <p className="text-sm text-slate-600">
-              Ôn tập ngắt quãng đúng thời điểm vàng trước khi quên. Đang có{" "}
+              Ôn tập ngắt quãng với 3 chế độ tương tác. Đang có{" "}
               <strong className="text-sky-700">{dueCards.length} thẻ cần ôn</strong> trên tổng{" "}
               <strong>{cards.length} từ</strong>.
             </p>
           </div>
           <button
             onClick={() => setShowAdd((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-xl ${theme.accentBg} ${theme.accentBgHover} px-4 py-2 text-sm font-bold text-white cursor-pointer`}
+            className={`inline-flex items-center gap-1.5 rounded-xl ${theme.accentBg} ${theme.accentBgHover} px-4 py-2.5 text-sm font-bold text-white cursor-pointer`}
           >
             <Plus className="h-4 w-4" />
             Thêm từ mới
           </button>
+        </div>
+
+        {/* 3 Review Modes */}
+        <div className="mt-4 flex flex-wrap gap-2">
+          {(
+            [
+              ["flashcard", "Lật thẻ (SM-2)", RotateCw],
+              ["quiz", "Nghe – Chọn nghĩa", ListChecks],
+              ["spelling", "Nghe – Gõ từ", Keyboard],
+            ] as const
+          ).map(([id, label, Icon]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                setMode(id);
+                setFlipped(false);
+                setQuizPicked(null);
+                setSpellingInput("");
+                setSpellingResult(null);
+              }}
+              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+                mode === id
+                  ? "bg-slate-900 text-white"
+                  : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {label}
+            </button>
+          ))}
         </div>
 
         {showAdd && (
@@ -164,82 +225,244 @@ export function VocabSrsView({
         )}
       </div>
 
-      {/* Flashcard Review Area */}
-      <div className={`border border-slate-200 bg-white p-6 shadow-sm ${theme.cardRadius}`}>
+      {/* Review Area */}
+      <div className={`border border-slate-200 bg-white p-5 sm:p-6 shadow-sm ${theme.cardRadius}`}>
         {activeCard ? (
           <div className="mx-auto max-w-xl space-y-5 text-center">
             <div className="text-xs font-bold uppercase text-slate-400">
               Còn {dueCards.length} thẻ đến hạn ôn • Lần lặp #{activeCard.repetitions}
             </div>
 
-            <div
-              onClick={() => setFlipped((f) => !f)}
-              className="cursor-pointer rounded-3xl border-2 border-sky-200 bg-gradient-to-br from-sky-50 via-white to-indigo-50 p-8 shadow-sm transition hover:border-sky-400"
-            >
-              <div className="flex items-center justify-center gap-3">
-                <h3 className="text-3xl font-extrabold text-slate-900">
-                  {activeCard.word}
-                </h3>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    speakEnglish(activeCard.word, defaultAccent, 0.85);
-                  }}
-                  className="rounded-full bg-sky-100 p-2 text-sky-700 hover:bg-sky-200 cursor-pointer"
+            {mode === "flashcard" && (
+              <>
+                <div
+                  onClick={() => setFlipped((f) => !f)}
+                  className="cursor-pointer rounded-3xl border-2 border-sky-200 bg-gradient-to-br from-sky-50 via-white to-indigo-50 p-6 sm:p-8 shadow-sm transition hover:border-sky-400"
                 >
-                  <Volume2 className="h-5 w-5" />
-                </button>
-              </div>
-              <p className="mt-1 font-mono text-sm text-slate-500">
-                {activeCard.phonetic} • {activeCard.partOfSpeech}
-              </p>
+                  <div className="flex items-center justify-center gap-3">
+                    <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                      {activeCard.word}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void speakEnglish(activeCard.word, defaultAccent, 0.85);
+                      }}
+                      className="rounded-full bg-sky-100 p-2.5 text-sky-700 hover:bg-sky-200 cursor-pointer"
+                      title="Nghe phát âm"
+                    >
+                      <Volume2 className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <p className="mt-1 font-mono text-sm text-slate-500">
+                    {activeCard.phonetic} • {activeCard.partOfSpeech}
+                  </p>
 
-              {flipped ? (
-                <div className="mt-6 space-y-2 border-t border-sky-100 pt-5">
-                  <div className="text-xl font-bold text-emerald-700">
+                  {flipped ? (
+                    <div className="mt-6 space-y-2 border-t border-sky-100 pt-5">
+                      <div className="flex items-center justify-center gap-2">
+                        <div className="text-xl font-bold text-emerald-700">
+                          {activeCard.meaningVi}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void speakText(activeCard.meaningVi, {
+                              lang: "vi",
+                              kidEmotionCue: profile.schoolLevel === "cap1",
+                            });
+                          }}
+                          className="rounded-full bg-emerald-100 p-1.5 text-emerald-700 hover:bg-emerald-200 cursor-pointer"
+                          title="Nghe nghĩa tiếng Việt"
+                        >
+                          <Volume2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <div className="flex items-center justify-center gap-2 text-sm font-medium text-slate-800">
+                        <span>"{activeCard.exampleEn}"</span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void speakEnglish(activeCard.exampleEn, defaultAccent, 0.9);
+                          }}
+                          className="rounded-full bg-slate-100 p-1 text-slate-700 hover:bg-slate-200 cursor-pointer"
+                          title="Nghe câu ví dụ"
+                        >
+                          <Volume2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <p className="text-xs text-slate-500">{activeCard.exampleVi}</p>
+                    </div>
+                  ) : (
+                    <div className="mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700">
+                      <RotateCw className="h-3.5 w-3.5" />
+                      Chạm vào thẻ để lật xem nghĩa & ví dụ
+                    </div>
+                  )}
+                </div>
+
+                {flipped && (
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    <button
+                      onClick={() => handleRate(1)}
+                      className="min-h-[44px] rounded-xl bg-rose-100 py-2.5 text-xs font-bold text-rose-900 hover:bg-rose-200 cursor-pointer"
+                    >
+                      Quên rồi (1 ngày)
+                    </button>
+                    <button
+                      onClick={() => handleRate(3)}
+                      className="min-h-[44px] rounded-xl bg-amber-100 py-2.5 text-xs font-bold text-amber-900 hover:bg-amber-200 cursor-pointer"
+                    >
+                      Hơi khó
+                    </button>
+                    <button
+                      onClick={() => handleRate(4)}
+                      className="min-h-[44px] rounded-xl bg-sky-100 py-2.5 text-xs font-bold text-sky-900 hover:bg-sky-200 cursor-pointer"
+                    >
+                      Nhớ tốt
+                    </button>
+                    <button
+                      onClick={() => handleRate(5)}
+                      className="min-h-[44px] rounded-xl bg-emerald-100 py-2.5 text-xs font-bold text-emerald-900 hover:bg-emerald-200 cursor-pointer"
+                    >
+                      Quá dễ!
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+
+            {mode === "quiz" && (
+              <div className="rounded-3xl border-2 border-indigo-200 bg-indigo-50/40 p-6 space-y-4">
+                <div className="flex items-center justify-center gap-3">
+                  <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                    {activeCard.word}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => void speakEnglish(activeCard.word, defaultAccent, 0.85)}
+                    className="rounded-full bg-indigo-100 p-2.5 text-indigo-700 hover:bg-indigo-200 cursor-pointer"
+                  >
+                    <Volume2 className="h-5 w-5" />
+                  </button>
+                </div>
+                <p className="font-mono text-xs text-slate-500">{activeCard.phonetic}</p>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 text-left">
+                  {quizOptions.map((opt) => {
+                    const isCorrect = opt === activeCard.meaningVi;
+                    const picked = quizPicked === opt;
+                    let cls = "border-slate-200 bg-white hover:bg-slate-50";
+                    if (quizPicked !== null) {
+                      if (isCorrect) cls = "border-emerald-500 bg-emerald-50 text-emerald-900 font-bold";
+                      else if (picked) cls = "border-rose-400 bg-rose-50 text-rose-900";
+                    }
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        disabled={quizPicked !== null}
+                        onClick={() => handlePickQuiz(opt)}
+                        className={`min-h-[48px] rounded-2xl border px-4 py-3 text-sm cursor-pointer transition ${cls}`}
+                      >
+                        {opt}
+                      </button>
+                    );
+                  })}
+                </div>
+                {quizPicked !== null && (
+                  <button
+                    type="button"
+                    onClick={() => void handleRate(quizPicked === activeCard.meaningVi ? 4 : 1)}
+                    className="min-h-[44px] w-full rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 cursor-pointer"
+                  >
+                    {quizPicked === activeCard.meaningVi
+                      ? "Chính xác (+10 XP) • Thẻ tiếp theo →"
+                      : `Đáp án đúng: "${activeCard.meaningVi}" • Thẻ tiếp theo →`}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {mode === "spelling" && (
+              <form
+                onSubmit={handleCheckSpelling}
+                className="rounded-3xl border-2 border-emerald-200 bg-emerald-50/40 p-6 space-y-4"
+              >
+                <div className="space-y-1">
+                  <div className="text-xs font-bold uppercase text-emerald-700">
+                    Nghe phát âm & gõ lại từ tiếng Anh
+                  </div>
+                  <div className="text-lg font-extrabold text-slate-900">
                     {activeCard.meaningVi}
                   </div>
-                  <p className="text-sm font-medium text-slate-800">
-                    "{activeCard.exampleEn}"
-                  </p>
-                  <p className="text-xs text-slate-500">{activeCard.exampleVi}</p>
+                  <p className="text-xs text-slate-500">"{activeCard.exampleVi}"</p>
                 </div>
-              ) : (
-                <div className="mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700">
-                  <RotateCw className="h-3.5 w-3.5" />
-                  Bấm vào thẻ để lật xem nghĩa & ví dụ
-                </div>
-              )}
-            </div>
 
-            {flipped && (
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                <button
-                  onClick={() => handleRate(1)}
-                  className="rounded-xl bg-rose-100 py-2.5 text-xs font-bold text-rose-900 hover:bg-rose-200 cursor-pointer"
-                >
-                  Quên rồi (1 ngày)
-                </button>
-                <button
-                  onClick={() => handleRate(3)}
-                  className="rounded-xl bg-amber-100 py-2.5 text-xs font-bold text-amber-900 hover:bg-amber-200 cursor-pointer"
-                >
-                  Hơi khó
-                </button>
-                <button
-                  onClick={() => handleRate(4)}
-                  className="rounded-xl bg-sky-100 py-2.5 text-xs font-bold text-sky-900 hover:bg-sky-200 cursor-pointer"
-                >
-                  Nhớ tốt
-                </button>
-                <button
-                  onClick={() => handleRate(5)}
-                  className="rounded-xl bg-emerald-100 py-2.5 text-xs font-bold text-emerald-900 hover:bg-emerald-200 cursor-pointer"
-                >
-                  Quá dễ!
-                </button>
-              </div>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void speakEnglish(activeCard.word, defaultAccent, 0.8)}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer"
+                  >
+                    <Volume2 className="h-4 w-4" /> Nghe từ chậm
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void speakEnglish(activeCard.exampleEn, defaultAccent, 0.9)}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-emerald-300 bg-white px-4 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-50 cursor-pointer"
+                  >
+                    <Volume2 className="h-4 w-4" /> Nghe ngữ cảnh
+                  </button>
+                </div>
+
+                <input
+                  value={spellingInput}
+                  disabled={spellingResult !== null}
+                  onChange={(e) => setSpellingInput(e.target.value)}
+                  placeholder="Nhập từ tiếng Anh chính xác..."
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-center text-base font-bold text-slate-900"
+                />
+
+                {spellingResult === null ? (
+                  <button
+                    type="submit"
+                    className="min-h-[44px] w-full rounded-xl bg-slate-900 py-2.5 text-sm font-bold text-white hover:bg-slate-800 cursor-pointer"
+                  >
+                    Kiểm tra chính tả
+                  </button>
+                ) : (
+                  <div className="space-y-3">
+                    <div
+                      className={`flex items-center justify-center gap-2 rounded-xl p-3 text-sm font-bold ${
+                        spellingResult
+                          ? "bg-emerald-100 text-emerald-900"
+                          : "bg-rose-100 text-rose-900"
+                      }`}
+                    >
+                      {spellingResult ? (
+                        <CheckCircle2 className="h-5 w-5" />
+                      ) : (
+                        <XCircle className="h-5 w-5" />
+                      )}
+                      <span>
+                        {spellingResult
+                          ? `Chuẩn xác: "${activeCard.word}"!`
+                          : `Chưa đúng. Đáp án chuẩn: "${activeCard.word}"`}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleRate(spellingResult ? 5 : 2)}
+                      className="min-h-[44px] w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white cursor-pointer"
+                    >
+                      Thẻ tiếp theo →
+                    </button>
+                  </div>
+                )}
+              </form>
             )}
           </div>
         ) : (
@@ -270,8 +493,9 @@ export function VocabSrsView({
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-slate-900">{c.word}</span>
                   <button
-                    onClick={() => speakEnglish(c.word, defaultAccent, 0.85)}
+                    onClick={() => void speakEnglish(c.word, defaultAccent, 0.85)}
                     className="text-sky-600 hover:text-sky-800 cursor-pointer"
+                    title="Nghe từ"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
                   </button>
@@ -298,4 +522,3 @@ export function VocabSrsView({
     </div>
   );
 }
-

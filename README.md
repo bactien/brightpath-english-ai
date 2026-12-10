@@ -5,18 +5,22 @@
 ## Liên kết phát hành chính thức
 
 - **Website giới thiệu & tải phần mềm (Vercel):** https://brightpath-english-ai.vercel.app
+- **Phiên bản Mobile Web / PWA (chạy & cài đặt trên iPhone / Android):** https://brightpath-english-ai.vercel.app/app/
 - **Mã nguồn GitHub:** https://github.com/bactien/brightpath-english-ai
-- **Trang tải bản phát hành (GitHub Releases v1.1.0):** https://github.com/bactien/brightpath-english-ai/releases/tag/v1.1.0
-  - Bộ cài đặt Windows (NSIS): `BrightPath-English-AI-1.1.0-Windows-Setup.exe`
-  - Bản Portable không cần cài: `BrightPath-English-AI-1.1.0-Windows-Portable.zip`
+- **Trang tải bản phát hành (GitHub Releases v1.2.0):** https://github.com/bactien/brightpath-english-ai/releases/tag/v1.2.0
+  - Bộ cài đặt Windows (NSIS): `BrightPath-English-AI-1.2.0-Windows-Setup.exe`
+  - Bản Portable không cần cài: `BrightPath-English-AI-1.2.0-Windows-Portable.zip`
   - Kiểm tra toàn vẹn: `SHA256SUMS.txt`
 
 ## Tính năng chính
 
-1. **Lộ trình thích ứng 3 cấp học & Kho bài học K-12 mở rộng (63 bài học tích hợp sẵn):**
-   - Tạo và chuyển đổi nhiều hồ sơ học sinh trên cùng một máy (`Cấp 1`, `Cấp 2`, `Cấp 3`), giao diện và tốc độ giọng nói tự động thích ứng theo độ tuổi.
-   - Bài kiểm tra xếp lớp nhanh **12 câu** (4 câu/cấp) xác định trình độ CEFR (`Pre-A1`, `A1`, `A2`, `B1`, `B2`) cùng **12 thẻ từ vựng SRS cốt lõi mỗi cấp**.
-   - Mỗi cấp học đều có sẵn ít nhất **4 bài Nghe**, **4 bài Nói/Phonics**, **4 bài Đọc**, **4 bài Viết** và **5 kịch bản Giao tiếp Roleplay**.
+1. **Lộ trình thích ứng 3 cấp học & Kho bài học K-12 mở rộng (99 bài học tích hợp sẵn):**
+   - Tạo và chuyển đổi nhiều hồ sơ học sinh trên cùng một máy (`Cấp 1`, `Cấp 2`, `Cấp 3`), biểu đồ nhịp học 14 ngày gần nhất, gợi ý bài học tiếp theo và đánh dấu điểm cao nhất trên từng bài đã hoàn thành.
+   - Bài kiểm tra xếp lớp nhanh **15 câu** (5 câu/cấp) xác định trình độ CEFR (`Pre-A1`, `A1`, `A2`, `B1`, `B2`) cùng **18 thẻ từ vựng SRS cốt lõi mỗi cấp**.
+   - Mỗi cấp học đều có sẵn **7 bài Nghe**, **6 bài Nói/Phonics**, **7 bài Đọc**, **6 bài Viết** và **7 kịch bản Giao tiếp Roleplay** (tổng **99 bài học**).
+2. **Đa nền tảng: Desktop Windows + Mobile PWA + Sẵn sàng Tauri v2 Mobile (Android):**
+   - Giao diện Mobile-First tự thích ứng: Bottom Navigation Bar + Drawer trượt cho màn hình nhỏ (`< 768px`), vùng an toàn `safe-area-inset` và có thể cài đặt lên màn hình chính (PWA) tại `/app/`.
+   - **Sao lưu & Đồng bộ Tiến độ (JSON):** Xuất/Nhập hồ sơ học tập (XP, thẻ SRS, lịch sử bài làm, bài viết) bằng tệp `.json` giữa máy tính Windows và điện thoại mà không cần server đám mây.
 2. **Động cơ Giọng đọc VieNeu-TTS 48kHz (TTS Studio tách biệt với LLM):**
    - Hỗ trợ chọn độc lập động cơ giọng đọc: **VieNeu-TTS Local (`http://localhost:8000/v1`)**, **VieNeu Cloud (`api.vieneu.io`)**, **OpenAI Neural TTS** hoặc **Windows Web Speech API**.
    - Cung cấp **25 giọng preset Bắc – Trung – Nam** (chọn riêng giọng Tiếng Việt giải thích và giọng Tiếng Anh/Song ngữ), nút khởi động server cục bộ, kiểm tra kết nối, nghe thử và nút loa **Nghe dịch / Nghe giải thích tiếng Việt** trong các phân hệ học (hỗ trợ cue `[cười]` nhẹ nhàng cho bé Cấp 1).
@@ -30,7 +34,7 @@
      - **Giao tiếp giọng nói 2 chiều:** Ghi âm WAV 16kHz ngay trong khung chat, nhấn giữ phím **`Space`** (*Push-to-Talk*), chế độ **Rảnh tay (Hands-free VAD)** tự động nhận diện khoảng lặng 1.3s để gửi và tự bật mic lại sau khi AI trả lời (hỗ trợ ngắt lời AI *Barge-in*), nghe lại giọng mình và nút nghe chậm **`0.75x`** trên mọi câu AI.
      - **Sửa lỗi & Liên kết SRS:** Chỉnh ngữ pháp (`correctedEn`), gợi ý diễn đạt tự nhiên (`nativeUpgradeEn`), góp ý phát âm, bấm vào từng từ trong lời thoại AI để tra nghĩa/lưu SRS và **Phiếu Tổng kết buổi nói** cuối phiên.
      - **Động cơ Offline đa lượt:** Máy trạng thái hội thoại theo từng kịch bản giúp giao tiếp tự nhiên nhiều lượt ngay cả khi chưa nhập API Key.
-3. **Sổ tay Từ vựng SRS (SM-2):** Thuật toán lặp lại ngắt quãng SM-2 lưu cục bộ trong SQLite.
+3. **Sổ tay Từ vựng SRS 3 chế độ (SM-2):** Ôn theo *Lật thẻ*, *Nghe – Chọn nghĩa nhanh*, và *Nghe – Gõ từ*, kèm nút nghe phát âm song ngữ lưu cục bộ trong SQLite (Desktop) hoặc `localStorage` (Mobile PWA).
 4. **Bảng điều khiển Phụ huynh & Bảo mật PIN:** Thống kê XP, chuỗi ngày học, điểm trung bình từng kỹ năng; bảo vệ khu vực cài đặt & API Key bằng mã PIN phụ huynh.
 
 ## Cấu trúc thư mục
@@ -79,7 +83,19 @@ Sau khi build xong:
 - File chạy trực tiếp (kèm `WebView2Loader.dll` cùng thư mục):
   `src-tauri\target\release\brightpath-english-ai.exe`
 - Bộ cài đặt Windows (NSIS Setup):
-  `src-tauri\target\release\bundle\nsis\BrightPath English AI_1.1.0_x64-setup.exe`
+  `src-tauri\target\release\bundle\nsis\BrightPath English AI_1.2.0_x64-setup.exe`
+
+### Build phiên bản Mobile PWA & Hướng dẫn build Android APK (Tauri v2)
+```powershell
+# Đóng gói bản Mobile PWA vào website/public/app/
+npm run build:pwa
+
+# Nếu máy đã cài Android SDK/NDK và Rust Android target:
+# Lưu ý: đổi crate-type trong src-tauri/Cargo.toml thành ["staticlib", "cdylib", "rlib"] trước khi build Android
+rustup target add aarch64-linux-android armv7-linux-androideabi
+npm run tauri android init
+npm run tauri android build -- --apk
+```
 
 ### Build & Deploy Website (`website/`)
 ```powershell

@@ -2,10 +2,11 @@ use crate::ai::AiService;
 use crate::db::Database;
 use crate::models::{
     AddVocabInput, AiSettingsPublic, ChatMessageRecord, CreateCustomRoleplayInput,
-    CreateProfileInput, LessonRecord, PlacementQuestion, ProgressOverview, PronunciationFeedback,
-    ReadingWordLookup, RecordActivityInput, RoleplaySessionSummary, RoleplayTurnInput,
-    RoleplayTurnResponse, StudentProfile, TtsAudioResponse, UpdateAiSettingsInput,
-    VieneuVoiceInfo, VocabCard, WritingFeedback, WritingSubmissionRecord,
+    CreateProfileInput, LessonProgressItem, LessonRecord, PlacementQuestion, ProfileExportBundle,
+    ProgressOverview, PronunciationFeedback, ReadingWordLookup, RecordActivityInput,
+    RoleplaySessionSummary, RoleplayTurnInput, RoleplayTurnResponse, StudentProfile,
+    TtsAudioResponse, UpdateAiSettingsInput, VieneuVoiceInfo, VocabCard, WritingFeedback,
+    WritingSubmissionRecord,
 };
 use std::sync::Mutex;
 use tauri::State;
@@ -499,5 +500,34 @@ pub fn review_vocab_card(
 pub fn delete_vocab_card(state: State<'_, AppState>, card_id: String) -> Result<(), String> {
     let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
     db.delete_vocab_card(&card_id)
+}
+
+#[tauri::command]
+pub fn list_lesson_progress(
+    state: State<'_, AppState>,
+    profile_id: String,
+) -> Result<Vec<LessonProgressItem>, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.list_lesson_progress(&profile_id)
+}
+
+#[tauri::command]
+pub fn export_profile_bundle(
+    state: State<'_, AppState>,
+    profile_id: String,
+) -> Result<ProfileExportBundle, String> {
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.export_profile_bundle(&profile_id)
+}
+
+#[tauri::command]
+pub fn import_profile_bundle(
+    state: State<'_, AppState>,
+    bundle_json: String,
+) -> Result<StudentProfile, String> {
+    let bundle: ProfileExportBundle = serde_json::from_str(&bundle_json)
+        .map_err(|e| format!("File JSON đồng bộ không đúng định dạng: {}", e))?;
+    let db = state.db.lock().map_err(|_| "DB lock error".to_string())?;
+    db.import_profile_bundle(&bundle)
 }
 

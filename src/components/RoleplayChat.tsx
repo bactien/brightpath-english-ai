@@ -30,6 +30,7 @@ import {
 import { LEVEL_THEMES } from "../theme";
 import type {
   ChatMessageRecord,
+  LessonProgressItem,
   LessonRecord,
   ReadingWordLookup,
   RoleplayHint,
@@ -77,6 +78,25 @@ export function RoleplayChat({
 
   const [showVi, setShowVi] = useState(true);
   const [showHints, setShowHints] = useState(true);
+  const [goalsExpanded, setGoalsExpanded] = useState(false);
+  const [progressMap, setProgressMap] = useState<Record<string, LessonProgressItem>>({});
+
+  const refreshProgress = () => {
+    api
+      .listLessonProgress(profile.id)
+      .then((items) => {
+        const next: Record<string, LessonProgressItem> = {};
+        items.forEach((it) => {
+          next[it.lessonId] = it;
+        });
+        setProgressMap(next);
+      })
+      .catch(console.error);
+  };
+
+  useEffect(() => {
+    refreshProgress();
+  }, [profile.id]);
 
   // Voice & Hands-Free State
   const [isRecording, setIsRecording] = useState(false);
@@ -230,6 +250,7 @@ export function RoleplayChat({
 
         const ov = await api.getProgressOverview(profile.id);
         onProfileUpdated(ov.profile);
+        refreshProgress();
 
         await speakEnglish(
           resp.replyEn,
@@ -570,21 +591,31 @@ export function RoleplayChat({
         </div>
 
         <div className="mt-3 flex flex-wrap gap-2">
-          {scenarios.map((sc) => (
-            <button
-              key={sc.id}
-              onClick={() => setSelected(sc)}
-              className={`rounded-xl border px-3.5 py-2 text-left text-sm transition cursor-pointer ${
-                selected?.id === sc.id
-                  ? "border-violet-500 bg-violet-50 font-semibold text-violet-900 shadow-xs"
-                  : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-              }`}
-            >
-              {sc.isCustom && "✨ "}
-              {sc.titleVi}
-              <span className="ml-1.5 text-[11px] text-slate-400">{sc.cefr}</span>
-            </button>
-          ))}
+          {scenarios.map((sc) => {
+            const done = progressMap[sc.id];
+            return (
+              <button
+                key={sc.id}
+                onClick={() => setSelected(sc)}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-left text-sm transition cursor-pointer ${
+                  selected?.id === sc.id
+                    ? "border-violet-500 bg-violet-50 font-semibold text-violet-900 shadow-xs"
+                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                <span>
+                  {sc.isCustom && "✨ "}
+                  {sc.titleVi}
+                </span>
+                <span className="text-[11px] text-slate-400">{sc.cefr}</span>
+                {done && (
+                  <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                    ✓ {done.bestScore}%
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -682,12 +713,21 @@ export function RoleplayChat({
 
           {/* Conversation Goals Checklist */}
           {goals.length > 0 && (
-            <div className="border-b border-slate-200 bg-indigo-50/50 px-5 py-2.5">
+            <div className="border-b border-slate-200 bg-indigo-50/50 px-4 py-2.5 sm:px-5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-bold text-indigo-900">
-                  🎯 Nhiệm vụ giao tiếp ({completedGoals.length}/{goals.length}):
-                </span>
-                <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setGoalsExpanded((v) => !v)}
+                  className="flex items-center gap-2 font-bold text-indigo-900 md:cursor-default cursor-pointer"
+                >
+                  <span>
+                    🎯 Nhiệm vụ giao tiếp ({completedGoals.length}/{goals.length}):
+                  </span>
+                  <span className="rounded-md bg-white px-2 py-0.5 text-[10px] text-indigo-700 border border-indigo-200 md:hidden">
+                    {goalsExpanded ? "Thu gọn ▲" : "Xem chi tiết ▼"}
+                  </span>
+                </button>
+                <div className={`${goalsExpanded ? "flex" : "hidden"} md:flex flex-wrap gap-2`}>
                   {goals.map((g, i) => {
                     const done = completedGoals.includes(i);
                     return (
@@ -1049,11 +1089,11 @@ export function RoleplayChat({
           )}
 
           {/* Composer */}
-          <div className="flex items-center gap-2 border-t border-slate-200 bg-white p-3.5">
+          <div className="flex items-center gap-2 border-t border-slate-200 bg-white p-3 sm:p-3.5">
             <button
               onClick={handleMicButton}
               disabled={sending}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-bold transition cursor-pointer ${
+              className={`inline-flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold transition cursor-pointer ${
                 isRecording
                   ? "bg-rose-600 text-white shadow-sm animate-pulse"
                   : "bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"

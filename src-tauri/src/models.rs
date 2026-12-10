@@ -292,6 +292,35 @@ pub struct SkillStat {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct DailyActivityPoint {
+    pub date: String,
+    pub minutes: i32,
+    pub xp: i32,
+    pub count: i32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LessonProgressItem {
+    pub lesson_id: String,
+    pub attempts: i32,
+    pub best_score: i32,
+    pub last_completed_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProfileExportBundle {
+    pub version: String,
+    pub exported_at: String,
+    pub profile: StudentProfile,
+    pub vocab_cards: Vec<VocabCard>,
+    pub activity_logs: Vec<ActivityLog>,
+    pub writing_submissions: Vec<WritingSubmissionRecord>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ProgressOverview {
     pub profile: StudentProfile,
     pub skill_stats: Vec<SkillStat>,
@@ -301,6 +330,8 @@ pub struct ProgressOverview {
     pub total_minutes: i32,
     pub recent_logs: Vec<ActivityLog>,
     pub badges: Vec<String>,
+    #[serde(default)]
+    pub daily_activity: Vec<DailyActivityPoint>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
